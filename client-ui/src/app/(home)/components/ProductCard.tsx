@@ -6,11 +6,11 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Button } from '@/components/ui/button';
 import { ShoppingBasket } from 'lucide-react';
 
-import Image from 'next/image';
 import React, { useMemo, useState } from 'react'
 import { ToppingsList } from './topping-list';
 import { Topping } from './topping-card';
 import { addToCart } from '@/lib/cart';
+import { ProductImage } from '@/components/custom/product-image';
 
 export type Product = {
     id: string;
@@ -18,6 +18,7 @@ export type Product = {
     description: string;
     image: string;
     price: number;
+    isVeg?: boolean;
 };
 
 const SIZES = [
@@ -86,6 +87,7 @@ export const ProductCard = ({ product }: PropTypes) => {
             productId: product.id,
             name: product.name,
             image: product.image,
+            category: 'pizza',
             size,
             crust,
             toppings: selectedToppings,
@@ -98,12 +100,12 @@ export const ProductCard = ({ product }: PropTypes) => {
     return (
         <Card className='border-none rounded-xl'>
             <CardHeader className='flex items-center justify-center'>
-                <Image alt="pizza-image" width={150} height={150} src={product.image}></Image>
+                <ProductImage src={product.image} alt={product.name} size={150} />
                 {/* <CardDescription>Card Description</CardDescription> */}
             </CardHeader>
             <CardContent>
                 <h2 className='text-xl font-bold'>{product.name}</h2>
-                <p className='mt-2'>{product.description}</p>
+                <p className='mt-2 min-h-[40px] line-clamp-2 text-sm text-muted-foreground'>{product.description}</p>
             </CardContent>
             <CardFooter className='flex items-center justify-between mt-4'>
                 <p>
@@ -119,20 +121,19 @@ export const ProductCard = ({ product }: PropTypes) => {
                             Choose the size, crust and extra toppings for {product.name}.
                         </DialogDescription>
                         <div className='flex flex-col md:flex-row'>
-                            <div className='flex w-full items-center justify-center rounded-t-lg bg-white p-6 md:w-[36%] md:rounded-l-lg md:rounded-tr-none'>
-                                <Image
-                                    src={'/pizza-main.png'}
-                                    width={280}
-                                    height={280}
+                            <div className='flex w-full items-center justify-center rounded-t-lg bg-white p-5 md:w-[36%] md:rounded-l-lg md:rounded-tr-none'>
+                                <ProductImage
+                                    src={product.image}
                                     alt={product.name}
-                                    className='h-auto w-full max-w-[240px] object-contain'
+                                    size={240}
+                                    className='h-auto max-w-full object-contain'
                                 />
                             </div>
-                            <div className='w-full p-6 md:w-[64%]'>
-                                <h3 className='text-2xl font-bold'>{product.name}</h3>
-                                <p className='mt-1 text-base text-muted-foreground'>{product.description}</p>
+                            <div className='w-full p-5 md:w-[64%]'>
+                                <h3 className='text-xl font-bold'>{product.name}</h3>
+                                <p className='mt-1 text-sm text-muted-foreground'>{product.description}</p>
                                 <div>
-                                    <h4 className="mt-6 text-lg font-medium">
+                                    <h4 className="mt-5 text-base font-semibold">
                                         Choose the size <span className='text-primary'>*</span>
                                     </h4>
                                     <RadioGroup
@@ -152,10 +153,10 @@ export const ProductCard = ({ product }: PropTypes) => {
                                                 />
                                                 <Label
                                                     htmlFor={`${product.id}-size-${option.value}`}
-                                                    className="flex min-h-[72px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-md border border-border bg-white p-3 text-base font-medium transition-colors hover:bg-accent/50 peer-data-[state=checked]:border-primary peer-data-[state=checked]:ring-1 peer-data-[state=checked]:ring-primary [&:has([data-state=checked])]:border-primary">
+                                                    className="flex min-h-[60px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-md border border-border bg-white p-2.5 text-sm font-medium transition-colors hover:bg-accent/50 peer-data-[state=checked]:border-primary peer-data-[state=checked]:ring-1 peer-data-[state=checked]:ring-primary [&:has([data-state=checked])]:border-primary">
                                                     {option.label}
                                                     {option.price > 0 && (
-                                                        <span className='text-sm font-normal text-muted-foreground'>+₹{option.price}</span>
+                                                        <span className='text-xs font-normal text-muted-foreground'>+₹{option.price}</span>
                                                     )}
                                                 </Label>
                                             </div>
@@ -163,7 +164,7 @@ export const ProductCard = ({ product }: PropTypes) => {
                                     </RadioGroup>
                                 </div>
                                 <div>
-                                    <h4 className="mt-6 text-lg font-medium">
+                                    <h4 className="mt-5 text-base font-semibold">
                                         Choose the crust <span className='text-primary'>*</span>
                                     </h4>
                                     <RadioGroup
@@ -183,10 +184,10 @@ export const ProductCard = ({ product }: PropTypes) => {
                                                 />
                                                 <Label
                                                     htmlFor={`${product.id}-crust-${option.value}`}
-                                                    className="flex min-h-[72px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-md border border-border bg-white p-3 text-base font-medium transition-colors hover:bg-accent/50 peer-data-[state=checked]:border-primary peer-data-[state=checked]:ring-1 peer-data-[state=checked]:ring-primary [&:has([data-state=checked])]:border-primary">
+                                                    className="flex min-h-[60px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-md border border-border bg-white p-2.5 text-sm font-medium transition-colors hover:bg-accent/50 peer-data-[state=checked]:border-primary peer-data-[state=checked]:ring-1 peer-data-[state=checked]:ring-primary [&:has([data-state=checked])]:border-primary">
                                                     {option.label}
                                                     {option.price > 0 && (
-                                                        <span className='text-sm font-normal text-muted-foreground'>+₹{option.price}</span>
+                                                        <span className='text-xs font-normal text-muted-foreground'>+₹{option.price}</span>
                                                     )}
                                                 </Label>
                                             </div>
@@ -198,7 +199,7 @@ export const ProductCard = ({ product }: PropTypes) => {
                                     handleCheckboxCheck={handleCheckboxCheck}
                                 />
 
-                                <div className="mt-6 rounded-md bg-muted/70 p-4 text-sm">
+                                <div className="mt-5 rounded-md bg-muted/70 p-3 text-xs">
                                     <div className="flex justify-between">
                                         <span>Base price</span>
                                         <span>₹{product.price}</span>
@@ -221,19 +222,19 @@ export const ProductCard = ({ product }: PropTypes) => {
                                             <span>+₹{pricing.toppingsPrice}</span>
                                         </div>
                                     )}
-                                    <div className="mt-2 flex justify-between border-t border-border pt-2 font-bold">
+                                    <div className="mt-2 flex justify-between border-t border-border pt-2 text-sm font-bold">
                                         <span>Total</span>
                                         <span>₹{pricing.totalPrice}</span>
                                     </div>
                                 </div>
 
-                                {error && <p className='text-sm text-destructive mt-2'>{error}</p>}
+                                {error && <p className='text-xs text-destructive mt-2'>{error}</p>}
 
-                                <div className="mt-6 flex items-center justify-between">
-                                    <span className="text-xl font-bold">₹{pricing.totalPrice}</span>
+                                <div className="mt-5 flex items-center justify-between">
+                                    <span className="text-lg font-bold">₹{pricing.totalPrice}</span>
                                     <Button
                                         onClick={handleAddToCart}
-                                        className='h-10 rounded-md px-5 text-sm font-semibold'>
+                                        className='h-9 rounded-md px-4 text-sm font-semibold'>
                                         <ShoppingBasket />
                                         <span className="ml-2">Add to cart</span>
                                     </Button>

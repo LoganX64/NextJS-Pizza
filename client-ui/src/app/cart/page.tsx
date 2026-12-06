@@ -1,12 +1,12 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { Minus, Plus, ShoppingBasket, Trash2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ProductImage } from '@/components/custom/product-image';
 import type { CartItem } from '@/lib/cart';
 import {
     CART_UPDATED_EVENT,
@@ -90,18 +90,20 @@ export default function CartPage() {
                 <div className="space-y-4">
                     {cart.map((item) => (
                         <Card key={item.id} className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
-                            <Image
+                            <ProductImage
                                 src={item.image}
                                 alt={item.name}
-                                width={96}
-                                height={96}
-                                className="mx-auto object-contain sm:mx-0"
+                                size={96}
+                                className="mx-auto sm:mx-0"
+                                icon={item.category === 'beverage' ? 'beverage' : item.category === 'side' ? 'side' : 'pizza'}
                             />
                             <div className="flex-1">
                                 <h2 className="font-bold">{item.name}</h2>
-                                <p className="text-sm text-muted-foreground">
-                                    {capitalize(item.size)} • {capitalize(item.crust)} crust
-                                </p>
+                                {item.size && item.crust && (
+                                    <p className="text-sm text-muted-foreground">
+                                        {capitalize(item.size)} • {capitalize(item.crust)} crust
+                                    </p>
+                                )}
                                 {item.toppings.length > 0 && (
                                     <p className="text-sm text-muted-foreground">
                                         Toppings: {item.toppings.map((topping) => topping.name).join(', ')}

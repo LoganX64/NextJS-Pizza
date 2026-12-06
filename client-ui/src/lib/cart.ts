@@ -4,14 +4,17 @@ export type CartTopping = {
     price: number;
 };
 
+export type CartCategory = 'pizza' | 'beverage' | 'side';
+
 export type CartItem = {
     /** Unique id for the product + selected options combination. */
     id: string;
     productId: string;
     name: string;
     image: string;
-    size: string;
-    crust: string;
+    category?: CartCategory;
+    size?: string;
+    crust?: string;
     toppings: CartTopping[];
     unitPrice: number;
     quantity: number;
@@ -40,8 +43,12 @@ export function getCart(): CartItem[] {
                 typeof candidate.productId === 'string' &&
                 typeof candidate.name === 'string' &&
                 typeof candidate.image === 'string' &&
-                typeof candidate.size === 'string' &&
-                typeof candidate.crust === 'string' &&
+                (candidate.category === undefined ||
+                    candidate.category === 'pizza' ||
+                    candidate.category === 'beverage' ||
+                    candidate.category === 'side') &&
+                (candidate.size === undefined || typeof candidate.size === 'string') &&
+                (candidate.crust === undefined || typeof candidate.crust === 'string') &&
                 Array.isArray(candidate.toppings) &&
                 typeof candidate.unitPrice === 'number' &&
                 typeof candidate.quantity === 'number'

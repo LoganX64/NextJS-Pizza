@@ -17,9 +17,9 @@ type PropTypes = {
 
 export const ToppingsList = ({ selectedToppings, handleCheckboxCheck }: PropTypes) => {
     return (
-        <section className='mt-6'>
-            <h3 className='text-lg font-medium'>
-                Extra Toppings <span className='text-sm font-normal text-muted-foreground'>(optional)</span>
+        <section className='mt-5'>
+            <h3 className='text-base font-semibold'>
+                Extra Toppings <span className='text-xs font-normal text-muted-foreground'>(optional)</span>
             </h3>
             <div className='grid grid-cols-3 gap-3 mt-2'>
                 {

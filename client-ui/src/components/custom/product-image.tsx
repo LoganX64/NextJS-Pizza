@@ -1,0 +1,40 @@
+import Image from 'next/image';
+import { CupSoda, Pizza, UtensilsCrossed } from 'lucide-react';
+
+import { cn } from '@/lib/utils';
+
+type ProductImageProps = {
+    src?: string;
+    alt: string;
+    size: number;
+    className?: string;
+    icon?: 'pizza' | 'beverage' | 'side';
+};
+
+export const ProductImage = ({ src, alt, size, className, icon = 'pizza' }: ProductImageProps) => {
+    if (!src) {
+        const Icon = icon === 'beverage' ? CupSoda : icon === 'side' ? UtensilsCrossed : Pizza;
+
+        return (
+            <div
+                className={cn(
+                    'flex items-center justify-center rounded-full bg-orange-50 text-primary/40',
+                    className
+                )}
+                style={{ width: size, height: size }}
+            >
+                <Icon style={{ width: size * 0.45, height: size * 0.45 }} />
+            </div>
+        );
+    }
+
+    return (
+        <Image
+            src={src}
+            alt={alt}
+            width={size}
+            height={size}
+            className={className}
+        />
+    );
+};

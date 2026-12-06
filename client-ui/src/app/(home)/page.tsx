@@ -2,51 +2,187 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import Image from "next/image";
 import { Product, ProductCard } from "./components/ProductCard";
+import { SimpleProductCard } from "./components/simple-product-card";
 
 const products: Product[] = [
   {
-    id: '1',
-    name: 'Margarita Pizza',
-    description: 'This is very tasty pizza',
-    image: '/pizza-main.png',
-    price: 500,
+    id: 'margherita',
+    name: 'Margherita Pizza',
+    description: 'Tomato, mozzarella and basil on a pizza base.',
+    image: '',
+    price: 299,
+    isVeg: true,
   },
   {
-    id: '2',
-    name: 'Margarita Pizza',
-    description: 'This is very tasty pizza',
-    image: '/pizza-main.png',
-    price: 500,
+    id: 'pepperoni',
+    name: 'Pepperoni Pizza',
+    description: 'Spicy pepperoni, mozzarella and herbs on a pizza base.',
+    image: '',
+    price: 399,
+    isVeg: false,
   },
   {
-    id: '3',
-    name: 'Margarita Pizza',
-    description: 'This is very tasty pizza',
-    image: '/pizza-main.png',
-    price: 500,
+    id: 'farmhouse',
+    name: 'Farmhouse Pizza',
+    description: 'Onion, capsicum, tomato and mushroom on a pizza base.',
+    image: '',
+    price: 349,
+    isVeg: true,
   },
   {
-    id: '4',
-    name: 'Margarita Pizza',
-    description: 'This is very tasty pizza',
-    image: '/pizza-main.png',
-    price: 500,
+    id: 'veggie-supreme',
+    name: 'Veggie Supreme Pizza',
+    description: 'Garden vegetables and cheese on a pizza base.',
+    image: '',
+    price: 379,
+    isVeg: true,
   },
   {
-    id: '5',
-    name: 'Margarita Pizza',
-    description: 'This is very tasty pizza',
-    image: '/pizza-main.png',
-    price: 500,
+    id: 'bbq-chicken',
+    name: 'BBQ Chicken Pizza',
+    description: 'Smoky BBQ chicken, onion and mozzarella on a pizza base.',
+    image: '',
+    price: 449,
+    isVeg: false,
   },
   {
-    id: '6',
-    name: 'Margarita Pizza',
-    description: 'This is very tasty pizza',
-    image: '/pizza-main.png',
-    price: 500,
-  }
+    id: 'chicken-tikka',
+    name: 'Chicken Tikka Pizza',
+    description: 'Tandoori chicken, onion and capsicum on a pizza base.',
+    image: '',
+    price: 459,
+    isVeg: false,
+  },
+  {
+    id: 'paneer-tikka',
+    name: 'Paneer Tikka Pizza',
+    description: 'Marinated paneer, capsicum and onion on a pizza base.',
+    image: '',
+    price: 429,
+    isVeg: true,
+  },
+  {
+    id: 'four-cheese',
+    name: 'Four Cheese Pizza',
+    description: 'Mozzarella, cheddar, parmesan and blue cheese on a pizza base.',
+    image: '',
+    price: 499,
+    isVeg: true,
+  },
+  {
+    id: 'hawaiian',
+    name: 'Hawaiian Pizza',
+    description: 'Ham, pineapple and mozzarella on a pizza base.',
+    image: '',
+    price: 399,
+    isVeg: false,
+  },
+  {
+    id: 'mexican-fiesta',
+    name: 'Mexican Fiesta Pizza',
+    description: 'Jalapeno, corn, onion and capsicum on a pizza base.',
+    image: '',
+    price: 419,
+    isVeg: true,
+  },
+  {
+    id: 'sicilian',
+    name: 'Sicilian Pizza',
+    description: 'Thick crust pizza with tomato, cheese and herbs.',
+    image: '',
+    price: 369,
+    isVeg: true,
+  },
+  {
+    id: 'marinara',
+    name: 'Marinara Pizza',
+    description: 'Tomato, garlic, oregano and olive oil on a pizza base.',
+    image: '',
+    price: 279,
+    isVeg: true,
+  },
+  {
+    id: 'diavola',
+    name: 'Diavola Pizza',
+    description: 'Spicy salami, chilli flakes and mozzarella on a pizza base.',
+    image: '',
+    price: 459,
+    isVeg: false,
+  },
+  {
+    id: 'pesto-chicken',
+    name: 'Pesto Chicken Pizza',
+    description: 'Pesto chicken, cherry tomato and mozzarella on a pizza base.',
+    image: '',
+    price: 489,
+    isVeg: false,
+  },
+  {
+    id: 'corn-cheese',
+    name: 'Corn & Cheese Pizza',
+    description: 'Sweet corn, mozzarella and herbs on a pizza base.',
+    image: '',
+    price: 329,
+    isVeg: true,
+  },
+  {
+    id: 'mushroom-delight',
+    name: 'Mushroom Delight Pizza',
+    description: 'Mushroom, onion and extra mozzarella on a pizza base.',
+    image: '',
+    price: 359,
+    isVeg: true,
+  },
 ]
+
+const beverages: Product[] = [
+  {
+    id: 'pepsi',
+    name: 'Pepsi',
+    description: 'Chilled cola to refresh your meal.',
+    image: '',
+    price: 60,
+  },
+  {
+    id: 'lemonade',
+    name: 'Lemonade',
+    description: 'Fresh lemon cooler with a tangy twist.',
+    image: '',
+    price: 80,
+  },
+  {
+    id: 'iced-tea',
+    name: 'Iced Tea',
+    description: 'Chilled lemon iced tea.',
+    image: '',
+    price: 90,
+  },
+  {
+    id: 'orange-juice',
+    name: 'Orange Juice',
+    description: 'Freshly squeezed orange juice.',
+    image: '',
+    price: 100,
+  },
+  {
+    id: 'chocolate-shake',
+    name: 'Chocolate Shake',
+    description: 'Rich and creamy chocolate milkshake.',
+    image: '',
+    price: 120,
+  },
+  {
+    id: 'sparkling-water',
+    name: 'Sparkling Water',
+    description: 'Crisp and refreshing sparkling water.',
+    image: '',
+    price: 70,
+  },
+]
+
+const vegPizzas = products.filter((product) => product.isVeg);
+const nonVegPizzas = products.filter((product) => !product.isVeg);
+
 export default function Home() {
   return (
     <>
@@ -72,25 +208,42 @@ export default function Home() {
       </section>
       <section>
         <div className="container py-12">
-          <Tabs defaultValue="pizza">
+          <Tabs defaultValue="all">
             <TabsList>
-              <TabsTrigger value="pizza" className="text-md">Pizza</TabsTrigger>
+              <TabsTrigger value="all" className="text-md">All</TabsTrigger>
+              <TabsTrigger value="veg" className="text-md">Veg</TabsTrigger>
+              <TabsTrigger value="non-veg" className="text-md">Non-Veg</TabsTrigger>
               <TabsTrigger value="beverages" className="text-md">Beverages</TabsTrigger>
             </TabsList>
-            <TabsContent value="pizza">
+            <TabsContent value="all">
               <div className="grid grid-cols-4 gap-6 mt-6">
                 {
                   products.map((product) => (
                     <ProductCard product={product} key={product.id} />
                   ))}
               </div>
-
+            </TabsContent>
+            <TabsContent value="veg">
+              <div className="grid grid-cols-4 gap-6 mt-6">
+                {
+                  vegPizzas.map((product) => (
+                    <ProductCard product={product} key={product.id} />
+                  ))}
+              </div>
+            </TabsContent>
+            <TabsContent value="non-veg">
+              <div className="grid grid-cols-4 gap-6 mt-6">
+                {
+                  nonVegPizzas.map((product) => (
+                    <ProductCard product={product} key={product.id} />
+                  ))}
+              </div>
             </TabsContent>
             <TabsContent value="beverages">
               <div className="grid grid-cols-4 gap-6 mt-6">
                 {
-                  products.map((product) => (
-                    <ProductCard product={product} key={product.id} />
+                  beverages.map((beverage) => (
+                    <SimpleProductCard product={beverage} category="beverage" key={beverage.id} />
                   ))}
               </div>
             </TabsContent>
