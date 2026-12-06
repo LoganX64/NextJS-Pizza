@@ -1,14 +1,16 @@
+'use client';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-
-
-import Image from 'next/image';
-import React from 'react'
-import { ToppingsList } from './topping-list';
 import { Button } from '@/components/ui/button';
 import { ShoppingBasket } from 'lucide-react';
+
+import Image from 'next/image';
+import React, { useMemo, useState } from 'react'
+import { ToppingsList } from './topping-list';
+import { Topping } from './topping-card';
+import { addToCart } from '@/lib/cart';
 
 export type Product = {
     id: string;
@@ -17,10 +19,82 @@ export type Product = {
     image: string;
     price: number;
 };
+
+const SIZES = [
+    { value: 'small', label: 'Small', price: 0 },
+    { value: 'medium', label: 'Medium', price: 100 },
+    { value: 'large', label: 'Large', price: 200 },
+] as const;
+
+const CRUSTS = [
+    { value: 'thin', label: 'Thin', price: 0 },
+    { value: 'thick', label: 'Thick', price: 50 },
+] as const;
+
+type Size = typeof SIZES[number]['value'];
+type Crust = typeof CRUSTS[number]['value'];
+
 type PropTypes = {
     product: Product
 };
+
 export const ProductCard = ({ product }: PropTypes) => {
+    const [open, setOpen] = useState(false);
+    const [size, setSize] = useState<Size | ''>('');
+    const [crust, setCrust] = useState<Crust | ''>('');
+    const [selectedToppings, setSelectedToppings] = useState<Topping[]>([]);
+    const [error, setError] = useState('');
+
+    const handleCheckboxCheck = (topping: Topping) => {
+        setSelectedToppings((prev) => {
+            const isAlreadySelected = prev.some((item) => item.id === topping.id);
+            return isAlreadySelected
+                ? prev.filter((item) => item.id !== topping.id)
+                : [...prev, topping];
+        });
+    };
+
+    const pricing = useMemo(() => {
+        const sizePrice = SIZES.find((option) => option.value === size)?.price ?? 0;
+        const crustPrice = CRUSTS.find((option) => option.value === crust)?.price ?? 0;
+        const toppingsPrice = selectedToppings.reduce((total, topping) => total + topping.price, 0);
+
+        return {
+            sizePrice,
+            crustPrice,
+            toppingsPrice,
+            totalPrice: product.price + sizePrice + crustPrice + toppingsPrice,
+        };
+    }, [product.price, size, crust, selectedToppings]);
+
+    const handleAddToCart = () => {
+        if (!size || !crust) {
+            const missingFields = [!size && 'size', !crust && 'crust'].filter(Boolean).join(' and ');
+            setError(`Please select a ${missingFields}.`);
+            return;
+        }
+
+        setError('');
+
+        const toppingIds = [...selectedToppings]
+            .map((topping) => topping.id)
+            .sort()
+            .join('-') || 'none';
+
+        addToCart({
+            id: `${product.id}-${size}-${crust}-${toppingIds}`,
+            productId: product.id,
+            name: product.name,
+            image: product.image,
+            size,
+            crust,
+            toppings: selectedToppings,
+            unitPrice: pricing.totalPrice,
+        });
+
+        setOpen(false);
+    };
+
     return (
         <Card className='border-none rounded-xl'>
             <CardHeader className='flex items-center justify-center'>
@@ -36,110 +110,131 @@ export const ProductCard = ({ product }: PropTypes) => {
                     <span>From</span>
                     <span className='font-bold'> ₹{product.price}</span>
                 </p>
-                <Dialog>
+                <Dialog open={open} onOpenChange={setOpen}>
                     <DialogTrigger className='bg-orange-300 hover:bg-orange-500 px-6 py-2 rounded-full shadow hover:shadow-lg outline-none focus:outline-none ease-linear transition-all duration-150'>
                         Choose</DialogTrigger>
-                    <DialogContent className='max-w-3xl p-0'>
-                        <div className='flex '>
-                            <div className='w-1/3 bg-white rounded p-8 flex items-center justify-center'>
+                    <DialogContent className='w-[calc(100%-2rem)] max-w-4xl p-0 max-h-[90vh] overflow-y-auto scrollbar-hide'>
+                        <DialogTitle className='sr-only'>{product.name}</DialogTitle>
+                        <DialogDescription className='sr-only'>
+                            Choose the size, crust and extra toppings for {product.name}.
+                        </DialogDescription>
+                        <div className='flex flex-col md:flex-row'>
+                            <div className='flex w-full items-center justify-center rounded-t-lg bg-white p-6 md:w-[36%] md:rounded-l-lg md:rounded-tr-none'>
                                 <Image
                                     src={'/pizza-main.png'}
-                                    width={450}
-                                    height={450}
+                                    width={280}
+                                    height={280}
                                     alt={product.name}
+                                    className='h-auto w-full max-w-[240px] object-contain'
                                 />
                             </div>
-                            <div className='w-2/3 p-8'>
-                                <h3 className='text-xl font-bold'>{product.name}</h3>
-                                <p className='mt-1'>{product.description}</p>
+                            <div className='w-full p-6 md:w-[64%]'>
+                                <h3 className='text-2xl font-bold'>{product.name}</h3>
+                                <p className='mt-1 text-base text-muted-foreground'>{product.description}</p>
                                 <div>
-                                    <h4 className="mt-6">Choose the size</h4>
+                                    <h4 className="mt-6 text-lg font-medium">
+                                        Choose the size <span className='text-primary'>*</span>
+                                    </h4>
                                     <RadioGroup
-                                        defaultValue="small"
-                                        className="grid grid-cols-3 gap-4 mt-2">
-                                        <div>
-                                            <RadioGroupItem
-                                                value="small"
-                                                id="small"
-                                                className="peer sr-only"
-                                                aria-label="Small"
-                                            />
-                                            <Label
-                                                htmlFor="small"
-                                                className="flex flex-col items-center justify-between rounded-md border-2 bg-white p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                                                Small
-                                            </Label>
-                                        </div>
-
-                                        <div>
-                                            <RadioGroupItem
-                                                value="medium"
-                                                id="medium"
-                                                className="peer sr-only"
-                                                aria-label="Medium"
-                                            />
-                                            <Label
-                                                htmlFor="medium"
-                                                className="flex flex-col items-center justify-between rounded-md border-2 bg-white p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                                                Medium
-                                            </Label>
-                                        </div>
-
-                                        <div>
-                                            <RadioGroupItem
-                                                value="large"
-                                                id="large"
-                                                className="peer sr-only"
-                                                aria-label="Large"
-                                            />
-                                            <Label
-                                                htmlFor="large"
-                                                className="flex flex-col items-center justify-between rounded-md border-2 bg-white p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                                                Large
-                                            </Label>
-                                        </div>
+                                        value={size}
+                                        onValueChange={(value) => {
+                                            setSize(value as Size);
+                                            setError('');
+                                        }}
+                                        className="grid grid-cols-3 gap-3 mt-2">
+                                        {SIZES.map((option) => (
+                                            <div key={option.value}>
+                                                <RadioGroupItem
+                                                    value={option.value}
+                                                    id={`${product.id}-size-${option.value}`}
+                                                    className="peer sr-only"
+                                                    aria-label={option.label}
+                                                />
+                                                <Label
+                                                    htmlFor={`${product.id}-size-${option.value}`}
+                                                    className="flex min-h-[72px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-md border border-border bg-white p-3 text-base font-medium transition-colors hover:bg-accent/50 peer-data-[state=checked]:border-primary peer-data-[state=checked]:ring-1 peer-data-[state=checked]:ring-primary [&:has([data-state=checked])]:border-primary">
+                                                    {option.label}
+                                                    {option.price > 0 && (
+                                                        <span className='text-sm font-normal text-muted-foreground'>+₹{option.price}</span>
+                                                    )}
+                                                </Label>
+                                            </div>
+                                        ))}
                                     </RadioGroup>
                                 </div>
                                 <div>
-                                    <h4 className="mt-6">Choose the crust</h4>
+                                    <h4 className="mt-6 text-lg font-medium">
+                                        Choose the crust <span className='text-primary'>*</span>
+                                    </h4>
                                     <RadioGroup
-                                        defaultValue="thin"
-                                        className="grid grid-cols-3 gap-4 mt-2">
-                                        <div>
-                                            <RadioGroupItem
-                                                value="thin"
-                                                id="thin"
-                                                className="peer sr-only"
-                                                aria-label="Thin"
-                                            />
-                                            <Label
-                                                htmlFor="thin"
-                                                className="flex flex-col items-center justify-between rounded-md border-2 bg-white p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                                                Thin
-                                            </Label>
-                                        </div>
-
-                                        <div>
-                                            <RadioGroupItem
-                                                value="thick"
-                                                id="thick"
-                                                className="peer sr-only"
-                                                aria-label="Thick"
-                                            />
-                                            <Label
-                                                htmlFor="thick"
-                                                className="flex flex-col items-center justify-between rounded-md border-2 bg-white p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary">
-                                                Thick
-                                            </Label>
-                                        </div>
+                                        value={crust}
+                                        onValueChange={(value) => {
+                                            setCrust(value as Crust);
+                                            setError('');
+                                        }}
+                                        className="grid grid-cols-3 gap-3 mt-2">
+                                        {CRUSTS.map((option) => (
+                                            <div key={option.value}>
+                                                <RadioGroupItem
+                                                    value={option.value}
+                                                    id={`${product.id}-crust-${option.value}`}
+                                                    className="peer sr-only"
+                                                    aria-label={option.label}
+                                                />
+                                                <Label
+                                                    htmlFor={`${product.id}-crust-${option.value}`}
+                                                    className="flex min-h-[72px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-md border border-border bg-white p-3 text-base font-medium transition-colors hover:bg-accent/50 peer-data-[state=checked]:border-primary peer-data-[state=checked]:ring-1 peer-data-[state=checked]:ring-primary [&:has([data-state=checked])]:border-primary">
+                                                    {option.label}
+                                                    {option.price > 0 && (
+                                                        <span className='text-sm font-normal text-muted-foreground'>+₹{option.price}</span>
+                                                    )}
+                                                </Label>
+                                            </div>
+                                        ))}
                                     </RadioGroup>
                                 </div>
-                                <ToppingsList />
+                                <ToppingsList
+                                    selectedToppings={selectedToppings}
+                                    handleCheckboxCheck={handleCheckboxCheck}
+                                />
 
-                                <div className="flex items-center justify-between mt-12">
-                                    <span className="font-bold">₹400</span>
-                                    <Button>
-                                        <ShoppingBasket size={20} />
+                                <div className="mt-6 rounded-md bg-muted/70 p-4 text-sm">
+                                    <div className="flex justify-between">
+                                        <span>Base price</span>
+                                        <span>₹{product.price}</span>
+                                    </div>
+                                    {pricing.sizePrice > 0 && (
+                                        <div className="flex justify-between">
+                                            <span>Size ({SIZES.find((option) => option.value === size)?.label})</span>
+                                            <span>+₹{pricing.sizePrice}</span>
+                                        </div>
+                                    )}
+                                    {pricing.crustPrice > 0 && (
+                                        <div className="flex justify-between">
+                                            <span>Crust ({CRUSTS.find((option) => option.value === crust)?.label})</span>
+                                            <span>+₹{pricing.crustPrice}</span>
+                                        </div>
+                                    )}
+                                    {pricing.toppingsPrice > 0 && (
+                                        <div className="flex justify-between">
+                                            <span>Toppings ({selectedToppings.length})</span>
+                                            <span>+₹{pricing.toppingsPrice}</span>
+                                        </div>
+                                    )}
+                                    <div className="mt-2 flex justify-between border-t border-border pt-2 font-bold">
+                                        <span>Total</span>
+                                        <span>₹{pricing.totalPrice}</span>
+                                    </div>
+                                </div>
+
+                                {error && <p className='text-sm text-destructive mt-2'>{error}</p>}
+
+                                <div className="mt-6 flex items-center justify-between">
+                                    <span className="text-xl font-bold">₹{pricing.totalPrice}</span>
+                                    <Button
+                                        onClick={handleAddToCart}
+                                        className='h-10 rounded-md px-5 text-sm font-semibold'>
+                                        <ShoppingBasket />
                                         <span className="ml-2">Add to cart</span>
                                     </Button>
                                 </div>

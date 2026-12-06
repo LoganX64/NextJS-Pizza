@@ -4,27 +4,24 @@ import { Topping, ToppingCard } from './topping-card';
 
 
 
-const toppings = [
+export const toppings: Topping[] = [
     { id: '1', name: 'Chicken', image: '/chicken.png', price: 50, isAvailable: true },
-    { id: '2', name: 'jelapeno', image: '/Jelapeno.png', price: 50, isAvailable: true },
+    { id: '2', name: 'Jelapeno', image: '/jelapeno.png', price: 50, isAvailable: true },
     { id: '3', name: 'Cheese', image: '/cheese.png', price: 50, isAvailable: true },
 ];
 
-export const ToppingsList = () => {
-    const [selectedToppings, setSelectedToppings] = React.useState([toppings[0]]);
-    const handleCheckboxCheck = (topping: Topping) => {
-        const isAlreadyExits = selectedToppings.some((element) => element.id === topping.id);
+type PropTypes = {
+    selectedToppings: Topping[];
+    handleCheckboxCheck: (topping: Topping) => void;
+};
 
-        if (isAlreadyExits) {
-            setSelectedToppings((prev) => prev.filter(elm => elm.id !== topping.id));
-            return;
-        }
-        setSelectedToppings((prev) => [...prev, topping]);
-    };
+export const ToppingsList = ({ selectedToppings, handleCheckboxCheck }: PropTypes) => {
     return (
         <section className='mt-6'>
-            <h3>Extra Toppings</h3>
-            <div className='grid grid-cols-3 gap-4 mt-2'>
+            <h3 className='text-lg font-medium'>
+                Extra Toppings <span className='text-sm font-normal text-muted-foreground'>(optional)</span>
+            </h3>
+            <div className='grid grid-cols-3 gap-3 mt-2'>
                 {
                     toppings.map(topping => {
                         return <ToppingCard

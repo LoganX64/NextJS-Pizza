@@ -1,10 +1,28 @@
-import React from 'react';
+'use client';
+
+import React, { useEffect, useState } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import Link from 'next/link';
 import { Phone, ShoppingBasket } from 'lucide-react';
 import { Button } from '../ui/button';
+import { CART_UPDATED_EVENT, getCartCount } from '@/lib/cart';
 
 const Header = () => {
+    const [cartCount, setCartCount] = useState(0);
+
+    useEffect(() => {
+        const syncCartCount = () => setCartCount(getCartCount());
+
+        syncCartCount();
+        window.addEventListener(CART_UPDATED_EVENT, syncCartCount);
+        window.addEventListener('storage', syncCartCount);
+
+        return () => {
+            window.removeEventListener(CART_UPDATED_EVENT, syncCartCount);
+            window.removeEventListener('storage', syncCartCount);
+        };
+    }, []);
+
     return (
         <header className="bg-white">
             <nav className="container py-5 flex items-center justify-between">
@@ -50,9 +68,11 @@ const Header = () => {
                         <Link href="/cart">
                             <ShoppingBasket className="hover:text-primary" />
                         </Link>
-                        <span className="absolute -top-4 -right-5 h-6 w-6 flex items-center justify-center rounded-full bg-primary font-bold text-white">
-                            3
-                        </span>
+                        {cartCount > 0 && (
+                            <span className="absolute -top-4 -right-5 h-6 w-6 flex items-center justify-center rounded-full bg-primary font-bold text-white">
+                                {cartCount}
+                            </span>
+                        )}
                     </div>
                     <div className="flex items-center ml-12">
                         <Phone />
