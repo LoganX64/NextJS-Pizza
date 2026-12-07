@@ -216,7 +216,7 @@ export default function Home() {
               <TabsTrigger value="beverages" className="text-md">Beverages</TabsTrigger>
             </TabsList>
             <TabsContent value="all">
-              <div className="grid grid-cols-4 gap-6 mt-6">
+              <div className="grid grid-cols-1 gap-6 mt-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {
                   products.map((product) => (
                     <ProductCard product={product} key={product.id} />
@@ -224,7 +224,7 @@ export default function Home() {
               </div>
             </TabsContent>
             <TabsContent value="veg">
-              <div className="grid grid-cols-4 gap-6 mt-6">
+              <div className="grid grid-cols-1 gap-6 mt-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {
                   vegPizzas.map((product) => (
                     <ProductCard product={product} key={product.id} />
@@ -232,7 +232,7 @@ export default function Home() {
               </div>
             </TabsContent>
             <TabsContent value="non-veg">
-              <div className="grid grid-cols-4 gap-6 mt-6">
+              <div className="grid grid-cols-1 gap-6 mt-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {
                   nonVegPizzas.map((product) => (
                     <ProductCard product={product} key={product.id} />
@@ -240,7 +240,7 @@ export default function Home() {
               </div>
             </TabsContent>
             <TabsContent value="beverages">
-              <div className="grid grid-cols-4 gap-6 mt-6">
+              <div className="grid grid-cols-1 gap-6 mt-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {
                   beverages.map((beverage) => (
                     <SimpleProductCard product={beverage} category="beverage" key={beverage.id} />

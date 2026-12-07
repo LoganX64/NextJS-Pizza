@@ -34,7 +34,7 @@ export const ProductImage = ({ src, alt, size, className, icon = 'pizza' }: Prod
             alt={alt}
             width={size}
             height={size}
-            className={className}
+            className={cn('object-contain', className)}
         />
     );
 };

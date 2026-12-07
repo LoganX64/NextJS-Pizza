@@ -98,22 +98,22 @@ export const ProductCard = ({ product }: PropTypes) => {
     };
 
     return (
-        <Card className='border-none rounded-xl'>
-            <CardHeader className='flex items-center justify-center'>
+        <Card className='flex flex-col overflow-hidden border-none rounded-xl'>
+            <CardHeader className='flex items-center justify-center px-5 pb-0 pt-5'>
                 <ProductImage src={product.image} alt={product.name} size={150} />
                 {/* <CardDescription>Card Description</CardDescription> */}
             </CardHeader>
-            <CardContent>
-                <h2 className='text-xl font-bold'>{product.name}</h2>
-                <p className='mt-2 min-h-[40px] line-clamp-2 text-sm text-muted-foreground'>{product.description}</p>
+            <CardContent className='px-5 pb-0 pt-4'>
+                <h2 className='text-xl font-bold leading-snug'>{product.name}</h2>
+                <p className='mt-1.5 min-h-[40px] line-clamp-2 text-sm leading-snug text-muted-foreground'>{product.description}</p>
             </CardContent>
-            <CardFooter className='flex items-center justify-between mt-4'>
+            <CardFooter className='mt-auto flex items-center justify-between px-5 pb-5 pt-4'>
                 <p>
-                    <span>From</span>
+                    <span className='text-sm'>From</span>
                     <span className='font-bold'> ₹{product.price}</span>
                 </p>
                 <Dialog open={open} onOpenChange={setOpen}>
-                    <DialogTrigger className='bg-orange-300 hover:bg-orange-500 px-6 py-2 rounded-full shadow hover:shadow-lg outline-none focus:outline-none ease-linear transition-all duration-150'>
+                    <DialogTrigger className='bg-orange-300 hover:bg-orange-500 px-5 py-2 text-sm rounded-full shadow hover:shadow-lg outline-none focus:outline-none ease-linear transition-all duration-150'>
                         Choose</DialogTrigger>
                     <DialogContent className='w-[calc(100%-2rem)] max-w-4xl p-0 max-h-[90vh] overflow-y-auto scrollbar-hide'>
                         <DialogTitle className='sr-only'>{product.name}</DialogTitle>

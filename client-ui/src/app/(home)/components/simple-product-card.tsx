@@ -42,8 +42,8 @@ export const SimpleProductCard = ({ product, category }: SimpleProductCardProps)
     };
 
     return (
-        <Card className='border-none rounded-xl'>
-            <CardHeader className='flex items-center justify-center'>
+        <Card className='flex flex-col overflow-hidden border-none rounded-xl'>
+            <CardHeader className='flex items-center justify-center px-5 pb-0 pt-5'>
                 <ProductImage
                     src={product.image}
                     alt={product.name}
@@ -51,13 +51,13 @@ export const SimpleProductCard = ({ product, category }: SimpleProductCardProps)
                     icon={category}
                 />
             </CardHeader>
-            <CardContent>
-                <h2 className='text-xl font-bold'>{product.name}</h2>
-                <p className='mt-2 min-h-[40px] line-clamp-2 text-sm text-muted-foreground'>
+            <CardContent className='px-5 pb-0 pt-4'>
+                <h2 className='text-xl font-bold leading-snug'>{product.name}</h2>
+                <p className='mt-1.5 min-h-[40px] line-clamp-2 text-sm leading-snug text-muted-foreground'>
                     {product.description}
                 </p>
             </CardContent>
-            <CardFooter className='flex items-center justify-between mt-4'>
+            <CardFooter className='mt-auto flex items-center justify-between px-5 pb-5 pt-4'>
                 <p>
                     <span className='font-bold'>₹{product.price}</span>
                 </p>
