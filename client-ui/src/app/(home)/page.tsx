@@ -28,27 +28,34 @@ export default function Home() {
     <>
 
       <section className="bg-white">
-        <div className="container flex items-center justify-between py-24">
-          <div>
-            <h1 className="text-7xl font-black font-sans leading-2">
+        <div className="container flex flex-col items-center gap-10 py-12 text-center lg:flex-row lg:justify-between lg:py-24 lg:text-left">
+          <div className="max-w-2xl">
+            <h1 className="text-4xl font-black font-sans leading-tight sm:text-5xl lg:text-6xl xl:text-7xl">
               Super Delicioous pizza in
               <span className="text-primary"> Only 45 Minutes</span>
             </h1>
-            <p className="text-2xl mt-8 max-w-lg leading-snug">
+            <p className="mx-auto mt-5 max-w-lg text-lg leading-snug text-muted-foreground sm:mt-6 sm:text-xl lg:mx-0 lg:mt-8 lg:text-2xl lg:text-foreground">
               Enjoy a free Meal if Your Order
             </p>
-            <Button className="mt-8 text-lg rounded-full py-7 px-6 font-bold">
-              Get your pizza now
+            <Button asChild className="mt-6 rounded-full px-6 py-6 text-base font-bold sm:mt-8 sm:py-7 sm:text-lg">
+              <a href="#menu">Get your pizza now</a>
             </Button>
           </div>
-          <div >
-            <Image alt="pizza-min" src={'/pizza-main.png'} width={400} height={400}></Image>
+          <div className="shrink-0">
+            <Image
+              alt="pizza-min"
+              src="/pizza-main.png"
+              width={400}
+              height={400}
+              priority
+              className="h-auto w-[240px] sm:w-[320px] lg:w-[380px] xl:w-[400px]"
+            />
           </div>
         </div>
       </section>
       <PopularItems items={popularItems} />
       <section id="menu" aria-labelledby="menu-heading" className="scroll-mt-6 bg-white">
-        <div className="container py-16">
+        <div className="container py-12 sm:py-16">
           <Tabs defaultValue="all">
             <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
               <div className="max-w-xl">
@@ -59,11 +66,11 @@ export default function Home() {
                   Browse every wood-fired pizza and chilled beverage, customized just the way you like.
                 </p>
               </div>
-              <TabsList>
-                <TabsTrigger value="all" className="text-md">All</TabsTrigger>
-                <TabsTrigger value="veg" className="text-md">Veg</TabsTrigger>
-                <TabsTrigger value="non-veg" className="text-md">Non-Veg</TabsTrigger>
-                <TabsTrigger value="beverages" className="text-md">Beverages</TabsTrigger>
+              <TabsList className="w-fit max-w-full overflow-x-auto scrollbar-hide">
+                <TabsTrigger value="all" className="text-sm sm:text-base">All</TabsTrigger>
+                <TabsTrigger value="veg" className="text-sm sm:text-base">Veg</TabsTrigger>
+                <TabsTrigger value="non-veg" className="text-sm sm:text-base">Non-Veg</TabsTrigger>
+                <TabsTrigger value="beverages" className="text-sm sm:text-base">Beverages</TabsTrigger>
               </TabsList>
             </div>
             <TabsContent value="all" className="mt-8">

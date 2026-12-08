@@ -77,7 +77,7 @@ const SpotlightPopularCard = ({ product, tag, rank }: RankedPopularItem) => {
 const CompactPopularCard = ({ product, tag, rank }: RankedPopularItem) => {
     return (
         <Card className="group flex flex-col overflow-hidden rounded-xl border border-transparent shadow-sm transition-colors duration-200 hover:border-orange-300">
-            <div className="flex items-center justify-between gap-2 px-5 pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-5">
                 <span className="inline-flex items-center rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-primary-foreground">
                     #{rank} · {tag}
                 </span>
@@ -137,7 +137,7 @@ const PopularItemsGrid = ({
     const remainingGridClass =
         remainingItems.length === 3
             ? 'sm:grid-cols-2 lg:grid-cols-3'
-            : 'sm:grid-cols-2 lg:grid-cols-4';
+            : 'sm:grid-cols-2 xl:grid-cols-4';
 
     return (
         <div className="space-y-6">
@@ -192,7 +192,7 @@ export const PopularItems = ({ items }: PopularItemsProps) => {
             id="popular"
             aria-labelledby="popular-heading"
             className="border-y border-orange-100 bg-orange-50/70">
-            <div className="container py-16">
+            <div className="container py-12 sm:py-16">
                 <Tabs defaultValue="all">
                     <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
                         <div className="max-w-xl">
@@ -206,13 +206,13 @@ export const PopularItems = ({ items }: PopularItemsProps) => {
                             </p>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-3">
-                            <TabsList>
+                        <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-start">
+                            <TabsList className="w-fit max-w-full overflow-x-auto scrollbar-hide">
                                 {FILTER_OPTIONS.map((option) => (
                                     <TabsTrigger
                                         key={option.value}
                                         value={option.value}
-                                        className="text-md">
+                                        className="text-sm sm:text-base">
                                         {option.label}
                                     </TabsTrigger>
                                 ))}

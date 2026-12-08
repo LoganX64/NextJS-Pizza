@@ -21,7 +21,7 @@ export const ToppingsList = ({ selectedToppings, handleCheckboxCheck }: PropType
             <h3 className='text-base font-semibold'>
                 Extra Toppings <span className='text-xs font-normal text-muted-foreground'>(optional)</span>
             </h3>
-            <div className='grid grid-cols-3 gap-3 mt-2'>
+            <div className='mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3'>
                 {
                     toppings.map(topping => {
                         return <ToppingCard

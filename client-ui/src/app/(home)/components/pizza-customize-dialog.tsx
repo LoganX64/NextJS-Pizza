@@ -109,15 +109,15 @@ export const PizzaCustomizeDialog = ({ product, children }: PizzaCustomizeDialog
                     Choose the size, crust and extra toppings for {product.name}.
                 </DialogDescription>
                 <div className="flex flex-col md:flex-row">
-                    <div className="flex w-full items-center justify-center rounded-t-lg bg-white p-5 md:w-[36%] md:rounded-l-lg md:rounded-tr-none">
+                    <div className="flex w-full items-center justify-center rounded-t-lg bg-white p-4 sm:p-5 md:w-[36%] md:rounded-l-lg md:rounded-tr-none">
                         <ProductImage
                             src={product.image}
                             alt={product.name}
-                            size={240}
-                            className="h-auto max-w-full object-contain"
+                            size={200}
+                            className="object-contain"
                         />
                     </div>
-                    <div className="w-full p-5 md:w-[64%]">
+                    <div className="w-full p-4 sm:p-5 md:w-[64%]">
                         <h3 className="text-xl font-bold">{product.name}</h3>
                         <p className="mt-1 text-sm text-muted-foreground">{product.description}</p>
                         <div>
@@ -130,7 +130,7 @@ export const PizzaCustomizeDialog = ({ product, children }: PizzaCustomizeDialog
                                     setSize(value as Size);
                                     setError('');
                                 }}
-                                className="mt-2 grid grid-cols-3 gap-3">
+                                className="mt-2 grid grid-cols-3 gap-2 sm:gap-3">
                                 {SIZES.map((option) => (
                                     <div key={option.value}>
                                         <RadioGroupItem
@@ -161,7 +161,7 @@ export const PizzaCustomizeDialog = ({ product, children }: PizzaCustomizeDialog
                                     setCrust(value as Crust);
                                     setError('');
                                 }}
-                                className="mt-2 grid grid-cols-3 gap-3">
+                                className="mt-2 grid grid-cols-3 gap-2 sm:gap-3">
                                 {CRUSTS.map((option) => (
                                     <div key={option.value}>
                                         <RadioGroupItem

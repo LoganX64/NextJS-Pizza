@@ -50,7 +50,7 @@ export default function CartPage() {
 
     if (!isLoaded) {
         return (
-            <section className="container py-12">
+            <section className="container py-8 sm:py-12">
                 <p className="text-muted-foreground">Loading your cart...</p>
             </section>
         );
@@ -58,8 +58,8 @@ export default function CartPage() {
 
     if (cart.length === 0) {
         return (
-            <section className="container py-12">
-                <Card className="flex flex-col items-center justify-center gap-4 p-16 text-center">
+            <section className="container py-8 sm:py-12">
+                <Card className="flex flex-col items-center justify-center gap-4 p-8 text-center sm:p-12 md:p-16">
                     <ShoppingBasket className="h-14 w-14 text-primary" />
                     <h1 className="text-2xl font-bold">Your cart is empty</h1>
                     <p className="text-muted-foreground">
@@ -74,10 +74,10 @@ export default function CartPage() {
     }
 
     return (
-        <section className="container py-12">
-            <div className="flex items-center justify-between">
+        <section className="container py-8 sm:py-12">
+            <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-3xl font-black">Your Cart</h1>
+                    <h1 className="text-2xl font-black sm:text-3xl">Your Cart</h1>
                     <p className="mt-1 text-muted-foreground">
                         {totalItems} {totalItems === 1 ? 'item' : 'items'}
                     </p>
@@ -91,45 +91,51 @@ export default function CartPage() {
                 <div className="space-y-4">
                     {cart.map((item) => (
                         <Card key={item.id} className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
-                            <ProductImage
-                                src={item.image}
-                                alt={item.name}
-                                size={96}
-                                className="mx-auto sm:mx-0"
-                                icon={item.category === 'beverage' ? 'beverage' : item.category === 'side' ? 'side' : 'pizza'}
-                            />
-                            <div className="flex-1">
-                                <h2 className="font-bold">{item.name}</h2>
-                                {item.size && item.crust && (
-                                    <p className="text-sm text-muted-foreground">
-                                        {capitalize(item.size)} • {capitalize(item.crust)} crust
-                                    </p>
-                                )}
-                                {item.toppings.length > 0 && (
-                                    <p className="text-sm text-muted-foreground">
-                                        Toppings: {item.toppings.map((topping) => topping.name).join(', ')}
-                                    </p>
-                                )}
-                                <p className="mt-1 text-sm">₹{item.unitPrice} each</p>
+                            <div className="flex flex-1 items-center gap-4">
+                                <ProductImage
+                                    src={item.image}
+                                    alt={item.name}
+                                    size={88}
+                                    className="shrink-0"
+                                    icon={item.category === 'beverage' ? 'beverage' : item.category === 'side' ? 'side' : 'pizza'}
+                                />
+                                <div className="min-w-0 flex-1">
+                                    <h2 className="font-bold">{item.name}</h2>
+                                    {item.size && item.crust && (
+                                        <p className="text-sm text-muted-foreground">
+                                            {capitalize(item.size)} • {capitalize(item.crust)} crust
+                                        </p>
+                                    )}
+                                    {item.toppings.length > 0 && (
+                                        <p className="text-sm text-muted-foreground">
+                                            Toppings: {item.toppings.map((topping) => topping.name).join(', ')}
+                                        </p>
+                                    )}
+                                    <p className="mt-1 text-sm">₹{item.unitPrice} each</p>
+                                </div>
                             </div>
-                            <QuantityStepper
-                                quantity={item.quantity}
-                                onDecrease={() => updateCartItemQuantity(item.id, item.quantity - 1)}
-                                onIncrease={() => updateCartItemQuantity(item.id, item.quantity + 1)}
-                                decreaseLabel={`Decrease ${item.name} quantity`}
-                                increaseLabel={`Increase ${item.name} quantity`}
-                            />
-                            <p className="text-center font-bold sm:w-24 sm:text-right">
-                                ₹{item.unitPrice * item.quantity}
-                            </p>
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => removeFromCart(item.id)}
-                                aria-label={`Remove ${item.name}`}
-                            >
-                                <Trash2 />
-                            </Button>
+                            <div className="flex items-center justify-between gap-3 border-t border-stone-100 pt-3 sm:border-t-0 sm:pt-0 sm:gap-4">
+                                <QuantityStepper
+                                    quantity={item.quantity}
+                                    onDecrease={() => updateCartItemQuantity(item.id, item.quantity - 1)}
+                                    onIncrease={() => updateCartItemQuantity(item.id, item.quantity + 1)}
+                                    decreaseLabel={`Decrease ${item.name} quantity`}
+                                    increaseLabel={`Increase ${item.name} quantity`}
+                                />
+                                <div className="flex items-center gap-2 sm:gap-3">
+                                    <p className="font-bold sm:w-20 sm:text-right">
+                                        ₹{item.unitPrice * item.quantity}
+                                    </p>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        onClick={() => removeFromCart(item.id)}
+                                        aria-label={`Remove ${item.name}`}
+                                    >
+                                        <Trash2 />
+                                    </Button>
+                                </div>
+                            </div>
                         </Card>
                     ))}
                 </div>
