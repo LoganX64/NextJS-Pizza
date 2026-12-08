@@ -5,6 +5,7 @@ export type Product = {
     image: string;
     price: number;
     isVeg?: boolean;
+    shape?: 'round' | 'square';
 };
 
 export const products: Product[] = [
@@ -95,6 +96,7 @@ export const products: Product[] = [
         image: '/Pizza/Sicilian%20Pizza%20with%20Roasted%20Tomatoes.png',
         price: 369,
         isVeg: true,
+        shape: 'square',
     },
     {
         id: 'marinara',

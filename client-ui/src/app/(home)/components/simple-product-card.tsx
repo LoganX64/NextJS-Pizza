@@ -53,13 +53,14 @@ export const SimpleProductCard = ({ product, category }: SimpleProductCardProps)
     };
 
     return (
-        <Card className='flex flex-col overflow-hidden border-none rounded-xl'>
+        <Card className='group flex flex-col overflow-hidden rounded-xl border border-transparent shadow-sm transition-colors duration-200 hover:border-orange-300'>
             <CardHeader className='flex items-center justify-center px-5 pb-0 pt-5'>
                 <ProductImage
                     src={product.image}
                     alt={product.name}
                     size={150}
                     icon={category}
+                    className='transition-transform duration-500 group-hover:-translate-y-1.5 group-hover:scale-105'
                 />
             </CardHeader>
             <CardContent className='px-5 pb-0 pt-4'>

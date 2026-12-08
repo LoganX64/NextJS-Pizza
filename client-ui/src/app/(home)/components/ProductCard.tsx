@@ -3,7 +3,9 @@
 import React from 'react';
 
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
+import { DietaryBadge } from '@/components/custom/dietary-badge';
 import { ProductImage } from '@/components/custom/product-image';
+import { cn } from '@/lib/utils';
 import type { Product } from '@/data/menu';
 import { PizzaCustomizeDialog } from './pizza-customize-dialog';
 
@@ -14,10 +16,29 @@ type PropTypes = {
 };
 
 export const ProductCard = ({ product }: PropTypes) => {
+    const imageHoverClass =
+        product.shape === 'square'
+            ? 'transition-transform duration-500 group-hover:-translate-y-1 group-hover:scale-105'
+            : 'transition-transform duration-500 group-hover:rotate-2 group-hover:scale-105';
+
     return (
-        <Card className='flex flex-col overflow-hidden border-none rounded-xl'>
-            <CardHeader className='flex items-center justify-center px-5 pb-0 pt-5'>
-                <ProductImage src={product.image} alt={product.name} size={150} />
+        <Card className='group flex flex-col overflow-hidden rounded-xl border border-transparent shadow-sm transition-colors duration-200 hover:border-orange-300'>
+            {product.isVeg !== undefined && (
+                <div className='flex items-center justify-end px-5 pt-4'>
+                    <DietaryBadge isVeg={product.isVeg} />
+                </div>
+            )}
+            <CardHeader
+                className={cn(
+                    'flex items-center justify-center px-5 pb-0',
+                    product.isVeg !== undefined ? 'pt-2' : 'pt-5'
+                )}>
+                <ProductImage
+                    src={product.image}
+                    alt={product.name}
+                    size={150}
+                    className={imageHoverClass}
+                />
             </CardHeader>
             <CardContent className='px-5 pb-0 pt-4'>
                 <h2 className='text-xl font-bold leading-snug'>{product.name}</h2>

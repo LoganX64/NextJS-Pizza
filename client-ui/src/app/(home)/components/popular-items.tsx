@@ -5,6 +5,7 @@ import { ArrowRight, Flame } from 'lucide-react';
 
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { DietaryBadge } from '@/components/custom/dietary-badge';
 import { ProductImage } from '@/components/custom/product-image';
 import { cn } from '@/lib/utils';
 import type { Product } from '@/data/menu';
@@ -30,33 +31,6 @@ const FILTER_OPTIONS: { value: DietaryFilter; label: string }[] = [
 
 const CHOOSE_BUTTON_CLASS =
     'bg-orange-300 hover:bg-orange-500 px-5 py-2 text-sm rounded-full shadow hover:shadow-lg outline-none focus:outline-none ease-linear transition-all duration-150';
-
-const DietaryBadge = ({ isVeg }: { isVeg?: boolean }) => {
-    if (isVeg === undefined) return null;
-
-    return (
-        <span
-            className={cn(
-                'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold',
-                isVeg ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
-            )}>
-            <span
-                aria-hidden="true"
-                className={cn(
-                    'flex h-3 w-3 items-center justify-center rounded-[3px] border',
-                    isVeg ? 'border-emerald-600' : 'border-rose-600'
-                )}>
-                <span
-                    className={cn(
-                        'h-1.5 w-1.5 rounded-full',
-                        isVeg ? 'bg-emerald-600' : 'bg-rose-600'
-                    )}
-                />
-            </span>
-            {isVeg ? 'Veg' : 'Non-Veg'}
-        </span>
-    );
-};
 
 const SpotlightPopularCard = ({ product, tag, rank }: RankedPopularItem) => {
     return (
@@ -237,12 +211,12 @@ export const PopularItems = ({ items }: PopularItemsProps) => {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-3">
-                            <TabsList className="h-auto border border-orange-300 bg-white p-1">
+                            <TabsList>
                                 {FILTER_OPTIONS.map((option) => (
                                     <TabsTrigger
                                         key={option.value}
                                         value={option.value}
-                                        className="text-md data-[state=active]:bg-primary data-[state=active]:text-white">
+                                        className="text-md">
                                         {option.label}
                                     </TabsTrigger>
                                 ))}
