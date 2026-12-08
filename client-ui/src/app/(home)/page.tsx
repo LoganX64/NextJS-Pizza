@@ -81,7 +81,7 @@ const products: Product[] = [
     id: 'mexican-fiesta',
     name: 'Mexican Fiesta Pizza',
     description: 'Jalapeno, corn, onion and capsicum on a pizza base.',
-    image: '',
+    image: '/Pizza/Mexican%20Fiesta%20Pizza%20Cutout.png',
     price: 419,
     isVeg: true,
   },
