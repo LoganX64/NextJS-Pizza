@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { Minus, Plus, ShoppingBasket, Trash2 } from 'lucide-react';
+import { ShoppingBasket, Trash2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ProductImage } from '@/components/custom/product-image';
+import { QuantityStepper } from '@/components/custom/quantity-stepper';
 import type { CartItem } from '@/lib/cart';
 import {
     CART_UPDATED_EVENT,
@@ -111,25 +112,13 @@ export default function CartPage() {
                                 )}
                                 <p className="mt-1 text-sm">₹{item.unitPrice} each</p>
                             </div>
-                            <div className="flex items-center justify-center gap-2">
-                                <Button
-                                    variant="outline"
-                                    size="icon"
-                                    onClick={() => updateCartItemQuantity(item.id, item.quantity - 1)}
-                                    aria-label={`Decrease ${item.name} quantity`}
-                                >
-                                    <Minus />
-                                </Button>
-                                <span className="w-8 text-center font-bold">{item.quantity}</span>
-                                <Button
-                                    variant="outline"
-                                    size="icon"
-                                    onClick={() => updateCartItemQuantity(item.id, item.quantity + 1)}
-                                    aria-label={`Increase ${item.name} quantity`}
-                                >
-                                    <Plus />
-                                </Button>
-                            </div>
+                            <QuantityStepper
+                                quantity={item.quantity}
+                                onDecrease={() => updateCartItemQuantity(item.id, item.quantity - 1)}
+                                onIncrease={() => updateCartItemQuantity(item.id, item.quantity + 1)}
+                                decreaseLabel={`Decrease ${item.name} quantity`}
+                                increaseLabel={`Increase ${item.name} quantity`}
+                            />
                             <p className="text-center font-bold sm:w-24 sm:text-right">
                                 ₹{item.unitPrice * item.quantity}
                             </p>

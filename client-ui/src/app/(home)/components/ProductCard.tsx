@@ -12,14 +12,9 @@ import { Topping } from './topping-card';
 import { addToCart } from '@/lib/cart';
 import { ProductImage } from '@/components/custom/product-image';
 
-export type Product = {
-    id: string;
-    name: string;
-    description: string;
-    image: string;
-    price: number;
-    isVeg?: boolean;
-};
+import type { Product } from '@/data/menu';
+
+export type { Product } from '@/data/menu';
 
 const SIZES = [
     { value: 'small', label: 'Small', price: 0 },

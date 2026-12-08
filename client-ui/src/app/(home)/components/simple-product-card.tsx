@@ -1,11 +1,19 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { ShoppingBasket } from 'lucide-react';
 
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { ProductImage } from '@/components/custom/product-image';
-import { addToCart, type CartCategory } from '@/lib/cart';
-import { cn } from '@/lib/utils';
+import { QuantityStepper } from '@/components/custom/quantity-stepper';
+import {
+    CART_UPDATED_EVENT,
+    addToCart,
+    getCart,
+    updateCartItemQuantity,
+    type CartCategory,
+} from '@/lib/cart';
 import type { Product } from './ProductCard';
 
 type SimpleProductCardProps = {
@@ -14,14 +22,23 @@ type SimpleProductCardProps = {
 };
 
 export const SimpleProductCard = ({ product, category }: SimpleProductCardProps) => {
-    const [isAdded, setIsAdded] = useState(false);
-    const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const [quantity, setQuantity] = useState(0);
 
     useEffect(() => {
-        return () => {
-            if (resetTimer.current) clearTimeout(resetTimer.current);
+        const syncQuantity = () => {
+            const cartItem = getCart().find((item) => item.id === product.id);
+            setQuantity(cartItem?.quantity ?? 0);
         };
-    }, []);
+
+        syncQuantity();
+        window.addEventListener(CART_UPDATED_EVENT, syncQuantity);
+        window.addEventListener('storage', syncQuantity);
+
+        return () => {
+            window.removeEventListener(CART_UPDATED_EVENT, syncQuantity);
+            window.removeEventListener('storage', syncQuantity);
+        };
+    }, [product.id]);
 
     const handleAddToCart = () => {
         addToCart({
@@ -33,10 +50,6 @@ export const SimpleProductCard = ({ product, category }: SimpleProductCardProps)
             toppings: [],
             unitPrice: product.price,
         });
-
-        setIsAdded(true);
-        if (resetTimer.current) clearTimeout(resetTimer.current);
-        resetTimer.current = setTimeout(() => setIsAdded(false), 1500);
     };
 
     return (
@@ -57,19 +70,24 @@ export const SimpleProductCard = ({ product, category }: SimpleProductCardProps)
             </CardContent>
             <CardFooter className='mt-auto flex items-center justify-between px-5 pb-5 pt-4'>
                 <p>
-                    <span className='text-sm'>From</span>
-                    <span className='font-bold'> ₹{product.price}</span>
+                    <span className='font-bold'>₹{product.price}</span>
                 </p>
-                <button
-                    onClick={handleAddToCart}
-                    className={cn(
-                        'px-5 py-2 text-sm rounded-full shadow hover:shadow-lg outline-none focus:outline-none ease-linear transition-all duration-150',
-                        isAdded
-                            ? 'bg-green-500 hover:bg-green-500'
-                            : 'bg-orange-300 hover:bg-orange-500'
-                    )}>
-                    <span>{isAdded ? 'Added' : 'Add'}</span>
-                </button>
+                {quantity > 0 ? (
+                    <QuantityStepper
+                        quantity={quantity}
+                        onDecrease={() => updateCartItemQuantity(product.id, quantity - 1)}
+                        onIncrease={() => updateCartItemQuantity(product.id, quantity + 1)}
+                        decreaseLabel={`Decrease ${product.name} quantity`}
+                        increaseLabel={`Increase ${product.name} quantity`}
+                    />
+                ) : (
+                    <Button
+                        onClick={handleAddToCart}
+                        className='rounded-full px-5 text-foreground bg-orange-300 hover:bg-orange-500'>
+                        <ShoppingBasket />
+                        <span>Add</span>
+                    </Button>
+                )}
             </CardFooter>
         </Card>
     );

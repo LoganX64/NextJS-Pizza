@@ -1,3 +1,5 @@
+import { getProductById } from '@/data/menu';
+
 export type CartTopping = {
     id: string;
     name: string;
@@ -25,6 +27,50 @@ export const CART_UPDATED_EVENT = 'pizza-cart-updated';
 
 const isBrowser = () => typeof window !== 'undefined';
 
+const isCartCategory = (value: unknown): value is CartCategory =>
+    value === 'pizza' || value === 'beverage' || value === 'side';
+
+/**
+ * Rebuilds a cart item from storage, keeping the type guards close to the data
+ * that comes out of localStorage.
+ */
+function normalizeCartItem(item: unknown): CartItem | null {
+    if (!item || typeof item !== 'object') return null;
+
+    const candidate = item as Partial<CartItem>;
+
+    if (
+        typeof candidate.id !== 'string' ||
+        typeof candidate.productId !== 'string' ||
+        typeof candidate.name !== 'string' ||
+        (candidate.category !== undefined && !isCartCategory(candidate.category)) ||
+        (candidate.size !== undefined && typeof candidate.size !== 'string') ||
+        (candidate.crust !== undefined && typeof candidate.crust !== 'string') ||
+        !Array.isArray(candidate.toppings) ||
+        typeof candidate.unitPrice !== 'number' ||
+        typeof candidate.quantity !== 'number'
+    ) {
+        return null;
+    }
+
+    // Carts saved by older versions may be missing the image (or hold a stale
+    // path), so always trust the current menu catalog when we can resolve it.
+    const menuProduct = getProductById(candidate.productId);
+
+    return {
+        id: candidate.id,
+        productId: candidate.productId,
+        name: candidate.name,
+        image: menuProduct?.image ?? (typeof candidate.image === 'string' ? candidate.image : ''),
+        category: candidate.category,
+        size: candidate.size,
+        crust: candidate.crust,
+        toppings: candidate.toppings,
+        unitPrice: candidate.unitPrice,
+        quantity: candidate.quantity,
+    };
+}
+
 export function getCart(): CartItem[] {
     if (!isBrowser()) return [];
 
@@ -35,25 +81,9 @@ export function getCart(): CartItem[] {
         const parsedCart: unknown = JSON.parse(rawCart);
         if (!Array.isArray(parsedCart)) return [];
 
-        return parsedCart.filter((item): item is CartItem => {
-            if (!item || typeof item !== 'object') return false;
-            const candidate = item as Partial<CartItem>;
-            return (
-                typeof candidate.id === 'string' &&
-                typeof candidate.productId === 'string' &&
-                typeof candidate.name === 'string' &&
-                typeof candidate.image === 'string' &&
-                (candidate.category === undefined ||
-                    candidate.category === 'pizza' ||
-                    candidate.category === 'beverage' ||
-                    candidate.category === 'side') &&
-                (candidate.size === undefined || typeof candidate.size === 'string') &&
-                (candidate.crust === undefined || typeof candidate.crust === 'string') &&
-                Array.isArray(candidate.toppings) &&
-                typeof candidate.unitPrice === 'number' &&
-                typeof candidate.quantity === 'number'
-            );
-        });
+        return parsedCart
+            .map(normalizeCartItem)
+            .filter((item): item is CartItem => item !== null);
     } catch {
         return [];
     }
@@ -70,11 +100,14 @@ export function addToCart(item: Omit<CartItem, 'quantity'> & { quantity?: number
     const quantity = item.quantity ?? 1;
     const cart = getCart();
     const existingItem = cart.find((cartItem) => cartItem.id === item.id);
+    const menuImage = getProductById(item.productId)?.image;
+    const image = menuImage ?? item.image ?? '';
 
     if (existingItem) {
         existingItem.quantity += quantity;
+        existingItem.image = image;
     } else {
-        cart.push({ ...item, quantity });
+        cart.push({ ...item, image, quantity });
     }
 
     saveCart(cart);
