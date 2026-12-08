@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { ArrowRight, Flame } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -191,22 +191,18 @@ export const PopularItems = ({ items }: PopularItemsProps) => {
         <section
             id="popular"
             aria-labelledby="popular-heading"
-            className="border-y border-orange-100/80 bg-gradient-to-b from-orange-50/80 via-amber-50/40 to-background">
+            className="border-y border-orange-100 bg-orange-50/70">
             <div className="container py-16">
                 <Tabs defaultValue="all">
                     <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
                         <div className="max-w-xl">
-                            <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-200/80 bg-white/90 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-primary shadow-sm">
-                                <Flame className="h-3.5 w-3.5 fill-primary/20" />
-                                Crowd Favorites
-                            </span>
                             <h2
                                 id="popular-heading"
-                                className="mt-3 text-3xl font-black tracking-tight text-foreground sm:text-4xl">
+                                className="text-3xl font-black tracking-tight text-foreground sm:text-4xl">
                                 Popular Items
                             </h2>
                             <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-                                The pizzas our customers keep coming back for — handpicked and baked fresh every time.
+                                Our most ordered pizzas, baked fresh to order.
                             </p>
                         </div>
 

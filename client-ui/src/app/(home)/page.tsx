@@ -47,41 +47,51 @@ export default function Home() {
         </div>
       </section>
       <PopularItems items={popularItems} />
-      <section id="menu" className="scroll-mt-6">
-        <div className="container py-12">
+      <section id="menu" aria-labelledby="menu-heading" className="scroll-mt-6 bg-white">
+        <div className="container py-16">
           <Tabs defaultValue="all">
-            <TabsList>
-              <TabsTrigger value="all" className="text-md">All</TabsTrigger>
-              <TabsTrigger value="veg" className="text-md">Veg</TabsTrigger>
-              <TabsTrigger value="non-veg" className="text-md">Non-Veg</TabsTrigger>
-              <TabsTrigger value="beverages" className="text-md">Beverages</TabsTrigger>
-            </TabsList>
-            <TabsContent value="all">
-              <div className="grid grid-cols-1 gap-6 mt-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+              <div className="max-w-xl">
+                <h2 id="menu-heading" className="text-3xl font-black tracking-tight text-foreground sm:text-4xl">
+                  Full Menu
+                </h2>
+                <p className="mt-2 text-sm text-muted-foreground sm:text-base">
+                  Browse every wood-fired pizza and chilled beverage, customized just the way you like.
+                </p>
+              </div>
+              <TabsList>
+                <TabsTrigger value="all" className="text-md">All</TabsTrigger>
+                <TabsTrigger value="veg" className="text-md">Veg</TabsTrigger>
+                <TabsTrigger value="non-veg" className="text-md">Non-Veg</TabsTrigger>
+                <TabsTrigger value="beverages" className="text-md">Beverages</TabsTrigger>
+              </TabsList>
+            </div>
+            <TabsContent value="all" className="mt-8">
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {
                   products.map((product) => (
                     <ProductCard product={product} key={product.id} />
                   ))}
               </div>
             </TabsContent>
-            <TabsContent value="veg">
-              <div className="grid grid-cols-1 gap-6 mt-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <TabsContent value="veg" className="mt-8">
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {
                   vegPizzas.map((product) => (
                     <ProductCard product={product} key={product.id} />
                   ))}
               </div>
             </TabsContent>
-            <TabsContent value="non-veg">
-              <div className="grid grid-cols-1 gap-6 mt-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <TabsContent value="non-veg" className="mt-8">
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {
                   nonVegPizzas.map((product) => (
                     <ProductCard product={product} key={product.id} />
                   ))}
               </div>
             </TabsContent>
-            <TabsContent value="beverages">
-              <div className="grid grid-cols-1 gap-6 mt-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <TabsContent value="beverages" className="mt-8">
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {
                   beverages.map((beverage) => (
                     <SimpleProductCard product={beverage} category="beverage" key={beverage.id} />

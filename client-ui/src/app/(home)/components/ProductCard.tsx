@@ -22,7 +22,7 @@ export const ProductCard = ({ product }: PropTypes) => {
             : 'transition-transform duration-500 group-hover:rotate-2 group-hover:scale-105';
 
     return (
-        <Card className='group flex flex-col overflow-hidden rounded-xl border border-transparent shadow-sm transition-colors duration-200 hover:border-orange-300'>
+        <Card className='group flex flex-col overflow-hidden rounded-xl border border-stone-200/80 shadow-sm transition-colors duration-200 hover:border-orange-300'>
             {product.isVeg !== undefined && (
                 <div className='flex items-center justify-end px-5 pt-4'>
                     <DietaryBadge isVeg={product.isVeg} />
