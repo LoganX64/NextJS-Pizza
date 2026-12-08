@@ -1,9 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ShoppingBasket } from 'lucide-react';
 
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { ProductImage } from '@/components/custom/product-image';
 import { addToCart, type CartCategory } from '@/lib/cart';
@@ -59,19 +57,19 @@ export const SimpleProductCard = ({ product, category }: SimpleProductCardProps)
             </CardContent>
             <CardFooter className='mt-auto flex items-center justify-between px-5 pb-5 pt-4'>
                 <p>
-                    <span className='font-bold'>₹{product.price}</span>
+                    <span className='text-sm'>From</span>
+                    <span className='font-bold'> ₹{product.price}</span>
                 </p>
-                <Button
+                <button
                     onClick={handleAddToCart}
                     className={cn(
-                        'rounded-full px-5 text-foreground',
+                        'px-5 py-2 text-sm rounded-full shadow hover:shadow-lg outline-none focus:outline-none ease-linear transition-all duration-150',
                         isAdded
                             ? 'bg-green-500 hover:bg-green-500'
                             : 'bg-orange-300 hover:bg-orange-500'
                     )}>
-                    <ShoppingBasket />
                     <span>{isAdded ? 'Added' : 'Add'}</span>
-                </Button>
+                </button>
             </CardFooter>
         </Card>
     );
