@@ -4,6 +4,7 @@ import "./globals.css";
 import { cn } from "@/lib/utils";
 import Header from "@/components/custom/header";
 import Footer from "@/components/custom/footer";
+import { MobileBottomNav } from "@/components/custom/mobile-bottom-nav";
 
 const manrope = Manrope({ subsets: ['latin'], variable: "--font-manrope" });
 
@@ -30,6 +31,7 @@ export default function RootLayout({
           {children}
         </main>
         <Footer />
+        <MobileBottomNav />
 
       </body>
     </html>

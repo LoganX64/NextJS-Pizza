@@ -27,18 +27,18 @@ export const ToppingCard = ({ topping, selectedToppings, handleCheckboxCheck }: 
             onClick={() => handleCheckboxCheck(topping)}
             variant={'outline'}
             className={cn(
-                'relative flex h-auto min-h-[100px] flex-col items-center justify-center gap-1 rounded-md border-border bg-white px-3 py-2.5 hover:bg-white',
-                isCurrentSelected && 'border-2 border-primary'
+                'relative flex h-auto min-h-[88px] flex-col items-center justify-center gap-1 rounded-lg border-border bg-white px-2 py-2 hover:bg-white sm:min-h-[100px] sm:px-3 sm:py-2.5',
+                isCurrentSelected && 'border-2 border-primary bg-orange-50/40'
             )}>
             <Image
                 src={topping.image}
                 width={56}
                 height={56}
                 alt={topping.name}
-                className='h-11 w-11 object-contain'
+                className='h-9 w-9 object-contain sm:h-11 sm:w-11'
             />
-            <h4 className='text-sm font-medium'>{topping.name}</h4>
-            <p className='text-sm'>&#8377;{topping.price}</p>
+            <h4 className='text-xs font-medium sm:text-sm'>{topping.name}</h4>
+            <p className='text-xs sm:text-sm'>&#8377;{topping.price}</p>
             {
                 isCurrentSelected && <CircleCheckBig className='absolute top-1 right-1 h-4 w-4 text-primary' />
             }

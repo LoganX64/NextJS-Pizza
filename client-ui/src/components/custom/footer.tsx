@@ -23,7 +23,7 @@ const socialLinks = [
 
 const Footer = () => {
     return (
-        <footer className="bg-primary text-white">
+        <footer className="bg-primary pb-16 text-white md:pb-0">
             <div className="container py-12">
                 <div className="grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2 xl:grid-cols-12">
                     <div className="sm:col-span-2 xl:col-span-4">

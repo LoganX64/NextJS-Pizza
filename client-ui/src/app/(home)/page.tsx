@@ -45,9 +45,10 @@ export default function Home() {
             <Image
               alt="pizza-min"
               src="/pizza-main.png"
-              width={400}
-              height={400}
+              width={632}
+              height={628}
               priority
+              sizes="(min-width: 1280px) 400px, (min-width: 1024px) 380px, (min-width: 640px) 320px, 240px"
               className="h-auto w-[240px] sm:w-[320px] lg:w-[380px] xl:w-[400px]"
             />
           </div>
