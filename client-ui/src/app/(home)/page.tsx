@@ -1,3 +1,4 @@
+import { ArrowRight, Clock, Flame, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import Image from "next/image";
@@ -27,30 +28,77 @@ export default function Home() {
   return (
     <>
 
-      <section className="bg-white">
-        <div className="container flex flex-col items-center gap-10 py-12 text-center lg:flex-row lg:justify-between lg:py-24 lg:text-left">
-          <div className="max-w-2xl">
-            <h1 className="text-4xl font-black font-sans leading-tight sm:text-5xl lg:text-6xl xl:text-7xl">
-              Super Delicioous pizza in
-              <span className="text-primary"> Only 45 Minutes</span>
-            </h1>
-            <p className="mx-auto mt-5 max-w-lg text-lg leading-snug text-muted-foreground sm:mt-6 sm:text-xl lg:mx-0 lg:mt-8 lg:text-2xl lg:text-foreground">
-              Enjoy a free Meal if Your Order
-            </p>
-            <Button asChild className="mt-6 rounded-full px-6 py-6 text-base font-bold sm:mt-8 sm:py-7 sm:text-lg">
-              <a href="#menu">Get your pizza now</a>
-            </Button>
-          </div>
-          <div className="shrink-0">
+      <section className="bg-white py-4 sm:py-6 lg:py-8">
+        <div className="container">
+          <div className="relative isolate flex min-h-[500px] items-end overflow-hidden rounded-2xl border border-orange-100 bg-stone-900 p-3 shadow-sm sm:min-h-[540px] sm:p-6 lg:min-h-[560px] lg:items-center lg:p-10">
             <Image
-              alt="pizza-min"
-              src="/pizza-main.png"
-              width={632}
-              height={628}
+              src="/Video/hero/pizza-hero-poster.jpg"
+              alt=""
+              fill
               priority
-              sizes="(min-width: 1280px) 400px, (min-width: 1024px) 380px, (min-width: 640px) 320px, 240px"
-              className="h-auto w-[240px] sm:w-[320px] lg:w-[380px] xl:w-[400px]"
+              sizes="(min-width: 1400px) 1336px, 95vw"
+              className="object-cover object-center lg:object-right"
             />
+            <video
+              className="absolute inset-0 h-full w-full object-cover object-center lg:object-right motion-reduce:hidden"
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="auto"
+              poster="/Video/hero/pizza-hero-poster.jpg"
+              aria-hidden="true"
+              tabIndex={-1}
+            >
+              <source media="(max-width: 767px)" src="/Video/hero/pizza-hero-mobile.mp4" type="video/mp4" />
+              <source src="/Video/hero/pizza-hero.mp4" type="video/mp4" />
+            </video>
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-stone-950/15"
+            />
+            <div className="relative z-10 mt-44 w-full rounded-xl border border-orange-100/90 bg-white/95 p-5 shadow-xl shadow-stone-950/10 backdrop-blur-md sm:mt-48 sm:p-7 lg:mt-0 lg:max-w-[470px] lg:p-8">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-primary-foreground">
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                45-Minute Delivery
+              </span>
+              <h1 className="mt-4 text-3xl font-black leading-[1.1] tracking-tight text-foreground sm:text-4xl lg:text-[2.65rem]">
+                Super Delicious Pizza in
+                <span className="mt-1 block text-primary">Only 45 Minutes</span>
+              </h1>
+              <p className="mt-3.5 text-sm leading-relaxed text-muted-foreground sm:text-base">
+                Hot from our wood-fired oven — get a free meal if your order takes over 45 minutes.
+              </p>
+              <div className="mt-6 flex flex-wrap items-center gap-4">
+                <Button
+                  asChild
+                  size="lg"
+                  className="h-auto rounded-full px-6 py-3.5 text-sm font-bold shadow-sm transition-all duration-150 hover:shadow-md sm:text-base"
+                >
+                  <a href="#menu">
+                    <span>Get your pizza now</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                </Button>
+                <a
+                  href="#popular"
+                  className="inline-flex items-center gap-1.5 rounded-full px-2 py-2 text-sm font-bold text-foreground transition-colors hover:text-primary"
+                >
+                  <span>Popular picks</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </a>
+              </div>
+              <ul className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-stone-100 pt-4 text-xs font-medium text-muted-foreground">
+                <li className="inline-flex items-center gap-1.5">
+                  <Flame className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <span>Baked fresh to order</span>
+                </li>
+                <li className="inline-flex items-center gap-1.5">
+                  <Truck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <span>Free delivery above &#8377;499</span>
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
       </section>
