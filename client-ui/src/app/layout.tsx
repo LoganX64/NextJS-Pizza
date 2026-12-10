@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Manrope } from "next/font/google"
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import Header from "@/components/custom/header";
@@ -32,6 +33,7 @@ export default function RootLayout({
         </main>
         <Footer />
         <MobileBottomNav />
+        <Analytics />
 
       </body>
     </html>
