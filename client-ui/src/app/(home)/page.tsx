@@ -5,6 +5,7 @@ import { ProductCard } from "./components/ProductCard";
 import { PopularItem, PopularItems } from "./components/popular-items";
 import { SimpleProductCard } from "./components/simple-product-card";
 import { beverages, products } from "@/data/menu";
+import { getSiteUrl, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 
 const vegPizzas = products.filter((product) => product.isVeg);
 const nonVegPizzas = products.filter((product) => !product.isVeg);
@@ -24,8 +25,33 @@ const popularItems: PopularItem[] = popularPicks.flatMap(({ id, tag }) => {
 });
 
 export default function Home() {
+  const siteUrl = getSiteUrl();
+  const restaurantJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Restaurant",
+    name: SITE_NAME,
+    description: SITE_DESCRIPTION,
+    url: siteUrl,
+    image: `${siteUrl}/og-image.png`,
+    servesCuisine: "Pizza",
+    priceRange: "₹60 - ₹699",
+    telephone: "+91 9800 098 998",
+    email: "hello@pizza.com",
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: "12 Slice Street, Sector 21",
+      addressLocality: "New Delhi",
+      postalCode: "110001",
+      addressCountry: "IN",
+    },
+  };
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(restaurantJsonLd) }}
+      />
 
       <section className="bg-white pb-8 pt-4 sm:pb-10 sm:pt-6 lg:pb-12">
         <div className="container">

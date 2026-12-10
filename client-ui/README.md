@@ -1,120 +1,71 @@
-# 🍕 Next.js Pizza Ordering App
+# 🍕 Next.js Pizza Ordering App (`client-ui`)
 
-A modern pizza ordering web application built with **Next.js**, **TypeScript**, and **Tailwind CSS**, featuring customizable pizzas, extra toppings, and a smooth user interface.
+Frontend application for the **Next.js Pizza** ordering site, built with **Next.js 15 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS**, and **Vercel Web Analytics**.
 
 ---
 
 ## 🚀 Features
 
-- Browse pizza and beverages
-- Select pizza size and crust
-- Add extra toppings
-- Add items to cart (UI simulation)
-- Responsive design for desktop and mobile
-- Modern UI components using **ShadCN/UI** and Radix UI
+- **Video Hero Section**: Framed background video with responsive desktop/mobile MP4 sources, poster fallback, and `prefers-reduced-motion` support
+- **Popular Items Spotlight**: Ranked picks with `All`, `Veg`, and `Non-Veg` tabs
+- **Full Menu Tabs**: Browse `All`, `Veg`, `Non-Veg`, and `Beverages` (14 pizzas and 6 beverages) with dietary indicators
+- **Pizza Customization Dialog**: Select size (`Small`, `Medium`, `Large`), crust (`Thin`, `Thick`), and extra toppings with live price updates
+- **Persistent Cart (`/cart`)**: `localStorage`-backed cart (`pizza-cart`) with live header/mobile badge counts, quantity steppers, item removal, and clear-cart actions
+- **Mobile Bottom Navigation**: Quick switching between Home, Menu, Cart, and Profile sheet on small screens
+- **Vercel Web Analytics**: Integrated via `@vercel/analytics/next` in `src/app/layout.tsx`
 
 ---
 
 ## 🛠 Tech Stack
 
-| Layer            | Technology                        |
-| ---------------- | --------------------------------- |
-| Frontend         | Next.js 15 (App Router)           |
-| UI               | Tailwind CSS, ShadCN/UI, Radix UI |
-| Language         | TypeScript                        |
-| Image Handling   | Next.js Image component           |
-| Icons            | Lucide React                      |
-| State Management | React Hooks                       |
-| Routing          | Next.js App Router (`useRouter`)  |
+| Layer | Technology |
+| --- | --- |
+| Framework | Next.js 15.0.8 (App Router) |
+| UI & Styling | React 19.1.10, Tailwind CSS, Radix UI |
+| Language | TypeScript 5 |
+| Icons | Lucide React |
+| State & Storage | React Hooks + `localStorage` |
+| Analytics | `@vercel/analytics` |
 
 ---
 
-## 📦 Dependencies
+## 📂 Source Structure
 
-### Main dependencies
-
-- `next` 15.0.3
-- `react` 19.0.0-rc
-- `react-dom` 19.0.0-rc
-- `clsx`, `class-variance-authority`
-- `@radix-ui/*` (dialog, label, radio-group, select, slot, tabs)
-- `lucide-react`
-- `tailwind-merge`, `tailwindcss-animate`
-
-### Dev dependencies
-
-- `typescript` 5
-- `eslint`, `eslint-config-next`
-- `@types/node`, `@types/react`, `@types/react-dom`
-- `postcss`, `tailwindcss`
-
----
-
-## 📂 Project Structure
-
-```
-/components     # Reusable UI components (ProductCard, ToppingCard, etc.)
-/pages          # App pages (Home, product selection, etc.)
-/public         # Images and assets (pizza, toppings, icons)
-/styles         # Global CSS or Tailwind configuration
+```text
+client-ui/
+├── public/                 # Pizza/beverage cutouts, icons, and /Video/hero assets
+└── src/
+    ├── app/
+    │   ├── (home)/         # Home page + PopularItems, ProductCard, PizzaCustomizeDialog
+    │   ├── cart/           # Cart page (/cart)
+    │   ├── globals.css     # Tailwind & theme CSS variables
+    │   └── layout.tsx      # Root layout with Header, Footer, MobileBottomNav & Analytics
+    ├── components/
+    │   ├── custom/         # Header, Footer, Logo, DietaryBadge, MobileBottomNav, etc.
+    │   └── ui/             # Button, Card, Dialog, Label, RadioGroup, Select, Tabs
+    ├── data/menu.ts        # Pizzas and beverages catalog
+    ├── hooks/              # use-cart-count.ts
+    └── lib/                # cart.ts and utils.ts
 ```
 
 ---
 
-## ⚙️ Installation & Setup
+## ⚙️ Local Development
 
-### 1. Clone the repository
+Run commands from inside `client-ui/`:
 
 ```bash
-git clone https://github.com/<USERNAME>/<REPO>.git
-cd <REPO>
+pnpm install
+pnpm dev
 ```
 
-### 2. Install dependencies
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-```bash
-npm install
-# or
-yarn install
-```
+### Available Scripts
 
-### 3. Run the development server
-
-```bash
-npm run dev
-# or
-yarn dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) to view the app.
-
----
-
-## 🖼 Screens & Components
-
-- **Home Page**: Hero section with “Get your pizza now” call-to-action
-- **Product Tabs**: Browse Pizza or Beverages
-- **ProductCard**: Select pizza, choose size, crust, and extra toppings
-- **ToppingsList**: Add/remove extra toppings
-- **Dialog**: Smooth modal for customizing pizza before adding to cart
-
----
-
-## 💡 Notes
-
-- This app currently simulates cart actions in the UI; backend integration (orders, payments) can be added.
-- Images are served from `/public` folder.
-- State management is handled locally with React hooks.
-
----
-
-## 📄 License
-
-MIT License
-
----
-
-## 👨‍💻 Author
-
-**Jitin K**  
-[GitHub](https://github.com/Loganx64) •
+| Command | Description |
+| --- | --- |
+| `pnpm dev` | Start Next.js development server |
+| `pnpm build` | Create production build |
+| `pnpm start` | Serve production build |
+| `pnpm lint` | Run ESLint via `next lint` |
