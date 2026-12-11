@@ -38,6 +38,11 @@ export default {
 					DEFAULT: 'hsl(var(--primary))',
 					foreground: 'hsl(var(--primary-foreground))'
 				},
+				basil: {
+					DEFAULT: 'hsl(var(--basil))',
+					foreground: 'hsl(var(--basil-foreground))'
+				},
+				cream: 'hsl(var(--cream))',
 				secondary: {
 					DEFAULT: 'hsl(var(--secondary))',
 					foreground: 'hsl(var(--secondary-foreground))'

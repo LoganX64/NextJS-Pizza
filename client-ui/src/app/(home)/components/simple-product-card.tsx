@@ -53,7 +53,7 @@ export const SimpleProductCard = ({ product, category }: SimpleProductCardProps)
     };
 
     return (
-        <Card className='group flex flex-col overflow-hidden rounded-xl border border-stone-200/80 shadow-sm transition-colors duration-200 hover:border-orange-300'>
+        <Card className='group flex flex-col overflow-hidden rounded-xl border border-border/80 shadow-sm transition-colors duration-200 hover:border-primary/50'>
             <CardHeader className='flex items-center justify-center px-5 pb-0 pt-5'>
                 <ProductImage
                     src={product.image}
@@ -84,7 +84,7 @@ export const SimpleProductCard = ({ product, category }: SimpleProductCardProps)
                 ) : (
                     <Button
                         onClick={handleAddToCart}
-                        className='rounded-full px-5 text-foreground bg-orange-300 hover:bg-orange-500'>
+                        className='rounded-full px-5 bg-primary text-primary-foreground hover:bg-primary/90 font-semibold'>
                         <ShoppingBasket />
                         <span>Add</span>
                     </Button>

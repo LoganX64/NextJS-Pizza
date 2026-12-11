@@ -18,7 +18,7 @@ export const ProductImage = ({ src, alt, size, className, icon = 'pizza' }: Prod
         return (
             <div
                 className={cn(
-                    'flex items-center justify-center rounded-full bg-orange-50 text-primary/40',
+                    'flex items-center justify-center rounded-full bg-cream text-primary/40',
                     className
                 )}
                 style={{ width: size, height: size }}

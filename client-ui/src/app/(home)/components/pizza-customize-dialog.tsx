@@ -179,7 +179,7 @@ export const PizzaCustomizeDialog = ({ product, children }: PizzaCustomizeDialog
                                         />
                                         <Label
                                             htmlFor={`${product.id}-size-${option.value}`}
-                                            className="flex min-h-[56px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg border border-border bg-white p-2 text-xs font-medium transition-colors hover:bg-accent/50 peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-orange-50/50 peer-data-[state=checked]:ring-1 peer-data-[state=checked]:ring-primary sm:min-h-[60px] sm:p-2.5 sm:text-sm [&:has([data-state=checked])]:border-primary">
+                                            className="flex min-h-[56px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg border border-border bg-white p-2 text-xs font-medium transition-colors hover:bg-accent/50 peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-red-50/50 peer-data-[state=checked]:ring-1 peer-data-[state=checked]:ring-primary sm:min-h-[60px] sm:p-2.5 sm:text-sm [&:has([data-state=checked])]:border-primary">
                                             {option.label}
                                             {option.price > 0 && (
                                                 <span className="text-[11px] font-normal text-muted-foreground sm:text-xs">
@@ -213,7 +213,7 @@ export const PizzaCustomizeDialog = ({ product, children }: PizzaCustomizeDialog
                                         />
                                         <Label
                                             htmlFor={`${product.id}-crust-${option.value}`}
-                                            className="flex min-h-[56px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg border border-border bg-white p-2 text-xs font-medium transition-colors hover:bg-accent/50 peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-orange-50/50 peer-data-[state=checked]:ring-1 peer-data-[state=checked]:ring-primary sm:min-h-[60px] sm:p-2.5 sm:text-sm [&:has([data-state=checked])]:border-primary">
+                                            className="flex min-h-[56px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg border border-border bg-white p-2 text-xs font-medium transition-colors hover:bg-accent/50 peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-red-50/50 peer-data-[state=checked]:ring-1 peer-data-[state=checked]:ring-primary sm:min-h-[60px] sm:p-2.5 sm:text-sm [&:has([data-state=checked])]:border-primary">
                                             {option.label}
                                             {option.price > 0 && (
                                                 <span className="text-[11px] font-normal text-muted-foreground sm:text-xs">

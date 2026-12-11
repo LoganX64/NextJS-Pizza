@@ -60,7 +60,7 @@ export const MobileBottomNav = () => {
     const iconPillClass = (isActive: boolean) =>
         cn(
             'relative flex h-7 w-11 items-center justify-center rounded-full transition-colors',
-            isActive && 'bg-orange-100/90'
+            isActive && 'bg-red-50'
         );
 
     return (
@@ -128,7 +128,7 @@ export const MobileBottomNav = () => {
                     />
                     <DialogHeader className="text-left">
                         <div className="flex items-center gap-3">
-                            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-orange-100 text-primary">
+                            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-red-50 text-primary">
                                 <User className="h-5 w-5" />
                             </div>
                             <div>
@@ -144,16 +144,16 @@ export const MobileBottomNav = () => {
                         <Link
                             href="/cart"
                             onClick={() => setProfileOpen(false)}
-                            className="flex items-center justify-between rounded-lg px-3 py-2.5 font-medium transition-colors hover:bg-orange-50">
+                            className="flex items-center justify-between rounded-lg px-3 py-2.5 font-medium transition-colors hover:bg-red-50/70">
                             <span>My Cart</span>
-                            <span className="rounded-full bg-orange-100 px-2 py-0.5 text-xs font-bold text-primary">
+                            <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-bold text-primary">
                                 {cartCount} {cartCount === 1 ? 'item' : 'items'}
                             </span>
                         </Link>
                         <Link
                             href="/#menu"
                             onClick={() => setProfileOpen(false)}
-                            className="flex items-center justify-between rounded-lg px-3 py-2.5 font-medium transition-colors hover:bg-orange-50">
+                            className="flex items-center justify-between rounded-lg px-3 py-2.5 font-medium transition-colors hover:bg-red-50/70">
                             <span>Browse Full Menu</span>
                         </Link>
                         <div className="flex items-center gap-2 px-3 py-2 text-muted-foreground">

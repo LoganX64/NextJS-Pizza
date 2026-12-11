@@ -13,11 +13,11 @@ const Header = () => {
     const cartCount = useCartCount();
 
     return (
-        <header className="border-b border-stone-100 bg-white">
-            <nav className="container flex items-center justify-between gap-3 py-4 lg:py-5">
+        <header className="border-b border-border bg-white/95 backdrop-blur-sm">
+            <nav className="container flex items-center justify-between gap-3 py-3 lg:py-4">
                 <div className="flex w-full items-center justify-between gap-3 md:w-auto md:justify-start md:gap-4">
-                    <Link href="/" aria-label="Pizza home">
-                        <Logo />
+                    <Link href="/" aria-label="Pizzaiolo home" className="shrink-0">
+                        <Logo priority />
                     </Link>
                     <Select>
                         <SelectTrigger className="w-[160px] focus:ring-0 sm:w-[180px]">

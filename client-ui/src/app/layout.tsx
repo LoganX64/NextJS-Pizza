@@ -24,9 +24,10 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
   keywords: [
-    "pizza",
-    "pizza delivery",
+    "Pizzaiolo",
+    "Italian pizza",
     "wood-fired pizza",
+    "pizza delivery",
     "order pizza online",
     "custom pizza",
     "veg pizza",
@@ -50,7 +51,7 @@ export const metadata: Metadata = {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "Pizza - Super Delicious Pizza in Only 45 Minutes",
+        alt: "Pizzaiolo - Crafted with Passion, Baked with Tradition.",
       },
     ],
   },
@@ -72,7 +73,7 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon.png", sizes: "64x64", type: "image/png" },
     ],
     apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
   },

@@ -22,7 +22,7 @@ export const ProductCard = ({ product }: PropTypes) => {
             : 'transition-transform duration-500 group-hover:rotate-2 group-hover:scale-105';
 
     return (
-        <Card className='group flex flex-col overflow-hidden rounded-xl border border-stone-200/80 shadow-sm transition-colors duration-200 hover:border-orange-300'>
+        <Card className='group flex flex-col overflow-hidden rounded-xl border border-border/80 shadow-sm transition-colors duration-200 hover:border-primary/50'>
             {product.isVeg !== undefined && (
                 <div className='flex items-center justify-end px-5 pt-4'>
                     <DietaryBadge isVeg={product.isVeg} />
@@ -52,7 +52,7 @@ export const ProductCard = ({ product }: PropTypes) => {
                 <PizzaCustomizeDialog product={product}>
                     <button
                         type='button'
-                        className='bg-orange-300 hover:bg-orange-500 px-5 py-2 text-sm rounded-full shadow hover:shadow-lg outline-none focus:outline-none ease-linear transition-all duration-150'>
+                        className='bg-primary text-primary-foreground hover:bg-primary/90 px-5 py-2 text-sm font-semibold rounded-full shadow-sm hover:shadow outline-none focus:outline-none transition-all duration-150'>
                         Choose
                     </button>
                 </PizzaCustomizeDialog>

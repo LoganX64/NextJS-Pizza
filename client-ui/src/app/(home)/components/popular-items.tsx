@@ -30,11 +30,11 @@ const FILTER_OPTIONS: { value: DietaryFilter; label: string }[] = [
 ];
 
 const CHOOSE_BUTTON_CLASS =
-    'bg-orange-300 hover:bg-orange-500 px-5 py-2 text-sm rounded-full shadow hover:shadow-lg outline-none focus:outline-none ease-linear transition-all duration-150';
+    'bg-primary text-primary-foreground hover:bg-primary/90 px-5 py-2 text-sm font-semibold rounded-full shadow-sm hover:shadow outline-none focus:outline-none transition-all duration-150';
 
 const SpotlightPopularCard = ({ product, tag, rank }: RankedPopularItem) => {
     return (
-        <Card className="group flex flex-col overflow-hidden rounded-xl border border-transparent shadow-sm transition-colors duration-200 hover:border-orange-300 sm:flex-row sm:items-center">
+        <Card className="group flex flex-col overflow-hidden rounded-xl border border-transparent shadow-sm transition-colors duration-200 hover:border-primary/50 sm:flex-row sm:items-center">
             <div className="flex shrink-0 items-center justify-center px-5 pb-0 pt-5 sm:pb-5 sm:pl-6 sm:pr-2">
                 <ProductImage
                     src={product.image}
@@ -76,7 +76,7 @@ const SpotlightPopularCard = ({ product, tag, rank }: RankedPopularItem) => {
 
 const CompactPopularCard = ({ product, tag, rank }: RankedPopularItem) => {
     return (
-        <Card className="group flex flex-col overflow-hidden rounded-xl border border-transparent shadow-sm transition-colors duration-200 hover:border-orange-300">
+        <Card className="group flex flex-col overflow-hidden rounded-xl border border-transparent shadow-sm transition-colors duration-200 hover:border-primary/50">
             <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-5">
                 <span className="inline-flex items-center rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-primary-foreground">
                     #{rank} · {tag}
@@ -124,7 +124,7 @@ const PopularItemsGrid = ({
 }) => {
     if (items.length === 0) {
         return (
-            <div className="rounded-xl border border-dashed border-orange-200 bg-white/70 p-10 text-center text-sm text-muted-foreground">
+            <div className="rounded-xl border border-dashed border-primary/30 bg-white/70 p-10 text-center text-sm text-muted-foreground">
                 No popular pizzas match this filter right now.
             </div>
         );
@@ -191,7 +191,7 @@ export const PopularItems = ({ items }: PopularItemsProps) => {
         <section
             id="popular"
             aria-labelledby="popular-heading"
-            className="border-y border-orange-100 bg-orange-50/70">
+            className="border-y border-border bg-cream/75">
             <div className="container py-12 sm:py-16">
                 <Tabs defaultValue="all">
                     <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">

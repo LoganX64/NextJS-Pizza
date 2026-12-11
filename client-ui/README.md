@@ -1,6 +1,8 @@
-# 🍕 Next.js Pizza Ordering App (`client-ui`)
+# 🍕 Pizzaiolo (`client-ui`)
 
-Frontend application for the **Next.js Pizza** ordering site, built with **Next.js 15 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS**, and **Vercel Web Analytics**.
+> *Crafted with Passion, Baked with Tradition.*
+
+Frontend application for **Pizzaiolo**, built with **Next.js 15 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS**, and **Vercel Web Analytics**.
 
 ---
 

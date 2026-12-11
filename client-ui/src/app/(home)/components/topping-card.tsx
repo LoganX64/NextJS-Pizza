@@ -28,7 +28,7 @@ export const ToppingCard = ({ topping, selectedToppings, handleCheckboxCheck }: 
             variant={'outline'}
             className={cn(
                 'relative flex h-auto min-h-[88px] flex-col items-center justify-center gap-1 rounded-lg border-border bg-white px-2 py-2 hover:bg-white sm:min-h-[100px] sm:px-3 sm:py-2.5',
-                isCurrentSelected && 'border-2 border-primary bg-orange-50/40'
+                isCurrentSelected && 'border-2 border-primary bg-red-50/40'
             )}>
             <Image
                 src={topping.image}

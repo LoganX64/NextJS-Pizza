@@ -1,6 +1,8 @@
-# 🍕 Next.js Pizza Ordering App
+# 🍕 Pizzaiolo
 
-A modern pizza ordering web application built with **Next.js 15 (App Router)**, **React 19**, **TypeScript**, and **Tailwind CSS**, featuring a responsive video hero, popular picks, dietary filtering, customizable pizzas, persistent cart management, and Vercel Web Analytics.
+> *Crafted with Passion, Baked with Tradition.*
+
+An Italian heritage meets modern pizzeria web application built with **Next.js 15 (App Router)**, **React 19**, **TypeScript**, and **Tailwind CSS**, featuring a responsive video hero, popular picks, dietary filtering, customizable pizzas, persistent cart management, SEO metadata, and Vercel Web Analytics.
 
 ---
 

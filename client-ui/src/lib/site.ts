@@ -1,10 +1,9 @@
-const FALLBACK_SITE_URL =
-  'https://nextjs-pizza-loganxtream-gmailcoms-projects.vercel.app';
+const FALLBACK_SITE_URL = 'https://nextjs-pizza-sage.vercel.app';
 
-export const SITE_NAME = 'Pizza';
-export const SITE_TITLE = 'Pizza - Fresh Pizza in 45 Minutes';
+export const SITE_NAME = 'Pizzaiolo';
+export const SITE_TITLE = 'Pizzaiolo - Crafted with Passion, Baked with Tradition.';
 export const SITE_DESCRIPTION =
-  'Hot, fresh wood-fired pizza delivered in 45 minutes. Customize your pizza, choose toppings, and order online.';
+  'Italian heritage meets modern pizzeria. Wood-fired pizzas crafted with passion and delivered fresh in 45 minutes.';
 
 /** Resolves the canonical site origin from Vercel/public environment variables. */
 export function getSiteUrl(): string {

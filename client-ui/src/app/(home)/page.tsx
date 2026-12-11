@@ -36,7 +36,7 @@ export default function Home() {
     servesCuisine: "Pizza",
     priceRange: "₹60 - ₹699",
     telephone: "+91 9800 098 998",
-    email: "hello@pizza.com",
+    email: "hello@pizzaiolo.com",
     address: {
       "@type": "PostalAddress",
       streetAddress: "12 Slice Street, Sector 21",
@@ -53,7 +53,7 @@ export default function Home() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(restaurantJsonLd) }}
       />
 
-      <section className="bg-white pb-8 pt-4 sm:pb-10 sm:pt-6 lg:pb-12">
+      <section className="bg-background pb-8 pt-4 sm:pb-10 sm:pt-6 lg:pb-12">
         <div className="container">
           <div className="relative isolate flex min-h-[480px] items-end overflow-hidden rounded-2xl bg-stone-950 px-6 py-10 sm:min-h-[540px] sm:px-10 sm:py-14 lg:min-h-[580px] lg:items-center lg:px-14">
             <Image
@@ -80,12 +80,15 @@ export default function Home() {
             </video>
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-t from-stone-950/85 via-stone-950/40 to-transparent lg:bg-gradient-to-r lg:from-stone-950/85 lg:via-stone-950/45 lg:to-transparent"
+              className="absolute inset-0 bg-gradient-to-t from-stone-950/90 via-stone-950/45 to-transparent lg:bg-gradient-to-r lg:from-stone-950/90 lg:via-stone-950/50 lg:to-transparent"
             />
             <div className="relative z-10 max-w-xl">
-              <h1 className="text-4xl font-black leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-6xl">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-200/95 sm:text-sm">
+                Crafted with Passion, Baked with Tradition.
+              </p>
+              <h1 className="mt-3 text-4xl font-black leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-6xl">
                 Super Delicious Pizza in{" "}
-                <span className="text-primary">Only 45 Minutes</span>
+                <span className="text-red-400">Only 45 Minutes</span>
               </h1>
               <p className="mt-4 max-w-md text-base leading-relaxed text-stone-200 sm:mt-5 sm:text-lg">
                 Get a free meal if your order takes more than 45 minutes.
