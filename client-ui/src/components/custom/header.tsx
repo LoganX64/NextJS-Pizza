@@ -63,7 +63,9 @@ const Header = () => {
                         <span>+91 9800 098 998</span>
                     </div>
 
-                    <Button size="sm">Logout</Button>
+                    <Button asChild size="sm">
+                        <Link href="/login">Login</Link>
+                    </Button>
                 </div>
             </nav>
         </header>

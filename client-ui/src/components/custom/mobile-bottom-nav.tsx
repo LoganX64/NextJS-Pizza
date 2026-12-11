@@ -163,12 +163,13 @@ export const MobileBottomNav = () => {
                     </div>
 
                     <Button
-                        type="button"
+                        asChild
                         variant="outline"
-                        onClick={() => setProfileOpen(false)}
                         className="w-full justify-center gap-2 rounded-full">
-                        <LogOut className="h-4 w-4" />
-                        <span>Logout</span>
+                        <Link href="/login" onClick={() => setProfileOpen(false)}>
+                            <LogOut className="h-4 w-4" />
+                            <span>Login</span>
+                        </Link>
                     </Button>
                 </DialogContent>
             </Dialog>

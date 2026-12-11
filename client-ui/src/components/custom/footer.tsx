@@ -4,9 +4,11 @@ import { Facebook, Instagram, Mail, MapPin, Phone, Youtube } from 'lucide-react'
 import Logo from './logo';
 
 const quickLinks = [
-    { label: 'Menu', href: '/' },
-    { label: 'Orders', href: '/' },
+    { label: 'Menu', href: '/#menu' },
+    { label: 'About Us', href: '/about' },
+    { label: 'Contact Us', href: '/contact' },
     { label: 'Cart', href: '/cart' },
+    { label: 'Login', href: '/login' },
 ];
 
 const openingHours = [
