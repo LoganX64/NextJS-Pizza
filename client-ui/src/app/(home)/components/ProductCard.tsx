@@ -19,7 +19,7 @@ export const ProductCard = ({ product }: PropTypes) => {
     const imageHoverClass =
         product.shape === 'square'
             ? 'scale-110 transition-transform duration-500 group-hover:-translate-y-1 group-hover:scale-[1.15]'
-            : 'scale-110 transition-transform duration-500 group-hover:rotate-2 group-hover:scale-[1.15]';
+            : 'scale-110 transition-transform duration-500 group-hover:scale-[1.15]';
 
     return (
         <Card className='group flex flex-col overflow-hidden rounded-xl border border-border/80 shadow-sm transition-colors duration-200 hover:border-primary/50'>
@@ -44,7 +44,7 @@ export const ProductCard = ({ product }: PropTypes) => {
                 <h2 className='text-xl font-bold leading-snug'>{product.name}</h2>
                 <p className='mt-1.5 min-h-[40px] line-clamp-2 text-sm leading-snug text-muted-foreground'>{product.description}</p>
             </CardContent>
-            <CardFooter className='mt-auto flex items-center justify-between px-5 pb-5 pt-4'>
+            <CardFooter className='mt-auto flex items-center justify-between px-5 pb-5 pt-0'>
                 <p>
                     <span className='text-sm'>From</span>
                     <span className='font-bold'> ₹{product.price}</span>
