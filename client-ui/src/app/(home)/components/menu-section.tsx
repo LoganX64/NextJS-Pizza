@@ -118,7 +118,7 @@ export const MenuSection = () => {
         <section
             id="menu"
             aria-labelledby="menu-heading"
-            className="scroll-mt-24 bg-background pb-12 sm:pb-16"
+            className="scroll-mt-24 bg-cream pb-12 sm:pb-16"
         >
             <div className="container">
                 {/* Category card overlapping the hero video */}
