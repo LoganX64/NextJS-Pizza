@@ -1,30 +1,9 @@
 import { ArrowRight, Pizza } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import Image from "next/image";
-import { ProductCard } from "./components/ProductCard";
-import { PopularItem, PopularItems } from "./components/popular-items";
-import { SimpleProductCard } from "./components/simple-product-card";
-import { beverages, products } from "@/data/menu";
 import { getSiteUrl, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
-
-const vegPizzas = products.filter((product) => product.isVeg);
-const nonVegPizzas = products.filter((product) => !product.isVeg);
-
-const popularPicks: { id: string; tag: string }[] = [
-  { id: 'margherita', tag: 'Bestseller' },
-  { id: 'pepperoni', tag: 'Bestseller' },
-  { id: 'farmhouse', tag: 'Family Pick' },
-  { id: 'four-cheese', tag: 'Extra Cheesy' },
-  { id: 'bbq-chicken', tag: 'Must Try' },
-  { id: 'paneer-tikka', tag: 'Veg Favourite' },
-];
-
-const popularItems: PopularItem[] = popularPicks.flatMap(({ id, tag }) => {
-  const product = products.find((item) => item.id === id);
-  return product ? [{ product, tag }] : [];
-});
+import { MenuSection } from "./components/menu-section";
 
 export default function Home() {
   const siteUrl = getSiteUrl();
@@ -58,7 +37,7 @@ export default function Home() {
       <section className="bg-background pb-8 pt-4 sm:pb-10 sm:pt-6 lg:pb-12">
         <div className="relative isolate flex min-h-[560px] w-full items-end overflow-hidden bg-stone-950 sm:min-h-[640px] lg:min-h-[720px] lg:items-center">
           <Image
-            src="/Video/hero/pizza-hero-poster.jpg"
+            src="/Video/pizza-left-hand-02-poster.jpg"
             alt=""
             fill
             priority
@@ -72,12 +51,11 @@ export default function Home() {
             loop
             playsInline
             preload="auto"
-            poster="/Video/hero/pizza-hero-poster.jpg"
+            poster="/Video/pizza-left-hand-02-poster.jpg"
             aria-hidden="true"
             tabIndex={-1}
           >
-            <source media="(max-width: 767px)" src="/Video/hero/pizza-hero-mobile.mp4" type="video/mp4" />
-            <source src="/Video/hero/pizza-hero.mp4" type="video/mp4" />
+            <source src="/Video/pizza-left-hand-02-mirrored.mp4" type="video/mp4" />
           </video>
           <div
             aria-hidden="true"
@@ -110,62 +88,7 @@ export default function Home() {
           </div>
         </div>
       </section>
-      <PopularItems items={popularItems} />
-      <section id="menu" aria-labelledby="menu-heading" className="scroll-mt-6 bg-white">
-        <div className="container py-12 sm:py-16">
-          <Tabs defaultValue="all">
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-              <div className="max-w-xl">
-                <h2 id="menu-heading" className="text-3xl font-black tracking-tight text-foreground sm:text-4xl">
-                  Full Menu
-                </h2>
-                <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-                  Browse every wood-fired pizza and chilled beverage, customized just the way you like.
-                </p>
-              </div>
-              <TabsList className="w-fit max-w-full overflow-x-auto scrollbar-hide">
-                <TabsTrigger value="all" className="text-sm sm:text-base">All</TabsTrigger>
-                <TabsTrigger value="veg" className="text-sm sm:text-base">Veg</TabsTrigger>
-                <TabsTrigger value="non-veg" className="text-sm sm:text-base">Non-Veg</TabsTrigger>
-                <TabsTrigger value="beverages" className="text-sm sm:text-base">Beverages</TabsTrigger>
-              </TabsList>
-            </div>
-            <TabsContent value="all" className="mt-8">
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {
-                  products.map((product) => (
-                    <ProductCard product={product} key={product.id} />
-                  ))}
-              </div>
-            </TabsContent>
-            <TabsContent value="veg" className="mt-8">
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {
-                  vegPizzas.map((product) => (
-                    <ProductCard product={product} key={product.id} />
-                  ))}
-              </div>
-            </TabsContent>
-            <TabsContent value="non-veg" className="mt-8">
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {
-                  nonVegPizzas.map((product) => (
-                    <ProductCard product={product} key={product.id} />
-                  ))}
-              </div>
-            </TabsContent>
-            <TabsContent value="beverages" className="mt-8">
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {
-                  beverages.map((beverage) => (
-                    <SimpleProductCard product={beverage} category="beverage" key={beverage.id} />
-                  ))}
-              </div>
-            </TabsContent>
-          </Tabs>
-
-        </div>
-      </section>
+      <MenuSection />
     </>
   );
 }
