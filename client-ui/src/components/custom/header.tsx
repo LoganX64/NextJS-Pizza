@@ -84,7 +84,7 @@ const Header = () => {
                     <Link
                         href="/cart"
                         aria-label={`Cart (${cartCount} items)`}
-                        className="relative inline-flex items-center p-1 text-foreground transition-colors hover:text-primary">
+                        className="relative hidden items-center p-1 text-foreground transition-colors hover:text-primary md:inline-flex">
                         <ShoppingCart className="h-5 w-5 fill-current stroke-[1.5] sm:h-6 sm:w-6" />
                         {cartCount > 0 && (
                             <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-primary-foreground">

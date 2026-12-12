@@ -22,6 +22,7 @@ export default {
 		extend: {
 			fontFamily: {
 				manrope: ['var(--font-manrope)', ...fontFamily.sans],
+				display: ['var(--font-playfair)', ...fontFamily.serif],
 			},
 			colors: {
 				background: 'hsl(var(--background))',

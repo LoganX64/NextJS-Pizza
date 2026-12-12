@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Manrope } from "next/font/google";
+import { Manrope, Playfair_Display } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { cn } from "@/lib/utils";
@@ -14,6 +14,11 @@ import Footer from "@/components/custom/footer";
 import { MobileBottomNav } from "@/components/custom/mobile-bottom-nav";
 
 const manrope = Manrope({ subsets: ['latin'], variable: "--font-manrope" });
+const playfair = Playfair_Display({
+  subsets: ['latin'],
+  variable: "--font-playfair",
+  style: ['normal', 'italic'],
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
@@ -89,7 +94,8 @@ export default function RootLayout({
       <body
         className={cn(
           "min-h-screen bg-background font-manrope antialiased flex flex-col",
-          manrope.variable
+          manrope.variable,
+          playfair.variable
         )}
       >
         <Header />
