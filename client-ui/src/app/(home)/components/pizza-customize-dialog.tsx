@@ -277,7 +277,7 @@ export const PizzaCustomizeDialog = ({ product, children }: PizzaCustomizeDialog
                             </div>
                             <Button
                                 onClick={handleAddToCart}
-                                className="h-11 rounded-full px-6 text-sm font-bold shadow-sm md:h-9 md:rounded-md md:px-4 md:font-semibold md:shadow-none">
+                                className="h-11 rounded-full px-6 text-sm font-bold shadow-sm md:h-9 md:rounded-full md:px-4 md:font-semibold md:shadow-none">
                                 <ShoppingBasket />
                                 <span className="ml-2">Add to cart</span>
                             </Button>

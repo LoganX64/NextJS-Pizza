@@ -2,69 +2,105 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Phone, ShoppingBasket } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { Home, ShoppingCart, User } from 'lucide-react';
 
 import { Button } from '../ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { useCartCount } from '@/hooks/use-cart-count';
+import { cn } from '@/lib/utils';
 import Logo from './logo';
+
+const secondaryLinks = [
+    { label: 'Orders', href: '/cart' },
+    { label: 'About Us', href: '/about' },
+    { label: 'Contact', href: '/contact' },
+];
 
 const Header = () => {
     const cartCount = useCartCount();
+    const pathname = usePathname();
+    const isHome = pathname === '/';
 
     return (
-        <header className="border-b border-border bg-white/95 backdrop-blur-sm">
-            <nav className="container flex items-center justify-between gap-3 py-3 lg:py-4">
-                <div className="flex w-full items-center justify-between gap-3 md:w-auto md:justify-start md:gap-4">
+        <header className="relative z-30 -mb-8 bg-cream">
+            <nav className="container relative z-10 flex h-16 items-center justify-between gap-3 sm:h-20 lg:h-[88px]">
+                <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-4 top-full z-0 h-4 w-[190px] sm:h-5 sm:w-[250px] lg:h-6 lg:w-[300px]">
+                    <svg
+                        viewBox="0 0 300 24"
+                        preserveAspectRatio="none"
+                        className="h-full w-full fill-cream">
+                        <path d="M0 0 C34 0 42 24 84 24 C126 24 142 0 210 0 H300 V0 H0 Z" />
+                    </svg>
+                </div>
+                {/* Logo, divider and tagline */}
+                <div className="relative z-10 flex shrink-0 items-center gap-3 sm:gap-4 lg:gap-5">
                     <Link href="/" aria-label="Pizzaiolo home" className="shrink-0">
-                        <Logo priority />
+                        <Logo priority className="h-20 w-auto translate-y-1 sm:h-24 lg:h-[108px] lg:translate-y-3" />
                     </Link>
-                    <Select>
-                        <SelectTrigger className="w-[160px] focus:ring-0 sm:w-[180px]">
-                            <SelectValue placeholder="Select Restaurant" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="cheesy-delight">Cheesy Delight</SelectItem>
-                            <SelectItem value="pizza-hut">Pizza Hut</SelectItem>
-                            <SelectItem value="kids-corner">Kids corner</SelectItem>
-                        </SelectContent>
-                    </Select>
+                    <span
+                        aria-hidden="true"
+                        className="hidden h-9 w-px bg-foreground/20 sm:block lg:h-11"
+                    />
+                    <p className="hidden font-serif text-[13px] italic leading-[1.15] tracking-tight text-basil sm:block lg:text-[15px]">
+                        Crafted with Passion,
+                        <br />
+                        Baked with Tradition.
+                    </p>
                 </div>
 
-                {/* Tablet & desktop navigation */}
-                <div className="hidden items-center gap-x-5 md:flex lg:gap-x-6">
-                    <ul className="flex items-center space-x-5 font-medium">
-                        <li>
-                            <Link className="transition-colors hover:text-primary" href="/#menu">
-                                Menu
-                            </Link>
-                        </li>
-                        <li>
-                            <Link className="transition-colors hover:text-primary" href="/">
-                                Orders
-                            </Link>
-                        </li>
-                    </ul>
+                {/* Desktop navigation */}
+                <div className="hidden items-center gap-5 lg:flex xl:gap-7">
+                    <Link
+                        href="/"
+                        aria-current={isHome ? 'page' : undefined}
+                        className={cn(
+                            'inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-colors sm:px-5',
+                            isHome
+                                ? 'bg-primary text-primary-foreground shadow-sm'
+                                : 'text-foreground hover:bg-primary/10 hover:text-primary'
+                        )}>
+                        <Home className="h-4 w-4" aria-hidden="true" />
+                        Home
+                    </Link>
 
+                    {secondaryLinks.map(({ label, href }) => (
+                        <Link
+                            key={label}
+                            href={href}
+                            aria-current={pathname === href ? 'page' : undefined}
+                            className={cn(
+                                'text-sm font-semibold transition-colors hover:text-primary',
+                                pathname === href ? 'text-primary' : 'text-foreground'
+                            )}>
+                            {label}
+                        </Link>
+                    ))}
+                </div>
+
+                {/* Cart and login */}
+                <div className="flex shrink-0 items-center gap-3 sm:gap-4">
                     <Link
                         href="/cart"
                         aria-label={`Cart (${cartCount} items)`}
-                        className="relative inline-flex items-center p-1 transition-colors hover:text-primary">
-                        <ShoppingBasket className="h-5 w-5" />
+                        className="relative inline-flex items-center p-1 text-foreground transition-colors hover:text-primary">
+                        <ShoppingCart className="h-5 w-5 fill-current stroke-[1.5] sm:h-6 sm:w-6" />
                         {cartCount > 0 && (
-                            <span className="absolute -right-2 -top-2 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-white">
+                            <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-primary-foreground">
                                 {cartCount}
                             </span>
                         )}
                     </Link>
 
-                    <div className="hidden items-center gap-1.5 text-sm font-medium xl:flex">
-                        <Phone className="h-4 w-4 text-primary" />
-                        <span>+91 9800 098 998</span>
-                    </div>
-
-                    <Button asChild size="sm">
-                        <Link href="/login">Login</Link>
+                    <Button
+                        asChild
+                        size="sm"
+                        className="h-9 rounded-xl bg-primary px-3 text-sm font-bold text-primary-foreground hover:bg-primary/90 sm:h-10 sm:px-5">
+                        <Link href="/login">
+                            <User className="h-4 w-4" aria-hidden="true" />
+                            Login
+                        </Link>
                     </Button>
                 </div>
             </nav>
