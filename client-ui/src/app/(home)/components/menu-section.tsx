@@ -123,7 +123,7 @@ export const MenuSection = () => {
             <div className="container">
                 {/* Category card overlapping the hero video */}
                 <div className="relative z-20 -mt-16 sm:-mt-20 lg:-mt-24">
-                    <div className="rounded-2xl border border-[#f0e3cd] bg-[#fdf7ec] p-2 shadow-[0_24px_50px_-24px_rgba(76,27,10,0.45)] sm:rounded-3xl sm:p-3">
+                    <div className="rounded-2xl bg-[#fdf7ec] p-2 shadow-[inset_0_2px_4px_rgb(0_0_0_/_0.05)] sm:rounded-3xl sm:p-3">
                         <div
                             role="tablist"
                             aria-label="Menu categories"
@@ -140,10 +140,15 @@ export const MenuSection = () => {
                                         aria-selected={isActive}
                                         onClick={() => setCategory(item.value)}
                                         className={cn(
-                                            'group relative flex min-w-[86px] flex-1 items-center justify-center px-1.5 py-2 transition-colors sm:min-w-[104px] sm:px-2 sm:py-2.5',
-                                            index > 0 && 'border-l border-[#eee0c9]'
+                                            'group relative flex min-w-[86px] flex-1 items-center justify-center px-1.5 py-2 transition-colors sm:min-w-[104px] sm:px-2 sm:py-2.5'
                                         )}
                                     >
+                                        {index > 0 && (
+                                            <span
+                                                aria-hidden="true"
+                                                className="absolute left-0 top-1/2 h-[74px] w-px -translate-y-1/2 bg-[#eadbc4] sm:h-20"
+                                            />
+                                        )}
                                         <span
                                             className={cn(
                                                 'flex h-[74px] w-[86px] flex-col items-center justify-center gap-1 rounded-xl px-1 transition-colors sm:h-20 sm:w-24 sm:gap-1.5',
