@@ -60,7 +60,7 @@ export const SimpleProductCard = ({ product, category }: SimpleProductCardProps)
                     alt={product.name}
                     size={150}
                     icon={category}
-                    className='transition-transform duration-500 group-hover:-translate-y-1.5 group-hover:scale-105'
+                    className='scale-110 transition-transform duration-500 group-hover:-translate-y-1.5 group-hover:scale-[1.15]'
                 />
             </CardHeader>
             <CardContent className='px-5 pb-0 pt-4'>
