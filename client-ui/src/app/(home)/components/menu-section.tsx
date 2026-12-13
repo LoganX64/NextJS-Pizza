@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 
 import {
     Select,
@@ -235,6 +237,103 @@ export const MenuSection = () => {
                         No {activeCategory?.label.toLowerCase()} on the menu yet.
                     </div>
                 )}
+
+                {/* Promo banner */}
+                <div className="relative mt-10 min-h-[142px] overflow-hidden rounded-[14px] bg-[linear-gradient(100deg,#123b11_0%,#1d4e0e_52%,#876b32_78%,#e7bc78_100%)] shadow-[0_8px_24px_-14px_rgba(18,63,38,0.65)] ring-1 ring-white/70 sm:mt-14 sm:min-h-[180px] sm:rounded-2xl lg:min-h-[180px]">
+                    <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -left-16 top-1/2 h-64 w-64 -translate-y-1/2 rounded-full bg-[#7fb643]/15 blur-3xl"
+                    />
+
+                    {/* Sepia Colosseum sketch behind the rider */}
+                    <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-y-0 right-0 hidden w-[48%] overflow-hidden lg:block [mask-image:linear-gradient(to_right,transparent,black_28%)] [-webkit-mask-image:linear-gradient(to_right,transparent,black_28%)]"
+                    >
+                        <Image
+                            src="/logo/colosseum-cutout.png"
+                            alt=""
+                            width={1519}
+                            height={986}
+                            className="absolute -bottom-[18%] right-[10%] h-[138%] w-auto max-w-none opacity-55 mix-blend-screen"
+                        />
+                    </div>
+
+                    {/* Ingredients along the left edge */}
+                    <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-y-0 left-0 hidden w-40 lg:block"
+                    >
+                        <Image
+                            src="/icon/collection-2/basil.png"
+                            alt=""
+                            width={235}
+                            height={175}
+                            className="absolute -left-7 -top-7 w-[104px] rotate-[14deg] xl:w-[118px]"
+                        />
+                        <Image
+                            src="/icon/basil.png"
+                            alt=""
+                            width={172}
+                            height={120}
+                            className="absolute -left-11 bottom-[18%] z-[1] w-[100px] -rotate-[26deg] xl:w-[112px]"
+                        />
+                        <Image
+                            src="/icon/collection-2/tomato.png"
+                            alt=""
+                            width={188}
+                            height={150}
+                            className="absolute -bottom-4 -left-6 z-[2] w-[118px] xl:w-[130px]"
+                        />
+                    </div>
+
+                    {/* Basil leaf tucked into the empty space near the bottom */}
+                    <Image
+                        src="/icon/basil-leaf.png"
+                        alt=""
+                        width={144}
+                        height={122}
+                        aria-hidden="true"
+                        className="pointer-events-none absolute bottom-0 left-[55%] hidden w-[58px] -rotate-[8deg] lg:block xl:w-[66px]"
+                    />
+
+                    <div className="relative flex min-h-[142px] items-center gap-2 py-3 pl-4 pr-3 sm:min-h-[180px] sm:gap-4 sm:py-2 sm:pl-6 lg:gap-4 lg:pl-[13%] lg:pr-[4%]">
+                        <div className="min-w-0 flex-1 py-2 sm:py-3 lg:max-w-[53%] lg:py-2">
+                            <p className="font-script origin-left -rotate-2 text-[1.55rem] font-normal leading-[1.05] text-white sm:text-[2.1rem] lg:text-[3rem] xl:text-[3.2rem]">
+                                <span className="block sm:inline">Good Food.</span>{' '}
+                                <span className="block text-amber-400 sm:inline">Great Mood.</span>
+                            </p>
+                            <p className="origin-left -rotate-2 mt-1.5 max-w-full text-[11px] leading-snug text-white/85 sm:mt-2.5 sm:max-w-sm sm:text-sm lg:mt-3 lg:text-[15px]">
+                                Delicious pizza, delivered to your doorstep.
+                            </p>
+                            <Link
+                                href="/#menu"
+                                className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-b from-amber-300 to-amber-400 px-4 py-2 text-xs font-bold text-[#175032] shadow-[0_8px_16px_-8px_rgba(0,0,0,0.6)] transition-colors hover:from-amber-200 hover:to-amber-300 lg:hidden"
+                            >
+                                Order Now
+                                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                            </Link>
+                        </div>
+
+                        <Link
+                            href="/#menu"
+                            className="relative z-10 hidden shrink-0 items-center gap-2 rounded-full bg-gradient-to-b from-amber-300 to-amber-400 px-5 py-2.5 text-sm font-bold text-[#3b2605] shadow-[0_10px_18px_-10px_rgba(0,0,0,0.65)] transition-all hover:-translate-y-0.5 hover:from-amber-200 hover:to-amber-300 lg:inline-flex xl:px-6 xl:py-3 xl:text-base"
+                        >
+                            Order Now
+                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        </Link>
+
+                        <div className="relative -mr-2 shrink-0 self-end pb-1 sm:-mr-2 lg:absolute lg:inset-y-0 lg:right-0 lg:mr-0 lg:flex lg:w-[16%] lg:items-end lg:justify-end lg:pr-3 lg:pb-1">
+                            <Image
+                                src="/logo/pizzaiolo-scooter-rider.png"
+                                alt="Pizzaiolo delivery rider on a red scooter"
+                                width={1170}
+                                height={1021}
+                                className="h-[82px] w-auto max-w-none drop-shadow-[0_14px_20px_rgba(0,0,0,0.35)] sm:h-[120px] lg:h-[142px] xl:h-[150px]"
+                            />
+                        </div>
+                    </div>
+                </div>
             </div>
         </section>
     );

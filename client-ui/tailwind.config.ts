@@ -23,6 +23,7 @@ export default {
 			fontFamily: {
 				manrope: ['var(--font-manrope)', ...fontFamily.sans],
 				display: ['var(--font-playfair)', ...fontFamily.serif],
+				script: ['"Kaushan Script"', 'cursive'],
 			},
 			colors: {
 				background: 'hsl(var(--background))',
