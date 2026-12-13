@@ -19,7 +19,7 @@ export const ProductCard = ({ product }: PropTypes) => {
     const imageHoverClass =
         product.shape === 'square'
             ? 'scale-110 transition-transform duration-500 group-hover:-translate-y-1 group-hover:scale-[1.15]'
-            : 'scale-110 transition-transform duration-500 group-hover:scale-[1.15]';
+            : 'scale-110 transition-transform duration-500 group-hover:rotate-[2.5deg] group-hover:scale-[1.15]';
 
     return (
         <Card className='group flex flex-col overflow-hidden rounded-xl border border-border/80 shadow-sm transition-colors duration-200 hover:border-primary/50'>
