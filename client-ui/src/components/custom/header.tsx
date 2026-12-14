@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, ShoppingCart, User } from 'lucide-react';
+import { ChevronDown, Home, ShoppingCart, User } from 'lucide-react';
 
 import { Button } from '../ui/button';
 import { useCartCount } from '@/hooks/use-cart-count';
@@ -12,15 +12,19 @@ import LoginHeader from './login-header';
 import Logo from './logo';
 
 const secondaryLinks = [
-    { label: 'Orders', href: '/cart' },
+    { label: 'Menu', href: '/#menu' },
+    { label: 'Orders', href: '/orders' },
     { label: 'About Us', href: '/about' },
     { label: 'Contact', href: '/contact' },
 ];
+
+const accountRoutes = ['/orders', '/profile'];
 
 const Header = () => {
     const cartCount = useCartCount();
     const pathname = usePathname();
     const isHome = pathname === '/';
+    const isAccountPage = accountRoutes.includes(pathname);
 
     if (pathname === '/login') {
         return <LoginHeader />;
@@ -70,18 +74,29 @@ const Header = () => {
                         Home
                     </Link>
 
-                    {secondaryLinks.map(({ label, href }) => (
-                        <Link
-                            key={label}
-                            href={href}
-                            aria-current={pathname === href ? 'page' : undefined}
-                            className={cn(
-                                'text-sm font-semibold transition-colors hover:text-primary',
-                                pathname === href ? 'text-primary' : 'text-foreground'
-                            )}>
-                            {label}
-                        </Link>
-                    ))}
+                    {secondaryLinks.map(({ label, href }) => {
+                        const isActive = pathname === href;
+                        const isOrders = href === '/orders';
+
+                        return (
+                            <Link
+                                key={label}
+                                href={href}
+                                aria-current={isActive ? 'page' : undefined}
+                                className={cn(
+                                    'inline-flex items-center gap-1 text-sm font-semibold transition-colors hover:text-primary',
+                                    isActive && isOrders &&
+                                        'rounded-xl bg-primary px-5 py-2 font-bold text-primary-foreground shadow-sm hover:text-primary-foreground',
+                                    isActive && !isOrders && 'text-primary',
+                                    !isActive && 'text-foreground'
+                                )}>
+                                {label}
+                                {label === 'Menu' && (
+                                    <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                                )}
+                            </Link>
+                        );
+                    })}
                 </div>
 
                 {/* Cart and login */}
@@ -98,15 +113,27 @@ const Header = () => {
                         )}
                     </Link>
 
-                    <Button
-                        asChild
-                        size="sm"
-                        className="h-9 rounded-xl bg-primary px-3 text-sm font-bold text-primary-foreground hover:bg-primary/90 sm:h-10 sm:px-5">
-                        <Link href="/login">
-                            <User className="h-4 w-4" aria-hidden="true" />
-                            Login
+                    {isAccountPage ? (
+                        <Link
+                            href="/profile"
+                            className="flex items-center gap-2 rounded-full text-foreground transition-opacity hover:opacity-80">
+                            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary font-display text-lg leading-none text-primary-foreground">
+                                J
+                            </span>
+                            <span className="hidden text-sm font-bold sm:inline">Jitin K</span>
+                            <ChevronDown className="hidden h-4 w-4 sm:inline" aria-hidden="true" />
                         </Link>
-                    </Button>
+                    ) : (
+                        <Button
+                            asChild
+                            size="sm"
+                            className="h-9 rounded-xl bg-primary px-3 text-sm font-bold text-primary-foreground hover:bg-primary/90 sm:h-10 sm:px-5">
+                            <Link href="/login">
+                                <User className="h-4 w-4" aria-hidden="true" />
+                                Login
+                            </Link>
+                        </Button>
+                    )}
                 </div>
             </nav>
         </header>

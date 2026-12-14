@@ -142,6 +142,12 @@ export const MobileBottomNav = () => {
 
                     <div className="space-y-2 border-t border-stone-100 pt-3 text-sm">
                         <Link
+                            href="/orders"
+                            onClick={() => setProfileOpen(false)}
+                            className="flex items-center justify-between rounded-lg px-3 py-2.5 font-medium transition-colors hover:bg-red-50/70">
+                            <span>My Orders</span>
+                        </Link>
+                        <Link
                             href="/cart"
                             onClick={() => setProfileOpen(false)}
                             className="flex items-center justify-between rounded-lg px-3 py-2.5 font-medium transition-colors hover:bg-red-50/70">
