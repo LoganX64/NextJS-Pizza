@@ -21,7 +21,7 @@ const AccountShell = ({
     <AccountHero title={title} accent={accent} subtitle={subtitle} />
     <div className="relative isolate bg-background pb-14 sm:pb-20">
       <div className="container relative z-10">
-        <div className="grid gap-6 lg:grid-cols-[228px_minmax(0,1fr)] lg:gap-7">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[228px_minmax(0,1fr)] lg:gap-7">
           <div className="relative z-20 pt-6 lg:-mt-12 lg:pt-0">
             <AccountSidebar active={active} />
           </div>
