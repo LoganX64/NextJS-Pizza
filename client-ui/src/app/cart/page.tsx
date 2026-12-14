@@ -1,23 +1,17 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { ShoppingBasket, Trash2 } from 'lucide-react';
+import { ArrowLeft, ShoppingBasket } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { ProductImage } from '@/components/custom/product-image';
-import { QuantityStepper } from '@/components/custom/quantity-stepper';
 import type { CartItem } from '@/lib/cart';
-import {
-    CART_UPDATED_EVENT,
-    clearCart,
-    getCart,
-    removeFromCart,
-    updateCartItemQuantity,
-} from '@/lib/cart';
-
-const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
+import { CART_UPDATED_EVENT, getCart } from '@/lib/cart';
+import { CartHero } from './components/cart-hero';
+import { CartItemRow } from './components/cart-item-row';
+import { OrderSummary } from './components/order-summary';
+import { Recommendations } from './components/recommendations';
 
 export default function CartPage() {
     const [cart, setCart] = useState<CartItem[]>([]);
@@ -48,126 +42,95 @@ export default function CartPage() {
         [cart]
     );
 
-    if (!isLoaded) {
-        return (
-            <section className="container py-8 sm:py-12">
-                <p className="text-muted-foreground">Loading your cart...</p>
-            </section>
-        );
-    }
-
-    if (cart.length === 0) {
-        return (
-            <section className="container py-8 sm:py-12">
-                <Card className="flex flex-col items-center justify-center gap-4 p-8 text-center sm:p-12 md:p-16">
-                    <ShoppingBasket className="h-14 w-14 text-primary" />
-                    <h1 className="text-2xl font-bold">Your cart is empty</h1>
-                    <p className="text-muted-foreground">
-                        Add a delicious pizza from our menu to get started.
-                    </p>
-                    <Button asChild className="mt-2">
-                        <Link href="/">Browse the menu</Link>
-                    </Button>
-                </Card>
-            </section>
-        );
-    }
+    const cartProductIds = useMemo(() => cart.map((item) => item.productId), [cart]);
 
     return (
-        <section className="container py-8 sm:py-12">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-black sm:text-3xl">Your Cart</h1>
-                    <p className="mt-1 text-muted-foreground">
-                        {totalItems} {totalItems === 1 ? 'item' : 'items'}
-                    </p>
-                </div>
-                <Button variant="outline" onClick={clearCart}>
-                    Clear cart
-                </Button>
-            </div>
+        <>
+            <CartHero />
 
-            <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_360px]">
-                <div className="space-y-4">
-                    {cart.map((item) => (
-                        <Card key={item.id} className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
-                            <div className="flex flex-1 items-center gap-4">
-                                <ProductImage
-                                    src={item.image}
-                                    alt={item.name}
-                                    size={88}
-                                    className="shrink-0"
-                                    icon={item.category === 'beverage' ? 'beverage' : item.category === 'side' ? 'side' : 'pizza'}
-                                />
-                                <div className="min-w-0 flex-1">
-                                    <h2 className="font-bold">{item.name}</h2>
-                                    {item.size && item.crust && (
-                                        <p className="text-sm text-muted-foreground">
-                                            {capitalize(item.size)} • {capitalize(item.crust)} crust
-                                        </p>
-                                    )}
-                                    {item.toppings.length > 0 && (
-                                        <p className="text-sm text-muted-foreground">
-                                            Toppings: {item.toppings.map((topping) => topping.name).join(', ')}
-                                        </p>
-                                    )}
-                                    <p className="mt-1 text-sm">₹{item.unitPrice} each</p>
-                                </div>
-                            </div>
-                            <div className="flex items-center justify-between gap-3 border-t border-stone-100 pt-3 sm:border-t-0 sm:pt-0 sm:gap-4">
-                                <QuantityStepper
-                                    quantity={item.quantity}
-                                    onDecrease={() => updateCartItemQuantity(item.id, item.quantity - 1)}
-                                    onIncrease={() => updateCartItemQuantity(item.id, item.quantity + 1)}
-                                    decreaseLabel={`Decrease ${item.name} quantity`}
-                                    increaseLabel={`Increase ${item.name} quantity`}
-                                />
-                                <div className="flex items-center gap-2 sm:gap-3">
-                                    <p className="font-bold sm:w-20 sm:text-right">
-                                        ₹{item.unitPrice * item.quantity}
-                                    </p>
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        onClick={() => removeFromCart(item.id)}
-                                        aria-label={`Remove ${item.name}`}
+            <div className="relative isolate overflow-hidden bg-cream pb-14 pt-10 sm:pb-20 sm:pt-14">
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+                    <div className="absolute -left-[22%] bottom-0 w-[60%] max-w-[720px] opacity-[0.28] mix-blend-multiply [mask-image:linear-gradient(to_top,black_50%,transparent)]">
+                        <Image
+                            src="/Sepia Colosseum Watercolor Sketch-no bg.png"
+                            alt=""
+                            width={1536}
+                            height={1024}
+                            className="h-auto w-full"
+                        />
+                    </div>
+                    <div className="absolute -right-[24%] bottom-0 w-[60%] max-w-[720px] opacity-[0.24] mix-blend-multiply [mask-image:linear-gradient(to_top,black_50%,transparent)]">
+                        <Image
+                            src="/Sepia Colosseum Watercolor Sketch-no bg.png"
+                            alt=""
+                            width={1536}
+                            height={1024}
+                            className="h-auto w-full"
+                        />
+                    </div>
+                </div>
+
+                <div className="container relative z-10">
+                    {!isLoaded ? (
+                        <div className="rounded-[1.75rem] border border-[#e7d5b5]/80 bg-white/80 p-10 text-center text-muted-foreground">
+                            Loading your cart...
+                        </div>
+                    ) : cart.length === 0 ? (
+                        <div className="mx-auto max-w-2xl rounded-[1.75rem] border border-[#e7d5b5]/80 bg-white/85 px-6 py-14 text-center">
+                            <ShoppingBasket className="mx-auto h-14 w-14 text-primary" aria-hidden="true" />
+                            <h2 className="mt-4 font-display text-3xl font-bold italic text-basil">
+                                Your cart is empty
+                            </h2>
+                            <p className="mt-2 text-sm text-muted-foreground sm:text-base">
+                                Add a delicious pizza from our menu to get started.
+                            </p>
+                            <Button asChild className="mt-6">
+                                <Link href="/">Browse the menu</Link>
+                            </Button>
+                        </div>
+                    ) : (
+                        <>
+                            <div className="grid gap-6 lg:grid-cols-[minmax(0,2.1fr)_minmax(290px,1fr)] lg:gap-7">
+                                <div>
+                                    <div className="rounded-[1.75rem] border border-[#e7d5b5]/80 bg-white/80 p-5 sm:p-7">
+                                        <div className="flex items-center gap-3">
+                                            <Image
+                                                src="/icon/collection-2/pizza-slice.png"
+                                                alt=""
+                                                width={44}
+                                                height={44}
+                                                className="h-9 w-9 sm:h-11 sm:w-11"
+                                            />
+                                            <h2 className="font-display text-2xl font-bold italic leading-tight text-basil sm:text-4xl">
+                                                Cart Items
+                                            </h2>
+                                            <span aria-hidden="true" className="ml-1 h-px flex-1 bg-primary/60" />
+                                        </div>
+
+                                        <ul className="mt-5 divide-y divide-[#e7d5b5]/70">
+                                            {cart.map((item) => (
+                                                <CartItemRow key={item.id} item={item} />
+                                            ))}
+                                        </ul>
+                                    </div>
+
+                                    <Link
+                                        href="/"
+                                        className="mt-5 inline-flex items-center gap-2 text-sm font-extrabold text-basil transition-colors hover:text-primary sm:text-base"
                                     >
-                                        <Trash2 />
-                                    </Button>
+                                        <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+                                        Continue Shopping
+                                    </Link>
                                 </div>
-                            </div>
-                        </Card>
-                    ))}
-                </div>
 
-                <Card className="h-fit p-6">
-                    <h2 className="text-xl font-bold">Order summary</h2>
-                    <div className="mt-4 space-y-2 text-sm">
-                        <div className="flex justify-between">
-                            <span>Items</span>
-                            <span>{totalItems}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>Subtotal</span>
-                            <span>₹{subtotal}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>Delivery</span>
-                            <span className="font-medium text-primary">Free</span>
-                        </div>
-                    </div>
-                    <div className="mt-4 flex justify-between border-t pt-4 text-lg font-bold">
-                        <span>Total</span>
-                        <span>₹{subtotal}</span>
-                    </div>
-                    <Button className="mt-6 w-full" disabled>
-                        Proceed to checkout
-                    </Button>
-                    <p className="mt-2 text-center text-xs text-muted-foreground">
-                        Checkout will be available soon
-                    </p>
-                </Card>
+                                <OrderSummary totalItems={totalItems} subtotal={subtotal} />
+                            </div>
+
+                            <Recommendations cartProductIds={cartProductIds} />
+                        </>
+                    )}
+                </div>
             </div>
-        </section>
+        </>
     );
 }

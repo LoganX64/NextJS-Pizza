@@ -10,7 +10,7 @@ type LogoProps = {
 const Logo = ({ className, priority = false }: LogoProps) => {
     return (
         <Image
-            src="/logo/Pizzaiolo_%20Fired%20with%20Tradition.png"
+            src="/logo/Pizzaiolo_ Fired with Tradition.png"
             alt="Pizzaiolo — Crafted with Passion, Baked with Tradition"
             width={1536}
             height={1024}
