@@ -8,6 +8,7 @@ import { Home, ShoppingCart, User } from 'lucide-react';
 import { Button } from '../ui/button';
 import { useCartCount } from '@/hooks/use-cart-count';
 import { cn } from '@/lib/utils';
+import LoginHeader from './login-header';
 import Logo from './logo';
 
 const secondaryLinks = [
@@ -20,6 +21,10 @@ const Header = () => {
     const cartCount = useCartCount();
     const pathname = usePathname();
     const isHome = pathname === '/';
+
+    if (pathname === '/login') {
+        return <LoginHeader />;
+    }
 
     return (
         <header className="relative z-30 -mb-8 bg-cream">

@@ -11,6 +11,7 @@ import {
 } from "@/lib/site";
 import Header from "@/components/custom/header";
 import Footer from "@/components/custom/footer";
+import { HideOnLogin } from "@/components/custom/hide-on-login";
 import { MobileBottomNav } from "@/components/custom/mobile-bottom-nav";
 
 const manrope = Manrope({ subsets: ['latin'], variable: "--font-manrope" });
@@ -102,8 +103,10 @@ export default function RootLayout({
         <main className="flex-1">
           {children}
         </main>
-        <Footer />
-        <MobileBottomNav />
+        <HideOnLogin>
+          <Footer />
+          <MobileBottomNav />
+        </HideOnLogin>
         <Analytics />
 
       </body>
