@@ -13,16 +13,18 @@ const navItems = [
 ] as const;
 
 const AccountSidebar = ({ active }: { active: ActiveSection }) => (
-  <aside className="relative isolate overflow-hidden rounded-[24px] border border-[#e7d5b5]/80 bg-white shadow-sm">
-    <div className="flex flex-col items-center px-5 pb-6 pt-7 text-center">
-      <span className="flex h-[76px] w-[76px] items-center justify-center rounded-full bg-primary font-display text-4xl leading-none text-primary-foreground shadow-inner">
+  <aside className="relative isolate overflow-hidden rounded-[24px] border border-[#e7d5b5]/80 bg-[#fffcf5] shadow-sm">
+    <div className="flex flex-col items-center px-5 pb-5 pt-7 text-center">
+      <span className="flex h-[76px] w-[76px] items-center justify-center rounded-full bg-primary font-manrope text-4xl font-semibold leading-none text-primary-foreground shadow-inner">
         J
       </span>
       <p className="mt-3 text-[15px] font-extrabold text-foreground">Jitin K</p>
       <p className="text-xs text-muted-foreground">you@example.com</p>
     </div>
 
-    <nav className="border-t border-[#e7d5b5]/70 px-3 py-4" aria-label="Account">
+    <div className="mx-5 border-t border-[#e7d5b5]/50" />
+
+    <nav className="px-3 py-4" aria-label="Account">
       <ul className="space-y-1">
         {navItems.map(({ label, href, icon: Icon, key }) => {
           const isActive = active === key;
@@ -38,7 +40,14 @@ const AccountSidebar = ({ active }: { active: ActiveSection }) => (
                     : "text-foreground hover:bg-primary/10 hover:text-primary"
                 )}
               >
-                <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                <Icon
+                  className={cn(
+                    "h-[18px] w-[18px]",
+                    key === "profile" && isActive && "fill-current",
+                    key === "address" && !isActive && "[&>circle]:fill-[#fffcf5] [&>path]:fill-current"
+                  )}
+                  aria-hidden="true"
+                />
                 {label}
               </Link>
             </li>
@@ -56,26 +65,22 @@ const AccountSidebar = ({ active }: { active: ActiveSection }) => (
       </ul>
     </nav>
 
-    <div className="relative h-44 sm:h-48">
+    <div className="relative mt-2 h-44 sm:h-48">
       <Image
         src="/Sepia Colosseum Watercolor Sketch-no bg.png"
         alt=""
         fill
         sizes="240px"
-        className="object-contain object-bottom opacity-90"
+        className="object-contain object-bottom px-2 pb-3 opacity-75"
       />
-      <div
+      <Image
+        src="/icon/collection-2/basil.png"
+        alt=""
+        width={120}
+        height={90}
         aria-hidden="true"
-        className="absolute -bottom-6 -left-6 h-24 w-28 overflow-hidden opacity-80 mix-blend-multiply"
-      >
-        <Image
-          src="/Fresh Basil Leaf Sticker Collection.png"
-          alt=""
-          fill
-          sizes="112px"
-          className="object-cover object-left-top"
-        />
-      </div>
+        className="pointer-events-none absolute -bottom-2 -left-2 h-auto w-28 drop-shadow-[0_6px_10px_rgba(62,36,16,0.2)]"
+      />
     </div>
   </aside>
 );

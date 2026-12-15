@@ -27,7 +27,7 @@ const ProfileSummary = () => (
 
     <div className="mt-5 flex items-center gap-5">
       <div className="relative shrink-0">
-        <span className="flex h-20 w-20 items-center justify-center rounded-full bg-primary font-display text-4xl leading-none text-primary-foreground sm:h-24 sm:w-24 sm:text-5xl">
+        <span className="flex h-20 w-20 items-center justify-center rounded-full bg-primary font-manrope text-4xl font-semibold leading-none text-primary-foreground sm:h-24 sm:w-24 sm:text-5xl">
           J
         </span>
         <button
