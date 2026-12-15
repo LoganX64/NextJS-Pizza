@@ -141,11 +141,11 @@ export default function ContactPage() {
                         />
                     </div>
                     <Image
-                        src="/icon/basil.png"
+                        src="/icon/collection-2/basil.png"
                         alt=""
-                        width={172}
-                        height={120}
-                        className="absolute bottom-3 left-[2%] w-16 -rotate-12 drop-shadow-[0_12px_16px_rgba(62,36,16,0.28)] sm:w-24"
+                        width={235}
+                        height={175}
+                        className="absolute bottom-[14%] -left-8 w-32 drop-shadow-[0_12px_16px_rgba(62,36,16,0.28)] sm:w-44 lg:w-52"
                     />
                 </div>
 
@@ -196,23 +196,31 @@ export default function ContactPage() {
             </section>
 
             {/* Visit us */}
-            <section className="relative isolate overflow-hidden border-t border-[#e7d5b5]/70 bg-cream py-12 sm:py-16 lg:py-20">
+            <section className="relative isolate overflow-hidden border-t border-[#e7d5b5]/70 bg-cream py-6 sm:py-8">
                 <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 right-0 hidden w-[36%] [mask-image:linear-gradient(to_right,transparent,black_28%)] lg:block"
+                    className="pointer-events-none absolute inset-y-0 right-0 hidden w-[42%] [mask-image:linear-gradient(to_right,transparent,black_22%)] lg:block"
                 >
                     <Image
                         src="/wood-fired-oven-sketch.jpg"
                         alt=""
                         fill
-                        sizes="36vw"
-                        className="object-cover object-right-bottom mix-blend-multiply"
+                        sizes="42vw"
+                        className="scale-110 origin-bottom-right object-cover object-[right_85%] mix-blend-multiply"
                     />
                 </div>
+                <Image
+                    src="/icon/collection-2/basil.png"
+                    alt=""
+                    width={120}
+                    height={90}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute bottom-1 right-[24%] z-20 hidden h-auto w-24 drop-shadow-[0_6px_10px_rgba(62,36,16,0.2)] lg:block"
+                />
 
                 <div className="container relative z-10">
-                    <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
-                        <div className="relative aspect-[16/9] overflow-hidden rounded-[1.5rem] border-4 border-white bg-[#e9e3d5] shadow-[0_34px_70px_-40px_rgba(62,36,16,0.62)]">
+                    <div className="mx-auto grid max-w-6xl items-center gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:gap-10">
+                        <div className="relative h-[200px] w-full overflow-hidden rounded-[1.5rem] border-4 border-white bg-[#e9e3d5] shadow-[0_24px_50px_-34px_rgba(62,36,16,0.55)] sm:h-[225px]">
                             <iframe
                                 title="Map showing Pizzaiolo in New Delhi"
                                 src={MAP_EMBED_URL}
@@ -223,15 +231,15 @@ export default function ContactPage() {
                             />
                         </div>
 
-                        <div className="lg:max-w-sm">
+                        <div className="lg:max-w-[300px]">
                             <SectionHeading>Visit Us</SectionHeading>
-                            <p className="mt-4 text-base text-foreground/80 sm:text-lg">
+                            <p className="mt-2.5 text-sm text-foreground/80 sm:text-base">
                                 Step in for a slice of happiness!
                             </p>
 
-                            <div className="mt-5 flex items-center gap-4 rounded-2xl border border-[#e7d5b5]/80 bg-[#f5e7cc]/90 px-5 py-4 shadow-[0_22px_44px_-34px_rgba(62,36,16,0.55)]">
-                                <Store className="h-8 w-8 shrink-0 text-[#8a4b24]" aria-hidden="true" />
-                                <p className="text-sm font-semibold leading-relaxed text-foreground/85">
+                            <div className="mt-4 flex items-center gap-3.5 rounded-2xl border border-[#e7d5b5]/80 bg-[#f5e7cc]/90 px-4 py-3.5 shadow-[0_18px_36px_-28px_rgba(62,36,16,0.5)]">
+                                <Store className="h-7 w-7 shrink-0 text-[#8a4b24]" aria-hidden="true" />
+                                <p className="text-sm font-semibold leading-snug text-foreground/85">
                                     12 Silco Street, Sector 21,
                                     <br />
                                     New Delhi 110001
