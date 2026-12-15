@@ -75,7 +75,7 @@ const Header = () => {
                         href="/"
                         aria-current={isHome ? 'page' : undefined}
                         className={cn(
-                            'inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-colors sm:px-5',
+                            'inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition-colors sm:px-5',
                             isHome
                                 ? 'bg-primary text-primary-foreground shadow-sm'
                                 : 'text-foreground hover:bg-primary/10 hover:text-primary'
@@ -99,9 +99,6 @@ const Header = () => {
                                         : 'text-foreground'
                                 )}>
                                 {label}
-                                {label === 'Menu' && (
-                                    <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                                )}
                             </Link>
                         );
                     })}
@@ -135,7 +132,7 @@ const Header = () => {
                         <Button
                             asChild
                             size="sm"
-                            className="h-9 rounded-xl bg-primary px-3 text-sm font-bold text-primary-foreground hover:bg-primary/90 sm:h-10 sm:px-5">
+                            className="h-9 rounded-full bg-primary px-3 text-sm font-bold text-primary-foreground hover:bg-primary/90 sm:h-10 sm:px-5">
                             <Link href="/login">
                                 <User className="h-4 w-4" aria-hidden="true" />
                                 Login

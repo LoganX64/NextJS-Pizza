@@ -239,51 +239,58 @@ export const MenuSection = () => {
                 )}
 
                 {/* Promo banner */}
-                <div className="relative mt-10 min-h-[142px] overflow-hidden rounded-[14px] bg-[linear-gradient(100deg,#123b11_0%,#1d4e0e_52%,#876b32_78%,#e7bc78_100%)] shadow-[0_8px_24px_-14px_rgba(18,63,38,0.65)] ring-1 ring-white/70 sm:mt-14 sm:min-h-[180px] sm:rounded-2xl lg:min-h-[180px]">
+                <div className="relative mt-10 min-h-[142px] overflow-hidden rounded-[14px] bg-[linear-gradient(96deg,#103710_0%,#1b4d12_56%,#4e6e22_70%,#cca456_86%,#f2d590_100%)] shadow-[0_8px_24px_-14px_rgba(18,63,38,0.65)] ring-1 ring-white/70 sm:mt-14 sm:min-h-[180px] sm:rounded-2xl lg:min-h-[190px]">
                     <span
                         aria-hidden="true"
                         className="pointer-events-none absolute -left-16 top-1/2 h-64 w-64 -translate-y-1/2 rounded-full bg-[#7fb643]/15 blur-3xl"
                     />
 
-                    {/* Sepia Colosseum sketch behind the rider */}
+                    {/* Sepia Colosseum panorama behind the rider */}
                     <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-y-0 right-0 hidden w-[48%] overflow-hidden lg:block [mask-image:linear-gradient(to_right,transparent,black_28%)] [-webkit-mask-image:linear-gradient(to_right,transparent,black_28%)]"
+                        className="pointer-events-none absolute inset-y-0 right-0 hidden w-[48%] overflow-hidden lg:block [mask-image:linear-gradient(to_right,transparent,black_32%)] [-webkit-mask-image:linear-gradient(to_right,transparent,black_32%)]"
                     >
                         <Image
-                            src="/logo/colosseum-cutout.png"
+                            src="/Sepia Watercolor Colosseum Panorama.png"
                             alt=""
-                            width={1519}
-                            height={986}
-                            className="absolute -bottom-[18%] right-[10%] h-[138%] w-auto max-w-none opacity-55 mix-blend-screen"
+                            fill
+                            sizes="48vw"
+                            className="object-cover object-right-bottom opacity-95"
                         />
                     </div>
 
                     {/* Ingredients along the left edge */}
                     <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-y-0 left-0 hidden w-40 lg:block"
+                        className="pointer-events-none absolute inset-y-0 left-0 hidden w-48 lg:block"
                     >
                         <Image
                             src="/icon/collection-2/basil.png"
                             alt=""
                             width={235}
                             height={175}
-                            className="absolute -left-7 -top-7 w-[104px] rotate-[14deg] xl:w-[118px]"
+                            className="absolute -left-3 top-1 w-[124px] rotate-[8deg] xl:w-[138px]"
                         />
                         <Image
                             src="/icon/basil.png"
                             alt=""
                             width={172}
                             height={120}
-                            className="absolute -left-11 bottom-[18%] z-[1] w-[100px] -rotate-[26deg] xl:w-[112px]"
+                            className="absolute -left-2 bottom-[25%] z-[1] w-[118px] rotate-[14deg] xl:w-[130px]"
+                        />
+                        <Image
+                            src="/icon/basil-leaf.png"
+                            alt=""
+                            width={144}
+                            height={122}
+                            className="absolute -bottom-3 left-12 z-[1] w-[92px] rotate-[16deg] xl:w-[104px]"
                         />
                         <Image
                             src="/icon/collection-2/tomato.png"
                             alt=""
                             width={188}
                             height={150}
-                            className="absolute -bottom-4 -left-6 z-[2] w-[118px] xl:w-[130px]"
+                            className="absolute -bottom-2 -left-3 z-[2] w-[132px] xl:w-[144px]"
                         />
                     </div>
 
@@ -294,16 +301,26 @@ export const MenuSection = () => {
                         width={144}
                         height={122}
                         aria-hidden="true"
-                        className="pointer-events-none absolute bottom-0 left-[55%] hidden w-[58px] -rotate-[8deg] lg:block xl:w-[66px]"
+                        className="pointer-events-none absolute bottom-1 left-[55%] hidden w-[64px] -rotate-[8deg] lg:block xl:w-[74px]"
                     />
 
-                    <div className="relative flex min-h-[142px] items-center gap-2 py-3 pl-4 pr-3 sm:min-h-[180px] sm:gap-4 sm:py-2 sm:pl-6 lg:gap-4 lg:pl-[13%] lg:pr-[4%]">
-                        <div className="min-w-0 flex-1 py-2 sm:py-3 lg:max-w-[53%] lg:py-2">
-                            <p className="font-script origin-left -rotate-2 text-[1.55rem] font-normal leading-[1.05] text-white sm:text-[2.1rem] lg:text-[3rem] xl:text-[3.2rem]">
+                    {/* Floating basil leaf in top-right sky */}
+                    <Image
+                        src="/icon/basil-sprig.png"
+                        alt=""
+                        width={96}
+                        height={96}
+                        aria-hidden="true"
+                        className="pointer-events-none absolute right-7 top-2 z-10 hidden w-8 -scale-x-100 -rotate-[8deg] opacity-95 drop-shadow-sm lg:block xl:right-9 xl:w-9"
+                    />
+
+                    <div className="relative flex min-h-[142px] items-center gap-2 py-3 pl-4 pr-3 sm:min-h-[180px] sm:gap-4 sm:py-2 sm:pl-6 lg:min-h-[190px] lg:gap-6 lg:pl-[12.5%] lg:pr-[4%]">
+                        <div className="min-w-0 flex-1 origin-left py-2 sm:py-3 lg:max-w-[50%] lg:-rotate-2 lg:py-2">
+                            <p className="font-script text-[1.55rem] font-normal leading-[1.05] text-white sm:text-[2.1rem] lg:text-[3.3rem] xl:text-[3.65rem]">
                                 <span className="block sm:inline">Good Food.</span>{' '}
-                                <span className="block text-amber-400 sm:inline">Great Mood.</span>
+                                <span className="block text-[#f7c53b] sm:inline">Great Mood.</span>
                             </p>
-                            <p className="origin-left -rotate-2 mt-1.5 max-w-full text-[11px] leading-snug text-white/85 sm:mt-2.5 sm:max-w-sm sm:text-sm lg:mt-3 lg:text-[15px]">
+                            <p className="mt-1.5 max-w-full text-[11px] leading-snug text-white/90 sm:mt-2 sm:max-w-md sm:text-sm lg:mt-2.5 lg:text-base">
                                 Delicious pizza, delivered to your doorstep.
                             </p>
                             <Link
@@ -317,19 +334,23 @@ export const MenuSection = () => {
 
                         <Link
                             href="/#menu"
-                            className="relative z-10 hidden shrink-0 items-center gap-2 rounded-full bg-gradient-to-b from-amber-300 to-amber-400 px-5 py-2.5 text-sm font-bold text-[#3b2605] shadow-[0_10px_18px_-10px_rgba(0,0,0,0.65)] transition-all hover:-translate-y-0.5 hover:from-amber-200 hover:to-amber-300 lg:inline-flex xl:px-6 xl:py-3 xl:text-base"
+                            className="relative z-10 hidden shrink-0 items-center gap-2 rounded-full bg-gradient-to-b from-[#ffd54f] to-[#f5b727] px-6 py-3 text-sm font-bold text-[#3b2605] shadow-[0_10px_18px_-10px_rgba(0,0,0,0.65)] transition-all hover:-translate-y-0.5 hover:from-[#ffe073] hover:to-[#f7c23b] lg:inline-flex xl:px-7 xl:py-3.5 xl:text-base"
                         >
                             Order Now
                             <ArrowRight className="h-4 w-4" aria-hidden="true" />
                         </Link>
 
-                        <div className="relative -mr-2 shrink-0 self-end pb-1 sm:-mr-2 lg:absolute lg:inset-y-0 lg:right-0 lg:mr-0 lg:flex lg:w-[16%] lg:items-end lg:justify-end lg:pr-3 lg:pb-1">
+                        <div className="relative -mr-2 shrink-0 self-end pb-1 sm:-mr-2 lg:absolute lg:inset-y-0 lg:right-3 lg:mr-0 lg:flex lg:w-[16%] lg:items-end lg:justify-end lg:pr-4 lg:pb-1">
+                            <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute bottom-1 right-4 h-2.5 w-[82%] rounded-full bg-stone-950/40 blur-[4px] sm:right-3 lg:right-4"
+                            />
                             <Image
                                 src="/logo/pizzaiolo-scooter-rider.png"
                                 alt="Pizzaiolo delivery rider on a red scooter"
                                 width={1170}
                                 height={1021}
-                                className="h-[82px] w-auto max-w-none drop-shadow-[0_14px_20px_rgba(0,0,0,0.35)] sm:h-[120px] lg:h-[142px] xl:h-[150px]"
+                                className="relative z-10 h-[82px] w-auto max-w-none drop-shadow-[0_14px_20px_rgba(0,0,0,0.35)] sm:h-[120px] lg:h-[158px] xl:h-[168px]"
                             />
                         </div>
                     </div>
