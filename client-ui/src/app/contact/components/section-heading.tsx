@@ -4,13 +4,13 @@ export function BrushUnderline({ className }: { className?: string }) {
     return (
         <svg
             aria-hidden="true"
-            viewBox="0 0 210 16"
+            viewBox="0 0 210 14"
             fill="none"
             preserveAspectRatio="none"
-            className={cn('mt-2 h-3.5 w-40 sm:w-52', className)}
+            className={cn('mt-1.5 h-2.5 w-32 sm:w-40', className)}
         >
-            <path d="M2 6C56 13 130 14 184 7" stroke="#2f7d4f" strokeWidth="6" strokeLinecap="round" />
-            <path d="M156 13C170 14 187 13 208 10" stroke="#b11a12" strokeWidth="5" strokeLinecap="round" />
+            <path d="M2 6C56 10 112 10 154 6" stroke="#2f7d4f" strokeWidth="4.5" strokeLinecap="round" />
+            <path d="M138 9C162 10 186 9 208 6" stroke="#b11a12" strokeWidth="4" strokeLinecap="round" />
         </svg>
     );
 }

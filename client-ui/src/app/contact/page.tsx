@@ -16,8 +16,6 @@ export const metadata: Metadata = {
 
 const MAP_EMBED_URL =
     'https://www.google.com/maps?q=Sector+21,+New+Delhi,+Delhi+110001&z=14&output=embed';
-const DIRECTIONS_URL =
-    'https://www.google.com/maps/dir/?api=1&destination=Sector+21,+New+Delhi,+Delhi+110001';
 
 const contactDetails: {
     label: string;
@@ -41,7 +39,7 @@ const contactDetails: {
         label: 'Address',
         value: (
             <>
-                12 Slice Street, Sector 21,
+                12 Silco Street, Sector 21,
                 <br />
                 New Delhi 110001
             </>
@@ -93,7 +91,7 @@ export default function ContactPage() {
                                 Get in Touch
                                 <span aria-hidden="true" className="h-px w-6 bg-current opacity-70 sm:w-10" />
                             </p>
-                            <h1 className="mt-5 font-display text-[clamp(3rem,8vw,5.5rem)] font-bold leading-[0.95] tracking-tight text-white">
+                            <h1 className="mt-5 font-display text-[clamp(3rem,8vw,5.5rem)] font-bold italic leading-[0.95] tracking-tight text-white">
                                 Contact <span className="italic text-amber-300">Us</span>
                             </h1>
                             <p className="mt-6 max-w-md text-base leading-relaxed text-stone-200 sm:text-lg">
@@ -101,7 +99,7 @@ export default function ContactPage() {
                                 <br />
                                 For orders, feedback, or any queries, feel free to reach out.
                             </p>
-                            <Button asChild size="lg" className="mt-8 h-auto px-7 py-3.5 text-base font-bold">
+                            <Button asChild size="lg" className="mt-8 h-auto rounded-full px-7 py-3.5 text-base font-bold">
                                 <Link href="#contact-form">
                                     Let&apos;s Talk
                                     <ArrowRight aria-hidden="true" />
@@ -160,9 +158,9 @@ export default function ContactPage() {
                                 {contactDetails.map(({ label, value, note, Icon }) => (
                                     <li
                                         key={label}
-                                        className="flex items-start gap-4 rounded-2xl border border-white/70 bg-white/85 px-5 py-4 shadow-[0_18px_36px_-30px_rgba(62,36,16,0.75)] backdrop-blur-sm"
+                                        className="flex items-start gap-4 rounded-2xl border border-[#e7d5b5]/80 bg-[#fffcf6]/95 px-5 py-4 shadow-[0_18px_36px_-30px_rgba(62,36,16,0.75)] backdrop-blur-sm"
                                     >
-                                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_10px_20px_-10px_rgba(177,26,18,0.9)] ring-2 ring-white">
+                                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_10px_20px_-10px_rgba(177,26,18,0.9)]">
                                             <Icon className="h-5 w-5" aria-hidden="true" />
                                         </span>
                                         <div className="min-w-0 pt-0.5">
@@ -199,22 +197,22 @@ export default function ContactPage() {
 
             {/* Visit us */}
             <section className="relative isolate overflow-hidden border-t border-[#e7d5b5]/70 bg-cream py-12 sm:py-16 lg:py-20">
-                <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 hidden w-[46%] lg:block">
+                <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 right-0 hidden w-[36%] [mask-image:linear-gradient(to_right,transparent,black_28%)] lg:block"
+                >
                     <Image
-                        src="/Rustic Wood-Fired Pizza Feast.png"
+                        src="/wood-fired-oven-sketch.jpg"
                         alt=""
                         fill
-                        sizes="46vw"
-                        className="object-cover object-[68%_60%]"
+                        sizes="36vw"
+                        className="object-cover object-right-bottom mix-blend-multiply"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-r from-cream via-cream/80 to-cream/15" />
-                    <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-cream to-transparent" />
-                    <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-cream to-transparent" />
                 </div>
 
                 <div className="container relative z-10">
-                    <div className="grid items-center gap-8 lg:grid-cols-[1.08fr_0.92fr] lg:gap-12">
-                        <div className="relative aspect-[16/10] overflow-hidden rounded-[1.75rem] border-[6px] border-white bg-[#e9e3d5] shadow-[0_34px_70px_-40px_rgba(62,36,16,0.62)]">
+                    <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
+                        <div className="relative aspect-[16/9] overflow-hidden rounded-[1.5rem] border-4 border-white bg-[#e9e3d5] shadow-[0_34px_70px_-40px_rgba(62,36,16,0.62)]">
                             <iframe
                                 title="Map showing Pizzaiolo in New Delhi"
                                 src={MAP_EMBED_URL}
@@ -225,40 +223,23 @@ export default function ContactPage() {
                             />
                         </div>
 
-                        <div className="lg:max-w-md">
+                        <div className="lg:max-w-sm">
                             <SectionHeading>Visit Us</SectionHeading>
-                            <p className="mt-4 text-base text-foreground/75 sm:text-lg">
+                            <p className="mt-4 text-base text-foreground/80 sm:text-lg">
                                 Step in for a slice of happiness!
                             </p>
 
-                            <div className="mt-5 flex items-start gap-4 rounded-2xl border border-white/80 bg-[#f4e7cd]/85 p-5 shadow-[0_22px_44px_-34px_rgba(62,36,16,0.8)]">
-                                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-primary shadow-sm">
-                                    <Store className="h-5 w-5" aria-hidden="true" />
-                                </span>
+                            <div className="mt-5 flex items-center gap-4 rounded-2xl border border-[#e7d5b5]/80 bg-[#f5e7cc]/90 px-5 py-4 shadow-[0_22px_44px_-34px_rgba(62,36,16,0.55)]">
+                                <Store className="h-8 w-8 shrink-0 text-[#8a4b24]" aria-hidden="true" />
                                 <p className="text-sm font-semibold leading-relaxed text-foreground/85">
-                                    12 Slice Street, Sector 21,
+                                    12 Silco Street, Sector 21,
                                     <br />
                                     New Delhi 110001
                                 </p>
                             </div>
-
-                            <Button asChild variant="outline" className="mt-6 border-basil/30 bg-transparent font-bold text-basil hover:bg-basil hover:text-basil-foreground">
-                                <a href={DIRECTIONS_URL} target="_blank" rel="noreferrer">
-                                    <MapPin aria-hidden="true" />
-                                    Get Directions
-                                </a>
-                            </Button>
                         </div>
                     </div>
                 </div>
-
-                <Image
-                    src="/icon/collection-2/tomato.png"
-                    alt=""
-                    width={235}
-                    height={175}
-                    className="pointer-events-none absolute bottom-6 right-[6%] z-20 hidden w-20 rotate-6 drop-shadow-[0_14px_18px_rgba(62,36,16,0.3)] lg:block"
-                />
             </section>
         </>
     );

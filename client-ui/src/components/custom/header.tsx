@@ -32,18 +32,16 @@ const Header = () => {
 
     return (
         <header className="relative z-30 -mb-8 bg-cream">
-            {isAccountPage && (
-                <svg
-                    aria-hidden="true"
-                    viewBox="0 0 220 40"
-                    preserveAspectRatio="none"
-                    className="pointer-events-none absolute -bottom-4 right-0 z-0 hidden h-10 w-[220px] sm:block"
-                >
-                    <path d="M220 0 C165 24 110 34 20 18" fill="none" stroke="#2f7d4f" strokeWidth="7" />
-                    <path d="M220 7 C165 30 110 39 20 24" fill="none" stroke="#fffdf7" strokeWidth="7" />
-                    <path d="M220 14 C165 36 110 44 20 30" fill="none" stroke="#b11a12" strokeWidth="7" />
-                </svg>
-            )}
+            <svg
+                aria-hidden="true"
+                viewBox="0 0 220 40"
+                preserveAspectRatio="none"
+                className="pointer-events-none absolute -bottom-4 right-0 z-0 hidden h-10 w-[220px] sm:block"
+            >
+                <path d="M220 0 C165 24 110 34 20 18" fill="none" stroke="#2f7d4f" strokeWidth="7" />
+                <path d="M220 7 C165 30 110 39 20 24" fill="none" stroke="#fffdf7" strokeWidth="7" />
+                <path d="M220 14 C165 36 110 44 20 30" fill="none" stroke="#b11a12" strokeWidth="7" />
+            </svg>
             <nav className="container relative z-10 flex h-16 items-center justify-between gap-3 sm:h-20 lg:h-[88px]">
                 <div
                     aria-hidden="true"
@@ -88,7 +86,6 @@ const Header = () => {
 
                     {secondaryLinks.map(({ label, href }) => {
                         const isActive = pathname === href;
-                        const isOrders = href === '/orders';
 
                         return (
                             <Link
@@ -97,10 +94,9 @@ const Header = () => {
                                 aria-current={isActive ? 'page' : undefined}
                                 className={cn(
                                     'inline-flex items-center gap-1 text-sm font-semibold transition-colors hover:text-primary',
-                                    isActive && isOrders &&
-                                        'rounded-xl bg-primary px-5 py-2 font-bold text-primary-foreground shadow-sm hover:text-primary-foreground',
-                                    isActive && !isOrders && 'text-primary',
-                                    !isActive && 'text-foreground'
+                                    isActive
+                                        ? 'rounded-full bg-primary px-5 py-2 font-bold text-primary-foreground shadow-sm hover:text-primary-foreground'
+                                        : 'text-foreground'
                                 )}>
                                 {label}
                                 {label === 'Menu' && (

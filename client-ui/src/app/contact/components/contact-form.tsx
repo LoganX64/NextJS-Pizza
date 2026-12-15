@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 import { SectionHeading } from './section-heading';
 
 const FIELD_CLASS =
-    'h-12 w-full rounded-xl border border-[#e6d6bc] bg-white px-4 text-sm text-foreground ring-offset-background placeholder:text-muted-foreground/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
+    'h-12 w-full rounded-xl border border-[#e6d6bc]/80 bg-[#f7f4ed] px-4 text-sm text-foreground ring-offset-background placeholder:text-muted-foreground/85 focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
 
 const subjects = ['General enquiry', 'Order support', 'Catering & events', 'Feedback', 'Partnership'];
 
@@ -77,7 +77,7 @@ export const ContactForm = () => {
     return (
         <Card
             id="contact-form"
-            className="scroll-mt-28 rounded-[1.75rem] border border-[#eddcc0] bg-white p-5 shadow-[0_36px_80px_-48px_rgba(62,36,16,0.7)] sm:p-7 lg:p-9"
+            className="scroll-mt-28 rounded-[1.75rem] border border-[#e7d5b5]/80 bg-[#fffdf9] p-5 shadow-[0_36px_80px_-48px_rgba(62,36,16,0.7)] sm:p-7 lg:p-9"
         >
             <SectionHeading>Send Us a Message</SectionHeading>
             <p className="mt-4 text-sm text-foreground/70 sm:text-base">
@@ -164,7 +164,7 @@ export const ContactForm = () => {
                     </p>
                 )}
 
-                <Button type="submit" size="lg" className="mt-6 h-12 w-full text-base font-bold">
+                <Button type="submit" size="lg" className="mt-6 h-12 w-full rounded-full text-base font-bold">
                     <Send className="h-4 w-4" aria-hidden="true" />
                     <span>Send Message</span>
                 </Button>
