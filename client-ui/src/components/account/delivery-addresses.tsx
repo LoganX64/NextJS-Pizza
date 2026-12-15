@@ -27,8 +27,11 @@ const DeliveryAddresses = () => (
   >
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-3">
-        <MapPin className="h-5 w-5 text-basil sm:h-6 sm:w-6" aria-hidden="true" />
-        <h2 className="text-lg font-extrabold text-foreground sm:text-xl">
+        <MapPin
+          className="h-5 w-5 text-basil sm:h-6 sm:w-6 [&>circle]:fill-white [&>path]:fill-basil"
+          aria-hidden="true"
+        />
+        <h2 className="font-display text-lg font-bold text-foreground sm:text-xl">
           Delivery Addresses
         </h2>
       </div>

@@ -1,4 +1,4 @@
-import { BadgeCheck, Pencil, UserRound } from "lucide-react";
+import { CheckCircle2, Pencil, UserRound } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
@@ -7,15 +7,18 @@ const ProfileSummary = () => (
   <section className="rounded-[22px] border border-[#e7d5b5]/80 bg-white/90 p-5 shadow-sm sm:p-6">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-3">
-        <UserRound className="h-5 w-5 text-basil sm:h-6 sm:w-6" aria-hidden="true" />
-        <h2 className="text-lg font-extrabold text-foreground sm:text-xl">
+        <UserRound
+          className="h-5 w-5 fill-basil text-basil sm:h-6 sm:w-6"
+          aria-hidden="true"
+        />
+        <h2 className="font-display text-lg font-bold text-foreground sm:text-xl">
           Personal Information
         </h2>
       </div>
       <Button
         variant="outline"
         size="sm"
-        className="h-auto rounded-full border-primary/60 px-4 py-2 text-xs font-bold text-primary hover:bg-primary/5"
+        className="h-auto rounded-full border-[#e7d5b5] bg-white px-4 py-2 text-xs font-semibold text-foreground shadow-sm hover:bg-[#faf5ec] hover:text-foreground"
       >
         <Pencil className="h-4 w-4" aria-hidden="true" />
         Edit Profile
@@ -42,7 +45,10 @@ const ProfileSummary = () => (
           you@example.com
         </p>
         <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#e6f3e2] px-2.5 py-1 text-xs font-extrabold text-basil">
-          <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
+          <CheckCircle2
+            className="h-3.5 w-3.5 fill-basil text-white"
+            aria-hidden="true"
+          />
           Verified
         </span>
       </div>

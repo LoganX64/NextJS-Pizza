@@ -20,8 +20,11 @@ const AccountSettings = () => {
   return (
     <section className="h-full rounded-[22px] border border-[#e7d5b5]/80 bg-white/90 p-5 shadow-sm sm:p-6">
       <div className="flex items-center gap-3">
-        <Settings className="h-5 w-5 text-basil sm:h-6 sm:w-6" aria-hidden="true" />
-        <h2 className="text-lg font-extrabold text-foreground sm:text-xl">
+        <Settings
+          className="h-5 w-5 text-basil sm:h-6 sm:w-6 [&>circle]:fill-white [&>path]:fill-basil"
+          aria-hidden="true"
+        />
+        <h2 className="font-display text-lg font-bold text-foreground sm:text-xl">
           Account Settings
         </h2>
       </div>

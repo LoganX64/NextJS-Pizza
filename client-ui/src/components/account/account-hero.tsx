@@ -31,8 +31,8 @@ const AccountHero = ({ title, accent, subtitle }: AccountHeroProps) => (
     <div className="absolute inset-0 z-10">
       <div className="container flex h-full flex-col justify-end pb-12 sm:pb-16 lg:pl-[256px]">
         <div className="max-w-2xl">
-          <h1 className="font-display text-4xl font-bold leading-none tracking-tight text-white drop-shadow-md sm:text-5xl lg:text-6xl">
-            {title} <span className="italic text-[#e6b866]">{accent}</span>
+          <h1 className="font-display text-4xl font-normal italic leading-none tracking-tight text-white drop-shadow-md sm:text-5xl lg:text-6xl">
+            {title} <span className="font-bold italic text-[#e6b866]">{accent}</span>
           </h1>
           <p className="mt-3 font-display text-base italic text-white/90 sm:mt-4 sm:text-lg">
             {subtitle}
