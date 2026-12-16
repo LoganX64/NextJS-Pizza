@@ -185,9 +185,36 @@ export const beverages: Product[] = [
     },
 ];
 
+export const desserts: Product[] = [
+    {
+        id: 'chocolate-sundae',
+        name: 'Chocolate Sundae',
+        description: 'Chocolate ice cream, whipped cream, cherry and wafer rolls.',
+        image: '/Desserts/Chocolate%20Sundae%20with%20Cherry%20and%20Wafers.png',
+        price: 149,
+        isVeg: true,
+    },
+    {
+        id: 'chocolate-lava-cake',
+        name: 'Chocolate Lava Cake',
+        description: 'Warm chocolate cake with a molten centre and fresh strawberry.',
+        image: '/Desserts/Chocolate-lava-caek.png',
+        price: 169,
+        isVeg: true,
+    },
+    {
+        id: 'fruit-tart',
+        name: 'Glazed Fruit Tart',
+        description: 'Buttery tart shell filled with custard and glazed fresh fruit.',
+        image: '/Desserts/Glossy%20Glazed%20Fruit%20Tart.png',
+        price: 179,
+        isVeg: true,
+    },
+];
+
 const productsById = new Map(
-    [...products, ...beverages].map((product) => [product.id, product])
+    [...products, ...beverages, ...desserts].map((product) => [product.id, product])
 );
 
-/** Looks up a menu item (pizza or beverage) by its id. */
+/** Looks up a menu item (pizza, beverage or dessert) by its id. */
 export const getProductById = (id: string): Product | undefined => productsById.get(id);

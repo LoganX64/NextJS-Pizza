@@ -12,7 +12,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { beverages, products, type Product } from '@/data/menu';
+import { beverages, desserts, products, type Product } from '@/data/menu';
 import { cn } from '@/lib/utils';
 import { ProductCard } from './ProductCard';
 import { SimpleProductCard } from './simple-product-card';
@@ -32,13 +32,14 @@ type Category = {
     image: string;
 };
 
-// Beverages and desserts icons are cut from the "Beverage and Dessert Menu Icons" sheet.
+// Pizza categories are cut from the "Five Vibrant Pizza Category Icons" sheet.
+// Beverages and desserts are cut from the "Beverage and Dessert Menu Icons" sheet.
 const CATEGORIES: Category[] = [
-    { value: 'all', label: 'All', image: '/icon/pizza-slice.png' },
-    { value: 'classic', label: 'Classic', image: '/icon/pizza.png' },
-    { value: 'veg', label: 'Veg Pizza', image: '/icon/basil-leaf.png' },
-    { value: 'non-veg', label: 'Non-Veg', image: '/icon/chili.png' },
-    { value: 'special', label: 'Special', image: '/icon/star.png' },
+    { value: 'all', label: 'All', image: '/icon/category/all.png' },
+    { value: 'classic', label: 'Classic', image: '/icon/category/classic.png' },
+    { value: 'veg', label: 'Veg Pizza', image: '/icon/category/veg.png' },
+    { value: 'non-veg', label: 'Non-Veg', image: '/icon/category/non-veg.png' },
+    { value: 'special', label: 'Special', image: '/icon/category/special.png' },
     { value: 'beverages', label: 'Beverages', image: '/icon/orange-juice.png' },
     { value: 'desserts', label: 'Desserts', image: '/icon/cheesecake.png' },
 ];
@@ -71,11 +72,12 @@ const SORT_OPTIONS: { value: SortValue; label: string }[] = [
 ];
 
 const beverageIds = new Set(beverages.map((beverage) => beverage.id));
+const dessertIds = new Set(desserts.map((dessert) => dessert.id));
 
 const getItems = (category: CategoryValue): Product[] => {
     switch (category) {
         case 'all':
-            return [...products, ...beverages];
+            return [...products, ...beverages, ...desserts];
         case 'classic':
             return products.filter((product) => CLASSIC_IDS.includes(product.id));
         case 'veg':
@@ -87,7 +89,7 @@ const getItems = (category: CategoryValue): Product[] => {
         case 'beverages':
             return beverages;
         case 'desserts':
-            return [];
+            return desserts;
     }
 };
 
@@ -221,11 +223,11 @@ export const MenuSection = () => {
                 {items.length > 0 ? (
                     <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                         {items.map((item) =>
-                            beverageIds.has(item.id) ? (
+                            beverageIds.has(item.id) || dessertIds.has(item.id) ? (
                                 <SimpleProductCard
                                     key={item.id}
                                     product={item}
-                                    category="beverage"
+                                    category={beverageIds.has(item.id) ? 'beverage' : 'side'}
                                 />
                             ) : (
                                 <ProductCard key={item.id} product={item} />
