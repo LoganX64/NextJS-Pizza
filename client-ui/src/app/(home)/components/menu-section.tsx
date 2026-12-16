@@ -32,15 +32,15 @@ type Category = {
     image: string;
 };
 
-// Dummy placeholders for icons we do not have yet — replace these files later.
+// Beverages and desserts icons are cut from the "Beverage and Dessert Menu Icons" sheet.
 const CATEGORIES: Category[] = [
     { value: 'all', label: 'All', image: '/icon/pizza-slice.png' },
     { value: 'classic', label: 'Classic', image: '/icon/pizza.png' },
     { value: 'veg', label: 'Veg Pizza', image: '/icon/basil-leaf.png' },
     { value: 'non-veg', label: 'Non-Veg', image: '/icon/chili.png' },
     { value: 'special', label: 'Special', image: '/icon/star.png' },
-    { value: 'beverages', label: 'Beverages', image: '/icon/beverages.png' },
-    { value: 'desserts', label: 'Desserts', image: '/icon/desserts.png' },
+    { value: 'beverages', label: 'Beverages', image: '/icon/orange-juice.png' },
+    { value: 'desserts', label: 'Desserts', image: '/icon/cheesecake.png' },
 ];
 
 const CLASSIC_IDS = [
