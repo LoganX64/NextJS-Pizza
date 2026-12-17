@@ -35,13 +35,13 @@ type Category = {
 // Pizza categories are cut from the "Five Vibrant Pizza Category Icons" sheet.
 // Beverages and desserts are cut from the "Beverage and Dessert Menu Icons" sheet.
 const CATEGORIES: Category[] = [
-    { value: 'all', label: 'All', image: '/icon/category/all.png' },
-    { value: 'classic', label: 'Classic', image: '/icon/category/classic.png' },
-    { value: 'veg', label: 'Veg Pizza', image: '/icon/category/veg.png' },
-    { value: 'non-veg', label: 'Non-Veg', image: '/icon/category/non-veg.png' },
-    { value: 'special', label: 'Special', image: '/icon/category/special.png' },
-    { value: 'beverages', label: 'Beverages', image: '/icon/orange-juice.png' },
-    { value: 'desserts', label: 'Desserts', image: '/icon/cheesecake.png' },
+    { value: 'all', label: 'All', image: '/icons/category/all.png' },
+    { value: 'classic', label: 'Classic', image: '/icons/category/classic.png' },
+    { value: 'veg', label: 'Veg Pizza', image: '/icons/category/veg.png' },
+    { value: 'non-veg', label: 'Non-Veg', image: '/icons/category/non-veg.png' },
+    { value: 'special', label: 'Special', image: '/icons/category/special.png' },
+    { value: 'beverages', label: 'Beverages', image: '/icons/orange-juice.png' },
+    { value: 'desserts', label: 'Desserts', image: '/icons/cheesecake.png' },
 ];
 
 const CLASSIC_IDS = [
@@ -267,28 +267,28 @@ export const MenuSection = () => {
                         className="pointer-events-none absolute inset-y-0 left-0 hidden w-48 lg:block"
                     >
                         <Image
-                            src="/icon/collection-2/basil.png"
+                            src="/icons/collection-2/basil.png"
                             alt=""
                             width={235}
                             height={175}
                             className="absolute -left-3 top-1 w-[124px] rotate-[8deg] xl:w-[138px]"
                         />
                         <Image
-                            src="/icon/basil.png"
+                            src="/icons/basil.png"
                             alt=""
                             width={172}
                             height={120}
                             className="absolute -left-2 bottom-[25%] z-[1] w-[118px] rotate-[14deg] xl:w-[130px]"
                         />
                         <Image
-                            src="/icon/basil-leaf.png"
+                            src="/icons/basil-leaf.png"
                             alt=""
                             width={144}
                             height={122}
                             className="absolute -bottom-3 left-12 z-[1] w-[92px] rotate-[16deg] xl:w-[104px]"
                         />
                         <Image
-                            src="/icon/collection-2/tomato.png"
+                            src="/icons/collection-2/tomato.png"
                             alt=""
                             width={188}
                             height={150}
@@ -298,7 +298,7 @@ export const MenuSection = () => {
 
                     {/* Basil leaf tucked into the empty space near the bottom */}
                     <Image
-                        src="/icon/basil-leaf.png"
+                        src="/icons/basil-leaf.png"
                         alt=""
                         width={144}
                         height={122}
@@ -308,7 +308,7 @@ export const MenuSection = () => {
 
                     {/* Floating basil leaf in top-right sky */}
                     <Image
-                        src="/icon/basil-sprig.png"
+                        src="/icons/basil-sprig.png"
                         alt=""
                         width={96}
                         height={96}

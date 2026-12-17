@@ -95,7 +95,7 @@ export default function CartPage() {
                                     <div className="rounded-[1.75rem] border border-[#e7d5b5]/80 bg-white/80 p-5 sm:p-7">
                                         <div className="flex items-center gap-3">
                                             <Image
-                                                src="/icon/collection-2/pizza-slice.png"
+                                                src="/icons/collection-2/pizza-slice.png"
                                                 alt=""
                                                 width={44}
                                                 height={44}

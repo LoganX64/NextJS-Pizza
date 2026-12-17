@@ -46,7 +46,7 @@ export function Recommendations({ cartProductIds }: RecommendationsProps) {
     return (
         <section className="relative isolate mt-12 sm:mt-16">
             <Image
-                src="/icon/collection-2/basil.png"
+                src="/icons/collection-2/basil.png"
                 alt=""
                 width={220}
                 height={164}
@@ -55,7 +55,7 @@ export function Recommendations({ cartProductIds }: RecommendationsProps) {
 
             <div className="relative z-10">
                 <div className="flex items-center gap-3">
-                    <Image src="/icon/star.png" alt="" width={34} height={34} className="h-8 w-8 sm:h-9 sm:w-9" />
+                    <Image src="/icons/star.png" alt="" width={34} height={34} className="h-8 w-8 sm:h-9 sm:w-9" />
                     <h2 className="font-display text-2xl font-bold italic leading-tight text-basil sm:text-4xl">
                         You Might Also Like
                     </h2>

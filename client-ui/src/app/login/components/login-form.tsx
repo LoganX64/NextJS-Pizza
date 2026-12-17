@@ -18,8 +18,8 @@ const AppleLogo = ({ className }: { className?: string }) => (
 );
 
 const socialProviders = [
-    { label: 'Google', src: '/icon/google.png', width: 64, height: 64 },
-    { label: 'Facebook', src: '/icon/facebook.png', width: 64, height: 64 },
+    { label: 'Google', src: '/icons/google.png', width: 64, height: 64 },
+    { label: 'Facebook', src: '/icons/facebook.png', width: 64, height: 64 },
 ];
 
 export const LoginForm = () => {
@@ -86,7 +86,7 @@ export const LoginForm = () => {
                 <div className="relative z-10">
                     <div className="flex flex-col items-center text-center">
                         <Image
-                            src="/icon/collection-2/italy-flag.png"
+                            src="/icons/collection-2/italy-flag.png"
                             alt=""
                             width={229}
                             height={116}

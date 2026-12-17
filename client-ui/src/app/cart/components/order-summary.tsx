@@ -65,7 +65,7 @@ export function OrderSummary({ totalItems, subtotal }: OrderSummaryProps) {
             )}
 
             <div className="mt-4 flex items-center gap-3 rounded-2xl bg-[#eef1e6] p-4">
-                <Image src="/icon/scooter.png" alt="" width={44} height={44} className="shrink-0" />
+                <Image src="/icons/scooter.png" alt="" width={44} height={44} className="shrink-0" />
                 <div>
                     <p className="text-sm font-extrabold leading-snug text-foreground">
                         Fast &amp; Fresh Delivery

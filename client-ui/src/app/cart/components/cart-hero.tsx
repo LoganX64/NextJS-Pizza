@@ -44,7 +44,7 @@ export function CartHero() {
                 </div>
 
                 <Image
-                    src="/icon/collection-2/basil.png"
+                    src="/icons/collection-2/basil.png"
                     alt=""
                     width={220}
                     height={164}

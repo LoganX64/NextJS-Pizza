@@ -88,7 +88,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
                     aria-label={`Remove ${item.name}`}
                     className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                    <Image src="/icon/trash.png" alt="" width={22} height={22} />
+                    <Image src="/icons/trash.png" alt="" width={22} height={22} />
                 </button>
             </div>
         </li>
