@@ -267,7 +267,7 @@ export const MenuSection = () => {
                         className="pointer-events-none absolute inset-y-0 left-0 hidden w-48 lg:block"
                     >
                         <Image
-                            src="/icons/collection-2/basil.png"
+                            src="/icons/illustrations/basil.png"
                             alt=""
                             width={235}
                             height={175}
@@ -288,7 +288,7 @@ export const MenuSection = () => {
                             className="absolute -bottom-3 left-12 z-[1] w-[92px] rotate-[16deg] xl:w-[104px]"
                         />
                         <Image
-                            src="/icons/collection-2/tomato.png"
+                            src="/icons/illustrations/tomato.png"
                             alt=""
                             width={188}
                             height={150}

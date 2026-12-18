@@ -46,7 +46,7 @@ export function Recommendations({ cartProductIds }: RecommendationsProps) {
     return (
         <section className="relative isolate mt-12 sm:mt-16">
             <Image
-                src="/icons/collection-2/basil.png"
+                src="/icons/illustrations/basil.png"
                 alt=""
                 width={220}
                 height={164}

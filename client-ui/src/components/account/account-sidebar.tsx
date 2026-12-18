@@ -74,7 +74,7 @@ const AccountSidebar = ({ active }: { active: ActiveSection }) => (
         className="object-contain object-bottom px-2 pb-3 opacity-75"
       />
       <Image
-        src="/icons/collection-2/basil.png"
+        src="/icons/illustrations/basil.png"
         alt=""
         width={120}
         height={90}

@@ -86,7 +86,7 @@ export const LoginForm = () => {
                 <div className="relative z-10">
                     <div className="flex flex-col items-center text-center">
                         <Image
-                            src="/icons/collection-2/italy-flag.png"
+                            src="/icons/illustrations/italy-flag.png"
                             alt=""
                             width={229}
                             height={116}

@@ -141,7 +141,7 @@ export default function ContactPage() {
                         />
                     </div>
                     <Image
-                        src="/icons/collection-2/basil.png"
+                        src="/icons/illustrations/basil.png"
                         alt=""
                         width={235}
                         height={175}
@@ -183,7 +183,7 @@ export default function ContactPage() {
 
                         <div className="relative">
                             <Image
-                                src="/icons/collection-2/basil.png"
+                                src="/icons/illustrations/basil.png"
                                 alt=""
                                 width={235}
                                 height={175}
@@ -210,7 +210,7 @@ export default function ContactPage() {
                     />
                 </div>
                 <Image
-                    src="/icons/collection-2/basil.png"
+                    src="/icons/illustrations/basil.png"
                     alt=""
                     width={120}
                     height={90}

@@ -246,7 +246,7 @@ export default function AboutPage() {
                                     </div>
                                 </div>
                                 <Image
-                                    src="/icons/collection-2/tomato.png"
+                                    src="/icons/illustrations/tomato.png"
                                     alt=""
                                     width={188}
                                     height={150}
