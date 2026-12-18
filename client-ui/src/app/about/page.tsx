@@ -140,7 +140,7 @@ export default function AboutPage() {
             <section className="relative isolate overflow-hidden bg-cream">
                 <div className="relative min-h-[420px] overflow-hidden sm:min-h-[480px] lg:min-h-[540px]">
                     <Image
-                        src="/images/scenes/Roman Pizzeria Pizza-Making Scene.png"
+                        src="/icons/images/scenes/Roman Pizzeria Pizza-Making Scene.png"
                         alt="Pizzaiolo chef sprinkling cheese over a fresh pizza with the Colosseum in the background"
                         fill
                         priority
@@ -200,7 +200,7 @@ export default function AboutPage() {
                 <div className="container relative pb-10 sm:pb-12">
                     <div className="relative">
                         <Image
-                            src="/images/scenes/Sepia Colosseum Watercolor Sketch-no bg.png"
+                            src="/icons/images/scenes/Sepia Colosseum Watercolor Sketch-no bg.png"
                             alt=""
                             width={1536}
                             height={1024}
@@ -237,7 +237,7 @@ export default function AboutPage() {
                                 <div className="rotate-[2.5deg] rounded-[4px] border-[10px] border-white bg-white shadow-[0_28px_60px_-28px_rgba(62,36,16,0.6)] sm:border-[12px]">
                                     <div className="relative aspect-[4/3] overflow-hidden">
                                         <Image
-                                            src="/images/scenes/Rustic Wood-Fired Pizza Feast.png"
+                                            src="/icons/images/scenes/Rustic Wood-Fired Pizza Feast.png"
                                             alt="Wood-fired margherita pizza in front of a roaring brick oven"
                                             fill
                                             sizes="(min-width: 1024px) 540px, 92vw"
@@ -303,7 +303,7 @@ export default function AboutPage() {
                     className="pointer-events-none absolute bottom-0 left-0 top-1 hidden w-[42%] [mask-image:linear-gradient(to_right,black_68%,transparent)] lg:block"
                 >
                     <Image
-                        src="/images/scenes/Rustic Tomatoes, Basil, and Olive Oil.png"
+                        src="/icons/images/scenes/Rustic Tomatoes, Basil, and Olive Oil.png"
                         alt=""
                         fill
                         sizes="42vw"
@@ -316,7 +316,7 @@ export default function AboutPage() {
                     className="pointer-events-none absolute inset-y-0 right-0 hidden w-[38%] [mask-image:linear-gradient(to_left,black_68%,transparent)] lg:block"
                 >
                     <Image
-                        src="/images/scenes/Sepia Italian Café with Vintage Vespa.png"
+                        src="/icons/images/scenes/Sepia Italian Café with Vintage Vespa.png"
                         alt=""
                         fill
                         sizes="38vw"
@@ -348,7 +348,7 @@ export default function AboutPage() {
                     <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:hidden">
                         <div className="relative aspect-[16/10] overflow-hidden rounded-2xl">
                             <Image
-                                src="/images/scenes/Rustic Tomatoes, Basil, and Olive Oil.png"
+                                src="/icons/images/scenes/Rustic Tomatoes, Basil, and Olive Oil.png"
                                 alt="Rustic tomatoes, fresh basil, and a bottle of olive oil on a wooden table"
                                 fill
                                 sizes="92vw"
@@ -357,7 +357,7 @@ export default function AboutPage() {
                         </div>
                         <div className="relative aspect-[16/10] overflow-hidden rounded-2xl">
                             <Image
-                                src="/images/scenes/Sepia Italian Café with Vintage Vespa.png"
+                                src="/icons/images/scenes/Sepia Italian Café with Vintage Vespa.png"
                                 alt="Sepia sketch of an Italian café with a vintage Vespa and the Colosseum"
                                 fill
                                 sizes="92vw"

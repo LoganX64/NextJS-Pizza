@@ -17,7 +17,7 @@ export default function LoginPage() {
     return (
         <section className="relative isolate min-h-[100svh] overflow-hidden bg-[#2a1508] pb-16 pt-[108px] sm:pt-[128px] lg:pb-24 lg:pt-[140px]">
             <Image
-                src="/images/scenes/Rustic Wood-Fired Pizza Feast.png"
+                src="/icons/images/scenes/Rustic Wood-Fired Pizza Feast.png"
                 alt=""
                 fill
                 priority
@@ -42,7 +42,7 @@ export default function LoginPage() {
             <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-0">
                 <div className="absolute bottom-2 right-0 h-24 w-[48%] opacity-[0.28] [mask-image:linear-gradient(to_left,black,transparent)] sm:h-28 lg:h-36 lg:w-[38%]">
                     <Image
-                        src="/brand/colosseum-cutout.png"
+                        src="/icons/brand/colosseum-cutout.png"
                         alt=""
                         fill
                         sizes="(min-width: 1024px) 38vw, 48vw"

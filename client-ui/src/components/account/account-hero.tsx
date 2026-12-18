@@ -11,7 +11,7 @@ const AccountHero = ({ title, accent, subtitle }: AccountHeroProps) => (
   <section className="relative isolate w-full overflow-hidden bg-stone-900">
     <div className="relative h-[270px] sm:h-[330px] lg:h-[370px]">
       <Image
-        src="/images/scenes/Wood-Fired Pizza Pull.png"
+        src="/icons/images/scenes/Wood-Fired Pizza Pull.png"
         alt=""
         fill
         priority

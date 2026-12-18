@@ -52,7 +52,7 @@ export default function CartPage() {
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
                     <div className="absolute -left-[22%] bottom-0 w-[60%] max-w-[720px] opacity-[0.28] mix-blend-multiply [mask-image:linear-gradient(to_top,black_50%,transparent)]">
                         <Image
-                            src="/images/scenes/Sepia Colosseum Watercolor Sketch-no bg.png"
+                            src="/icons/images/scenes/Sepia Colosseum Watercolor Sketch-no bg.png"
                             alt=""
                             width={1536}
                             height={1024}
@@ -61,7 +61,7 @@ export default function CartPage() {
                     </div>
                     <div className="absolute -right-[24%] bottom-0 w-[60%] max-w-[720px] opacity-[0.24] mix-blend-multiply [mask-image:linear-gradient(to_top,black_50%,transparent)]">
                         <Image
-                            src="/images/scenes/Sepia Colosseum Watercolor Sketch-no bg.png"
+                            src="/icons/images/scenes/Sepia Colosseum Watercolor Sketch-no bg.png"
                             alt=""
                             width={1536}
                             height={1024}

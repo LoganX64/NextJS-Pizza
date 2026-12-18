@@ -6,7 +6,7 @@ export function CartHero() {
         <section className="relative isolate overflow-hidden bg-stone-950">
             <div className="relative min-h-[320px] overflow-hidden sm:min-h-[390px] lg:min-h-[440px]">
                 <Image
-                    src="/images/scenes/Wood-Fired Pizza Pull.png"
+                    src="/icons/images/scenes/Wood-Fired Pizza Pull.png"
                     alt="Wood-fired pizza with a cheese pull in front of a roaring oven"
                     fill
                     priority

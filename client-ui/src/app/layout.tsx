@@ -54,7 +54,7 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     images: [
       {
-        url: "/brand/og-image.png",
+        url: "/icons/brand/og-image.png",
         width: 1200,
         height: 630,
         alt: "Pizzaiolo - Crafted with Passion, Baked with Tradition.",
@@ -65,7 +65,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
-    images: ["/brand/og-image.png"],
+    images: ["/icons/brand/og-image.png"],
   },
   robots: {
     index: true,
@@ -79,9 +79,9 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/brand/icon.png", sizes: "64x64", type: "image/png" },
+      { url: "/icons/brand/icon.png", sizes: "64x64", type: "image/png" },
     ],
-    apple: [{ url: "/brand/apple-icon.png", sizes: "180x180", type: "image/png" }],
+    apple: [{ url: "/icons/brand/apple-icon.png", sizes: "180x180", type: "image/png" }],
   },
 };
 

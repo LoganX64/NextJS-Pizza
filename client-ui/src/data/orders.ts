@@ -37,7 +37,7 @@ export const orderHistory: HistoryOrder[] = [
     extraCount: 1,
     deliveredOn: "Nov 28, 2026 • 05:15 PM",
     amount: "₹749",
-    image: "/images/menu/pizza/Isolated Margherita Pizza Delight.png",
+    image: "/icons/images/menu/pizza/Isolated Margherita Pizza Delight.png",
     imageAlt: "Margherita pizza",
   },
   {
@@ -46,7 +46,7 @@ export const orderHistory: HistoryOrder[] = [
     items: ["Pepperoni Pizza × 1", "Coke × 1"],
     deliveredOn: "Nov 25, 2026 • 02:05 PM",
     amount: "₹408",
-    image: "/images/menu/pizza/Classic Pepperoni Pizza Cutout.png",
+    image: "/icons/images/menu/pizza/Classic Pepperoni Pizza Cutout.png",
     imageAlt: "Pepperoni pizza",
   },
 ];

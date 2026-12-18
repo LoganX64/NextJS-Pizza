@@ -37,7 +37,7 @@ export default function Home() {
       <section className="bg-background pb-8 pt-4 sm:pb-10 sm:pt-6 lg:pb-12">
         <div className="relative isolate flex min-h-[560px] w-full items-end overflow-hidden bg-stone-950 sm:min-h-[640px] lg:min-h-[720px] lg:items-center">
           <Image
-            src="/videos/home-hero-poster.jpg"
+            src="/icons/videos/home-hero-poster.jpg"
             alt=""
             fill
             priority
@@ -51,11 +51,11 @@ export default function Home() {
             loop
             playsInline
             preload="auto"
-            poster="/videos/home-hero-poster.jpg"
+            poster="/icons/videos/home-hero-poster.jpg"
             aria-hidden="true"
             tabIndex={-1}
           >
-            <source src="/videos/home-hero.mp4" type="video/mp4" />
+            <source src="/icons/videos/home-hero.mp4" type="video/mp4" />
           </video>
           <div
             aria-hidden="true"

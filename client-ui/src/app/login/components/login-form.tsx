@@ -57,7 +57,7 @@ export const LoginForm = () => {
     return (
         <div className="relative w-full max-w-[520px] lg:mt-10 lg:ml-auto lg:max-w-[460px]">
             <Image
-                src="/brand/basil-leaf-cutout.png"
+                src="/icons/brand/basil-leaf-cutout.png"
                 alt=""
                 width={338}
                 height={205}
@@ -65,7 +65,7 @@ export const LoginForm = () => {
                 className="pointer-events-none absolute -left-5 -top-7 z-20 w-24 -rotate-[24deg] drop-shadow-[0_12px_18px_rgba(0,0,0,0.4)] sm:-left-6 sm:-top-9 sm:w-28"
             />
             <Image
-                src="/brand/basil-leaf-cutout.png"
+                src="/icons/brand/basil-leaf-cutout.png"
                 alt=""
                 width={338}
                 height={205}
@@ -75,7 +75,7 @@ export const LoginForm = () => {
 
             <div className="relative overflow-hidden rounded-[26px] border border-[#e6d6b3] bg-[#f8f0dc] p-6 shadow-[0_40px_100px_-30px_rgba(15,5,0,0.75)] sm:p-8 lg:p-8">
                 <Image
-                    src="/brand/colosseum-cutout.png"
+                    src="/icons/brand/colosseum-cutout.png"
                     alt=""
                     width={1519}
                     height={986}
