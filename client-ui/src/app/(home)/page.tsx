@@ -13,7 +13,7 @@ export default function Home() {
     name: SITE_NAME,
     description: SITE_DESCRIPTION,
     url: siteUrl,
-    image: `${siteUrl}/og-image.png`,
+    image: `${siteUrl}/icons/brand/og-image.png`,
     servesCuisine: "Pizza",
     priceRange: "₹60 - ₹699",
     telephone: "+91 9800 098 998",
