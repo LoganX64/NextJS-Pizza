@@ -29,7 +29,7 @@ const PromoBanner = ({
     <div aria-hidden="true" className="absolute inset-0">
       <div className="absolute -left-4 bottom-0 h-[120%] w-[40%] opacity-60 [mask-image:linear-gradient(to_right,black_45%,transparent)] sm:w-[30%] sm:opacity-90">
         <Image
-          src="/Rustic Tomatoes, Basil, and Olive Oil.png"
+          src="/images/scenes/Rustic Tomatoes, Basil, and Olive Oil.png"
           alt=""
           fill
           sizes="(max-width: 640px) 40vw, 420px"
@@ -38,7 +38,7 @@ const PromoBanner = ({
       </div>
       <div className="absolute -right-4 top-0 h-full w-[46%] opacity-70 [mask-image:linear-gradient(to_left,black_50%,transparent)] sm:w-[38%] sm:opacity-95">
         <Image
-          src="/Rustic Wood-Fired Pizza Feast.png"
+          src="/images/scenes/Rustic Wood-Fired Pizza Feast.png"
           alt=""
           fill
           sizes="(max-width: 640px) 46vw, 520px"

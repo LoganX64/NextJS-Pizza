@@ -253,7 +253,7 @@ export const MenuSection = () => {
                         className="pointer-events-none absolute inset-y-0 right-0 hidden w-[48%] overflow-hidden lg:block [mask-image:linear-gradient(to_right,transparent,black_32%)] [-webkit-mask-image:linear-gradient(to_right,transparent,black_32%)]"
                     >
                         <Image
-                            src="/Sepia Watercolor Colosseum Panorama.png"
+                            src="/images/scenes/Sepia Watercolor Colosseum Panorama.png"
                             alt=""
                             fill
                             sizes="48vw"
@@ -348,7 +348,7 @@ export const MenuSection = () => {
                                 className="pointer-events-none absolute bottom-1 right-4 h-2.5 w-[82%] rounded-full bg-stone-950/40 blur-[4px] sm:right-3 lg:right-4"
                             />
                             <Image
-                                src="/logo/pizzaiolo-scooter-rider.png"
+                                src="/brand/pizzaiolo-scooter-rider.png"
                                 alt="Pizzaiolo delivery rider on a red scooter"
                                 width={1170}
                                 height={1021}

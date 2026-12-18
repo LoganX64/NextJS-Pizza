@@ -68,7 +68,7 @@ export default function ContactPage() {
             <section className="relative isolate overflow-hidden bg-stone-950">
                 <div className="relative min-h-[440px] overflow-hidden sm:min-h-[500px] lg:min-h-[600px]">
                     <Image
-                        src="/Wood-Fired Pizza Pull.png"
+                        src="/images/scenes/Wood-Fired Pizza Pull.png"
                         alt="Cheese pull from a wood-fired pizza in front of a roaring oven"
                         fill
                         priority
@@ -124,7 +124,7 @@ export default function ContactPage() {
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
                     <div className="absolute -left-[26%] bottom-0 w-[56%] max-w-[640px] opacity-[0.3] mix-blend-multiply [mask-image:linear-gradient(to_top,black_55%,transparent)] xl:-left-[8%] xl:top-0 xl:w-[42%] xl:max-w-none xl:opacity-[0.3] 2xl:opacity-[0.42] xl:[mask-image:linear-gradient(to_bottom,black_55%,transparent)]">
                         <Image
-                            src="/Sepia Colosseum Watercolor Sketch-no bg.png"
+                            src="/images/scenes/Sepia Colosseum Watercolor Sketch-no bg.png"
                             alt=""
                             width={1536}
                             height={1024}
@@ -133,7 +133,7 @@ export default function ContactPage() {
                     </div>
                     <div className="absolute -right-[28%] bottom-0 w-[56%] max-w-[640px] opacity-[0.28] mix-blend-multiply [mask-image:linear-gradient(to_top,black_55%,transparent)] xl:-right-[10%] xl:w-[42%] xl:max-w-none xl:opacity-[0.32] 2xl:opacity-[0.4]">
                         <Image
-                            src="/Sepia Colosseum Watercolor Sketch-no bg.png"
+                            src="/images/scenes/Sepia Colosseum Watercolor Sketch-no bg.png"
                             alt=""
                             width={1536}
                             height={1024}
@@ -202,7 +202,7 @@ export default function ContactPage() {
                     className="pointer-events-none absolute inset-y-0 right-0 hidden w-[42%] [mask-image:linear-gradient(to_right,transparent,black_22%)] lg:block"
                 >
                     <Image
-                        src="/wood-fired-oven-sketch.jpg"
+                        src="/images/scenes/wood-fired-oven-sketch.jpg"
                         alt=""
                         fill
                         sizes="42vw"

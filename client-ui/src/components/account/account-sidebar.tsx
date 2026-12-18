@@ -67,7 +67,7 @@ const AccountSidebar = ({ active }: { active: ActiveSection }) => (
 
     <div className="relative mt-2 h-44 sm:h-48">
       <Image
-        src="/Sepia Colosseum Watercolor Sketch-no bg.png"
+        src="/images/scenes/Sepia Colosseum Watercolor Sketch-no bg.png"
         alt=""
         fill
         sizes="240px"
