@@ -210,6 +210,14 @@ export const desserts: Product[] = [
         price: 179,
         isVeg: true,
     },
+    {
+        id: 'strawberry-cheesecake',
+        name: 'Strawberry Cheesecake Slice',
+        description: 'Creamy cheesecake slice topped with strawberries and fresh mint.',
+        image: '/icons/images/menu/desserts/Strawberry%20Cheesecake%20Slice%20with%20Mint.png',
+        price: 199,
+        isVeg: true,
+    },
 ];
 
 const productsById = new Map(
