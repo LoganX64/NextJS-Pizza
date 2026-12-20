@@ -1,6 +1,6 @@
 # 🍕 Pizzaiolo (`client-ui`)
 
-> *Crafted with Passion, Baked with Tradition.*
+> _Crafted with Passion, Baked with Tradition._
 
 Frontend application for **Pizzaiolo**, built with **Next.js 15 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS**, and **Vercel Web Analytics**.
 
@@ -20,14 +20,14 @@ Frontend application for **Pizzaiolo**, built with **Next.js 15 (App Router)**, 
 
 ## 🛠 Tech Stack
 
-| Layer | Technology |
-| --- | --- |
-| Framework | Next.js 15.0.8 (App Router) |
-| UI & Styling | React 19.1.10, Tailwind CSS, Radix UI |
-| Language | TypeScript 5 |
-| Icons | Lucide React |
-| State & Storage | React Hooks + `localStorage` |
-| Analytics | `@vercel/analytics` |
+| Layer           | Technology                            |
+| --------------- | ------------------------------------- |
+| Framework       | Next.js 15.0.8 (App Router)           |
+| UI & Styling    | React 19.1.10, Tailwind CSS, Radix UI |
+| Language        | TypeScript 5                          |
+| Icons           | Lucide React                          |
+| State & Storage | React Hooks + `localStorage`          |
+| Analytics       | `@vercel/analytics`                   |
 
 ---
 
@@ -35,7 +35,7 @@ Frontend application for **Pizzaiolo**, built with **Next.js 15 (App Router)**, 
 
 ```text
 client-ui/
-├── public/                 # Pizza/beverage cutouts, icons, and /Video/hero assets
+├── public/                 # Static assets (icons/, fonts/)
 └── src/
     ├── app/
     │   ├── (home)/         # Home page + PopularItems, ProductCard, PizzaCustomizeDialog
@@ -65,9 +65,9 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ### Available Scripts
 
-| Command | Description |
-| --- | --- |
-| `pnpm dev` | Start Next.js development server |
-| `pnpm build` | Create production build |
-| `pnpm start` | Serve production build |
-| `pnpm lint` | Run ESLint via `next lint` |
+| Command      | Description                      |
+| ------------ | -------------------------------- |
+| `pnpm dev`   | Start Next.js development server |
+| `pnpm build` | Create production build          |
+| `pnpm start` | Serve production build           |
+| `pnpm lint`  | Run ESLint via `next lint`       |
