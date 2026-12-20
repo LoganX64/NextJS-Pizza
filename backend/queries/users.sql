@@ -8,6 +8,11 @@ INSERT INTO users (
 )
 RETURNING *;
 
+-- name: LockUserByID :one
+SELECT id FROM users
+WHERE id = $1
+FOR UPDATE;
+
 -- name: GetUserByID :one
 SELECT * FROM users
 WHERE id = $1 AND deleted_at IS NULL;

@@ -151,6 +151,18 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
 	return i, err
 }
 
+const lockUserByID = `-- name: LockUserByID :one
+SELECT id FROM users
+WHERE id = $1
+FOR UPDATE
+`
+
+func (q *Queries) LockUserByID(ctx context.Context, id uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, lockUserByID, id)
+	err := row.Scan(&id)
+	return id, err
+}
+
 const setUserBlocked = `-- name: SetUserBlocked :one
 UPDATE users
 SET is_blocked = $2,

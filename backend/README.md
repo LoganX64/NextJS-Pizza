@@ -74,6 +74,12 @@ curl http://localhost:8080/readyz
 - **Rate limits & RBAC:** Redis limits (fail-open if Redis is down) are configured by `RATE_LIMIT_LOGIN_IP_RPM` (10), `RATE_LIMIT_LOGIN_EMAIL_RPM` (5), `RATE_LIMIT_REGISTER_IP_PER_HOUR` (5), `RATE_LIMIT_FORGOT_EMAIL_PER_HOUR` (3), `RATE_LIMIT_VERIFY_IP_RPM` (10), plus the resend cooldown and `OTP_MAX_RESENDS_PER_WINDOW` (5 per `OTP_RESEND_WINDOW`, default 1h) and the 5-attempt OTP cap. `RequireAuth` reloads the user row on every request and rejects blocked/deleted accounts; `RequireRole` guards admin routes. All `/api/v1/cart*` and `/api/v1/orders*` routes are registered inside `RequireAuth`.
 - **Notifications & housekeeping:** `internal/notify` provides `Notifier` (`SendVerificationOTP`, `SendPasswordReset`); the development log driver logs only template/byte metadata, never recipients, codes, links or body text. The API runs auth cleanup on startup and hourly (`WithCleanupInterval`, default 1h): it removes expired/consumed OTPs and used/expired action tokens and caps active OTPs to the newest per user/purpose. Configurable via `OTP_TTL`, `OTP_MAX_ATTEMPTS`, `OTP_RESEND_COOLDOWN`, `OTP_RESEND_WINDOW`, `OTP_MAX_RESENDS_PER_WINDOW`, `PASSWORD_RESET_TTL`, `REFRESH_TOKEN_TTL_REMEMBER`, `REFRESH_TOKEN_TTL_DEFAULT`, `JWT_ACCESS_TTL`, `COOKIE_SECURE`, `COOKIE_DOMAIN`, `COOKIE_SAME_SITE` and `AVATAR_KEYS`.
 
+### Customer account (M4)
+
+- **Profile & preferences:** `GET/PATCH /api/v1/users/me` and `PATCH /api/v1/users/me/preferences` require a Bearer token. Updates are partial and strictly decoded (unknown fields such as `email`/`role` → `400`); `fullName` is trimmed, `phone` normalizes to E.164 (`+91…`, explicit null/empty clears), `gender` accepts `male`/`female`/`other` or null, `avatarKey` must be in `AVATAR_KEYS` (no upload endpoint; `POST /users/me/avatar` is retired/404), and changing gender never overwrites the stored avatar (D37). Preferences cover `notificationsEnabled` and `language` (`english`/`hindi`/`marathi`).
+- **Account deletion:** `DELETE /api/v1/users/me {password}` verifies the current password (`400` if wrong/missing), then revokes all refresh families and soft-deletes in one transaction: `deleted_at` set, email anonymized to `deleted+<uuid>@invalid.local`, `full_name` set to `Deleted user`, phone/gender cleared, avatar reset to `neutral-default`; orders remain. Old access/refresh tokens and login fail, and the original email can be registered again immediately.
+- **Addresses:** `GET/POST /api/v1/addresses`, `GET/PATCH/DELETE /api/v1/addresses/:id`, `PUT /api/v1/addresses/:id/default` are authenticated and ownership-scoped (`404` for foreign/unknown/invalid IDs). Validation requires recipient name, normalized phone, line1, city, state and exactly 6-digit PIN with optional label/line2/country(default `IN`)/lat-lng; only Delhi addresses are serviceable (`state` Delhi/New Delhi case-insensitive and PIN prefix `110`, otherwise `422 DELIVERY_AREA_NOT_SERVICEABLE` after 400 field errors — D59). Per-user transactions serialize mutations: max 5 active addresses (`409 CONFLICT`), first address is default, default swaps are atomic, deleting/clearing the default promotes the oldest remaining address, and deletes are soft (`204`).
+
 Other commands:
 
 ```bash
@@ -111,7 +117,8 @@ backend/
 │   ├── migrate/             # golang-migrate up/down/version
 │   └── seed/                # idempotent catalog/restaurant/admin/demo seed
 ├── internal/                # config, database, httpserver, logging, ratelimit,
-│                            # redisclient, response, testutil (+ auth, notify, seed)
+│                            # redisclient, response, testutil (+ auth, account,
+│                            # address, notify, seed)
 ├── migrations/              # numbered up/down SQL (embedded)
 ├── queries/ + db/sqlc/      # sqlc sources and generated code
 ├── seeds/                   # catalog.json snapshot + embedded export

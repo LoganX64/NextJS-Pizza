@@ -14,6 +14,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
+	"github.com/LoganX64/NextJS-Pizza/backend/internal/account"
+	"github.com/LoganX64/NextJS-Pizza/backend/internal/address"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/auth"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/config"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/database"
@@ -138,6 +140,18 @@ func New(cfg *config.Config, logger *slog.Logger, db *pgxpool.Pool, rdb *redis.C
 	s.registerAuthRoutes()
 	s.registerProtectedPlaceholders()
 
+	if db != nil {
+		accountSvc, err := account.NewService(cfg, logger, db)
+		if err != nil {
+			return nil, fmt.Errorf("httpserver: account: %w", err)
+		}
+		addressSvc, err := address.NewService(cfg, logger, db)
+		if err != nil {
+			return nil, fmt.Errorf("httpserver: address: %w", err)
+		}
+		s.registerCustomerRoutes(account.NewHandler(accountSvc), address.NewHandler(addressSvc))
+	}
+
 	engine.NoRoute(func(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, response.CodeNotFound, "route not found")
 	})
@@ -168,6 +182,28 @@ func (s *Server) registerAuthRoutes() {
 	protectedAuth.POST("/change-password", h.ChangePassword)
 	protectedAuth.GET("/sessions", h.ListSessions)
 	protectedAuth.DELETE("/sessions/:sessionId", h.RevokeSession)
+}
+
+// registerCustomerRoutes mounts the M4 account and address book endpoints
+// behind RequireAuth. Preset avatar uploads and email changes do not exist.
+func (s *Server) registerCustomerRoutes(accountHandler *account.Handler, addressHandler *address.Handler) {
+	v1 := s.engine.Group("/api/v1")
+
+	users := v1.Group("/users/me")
+	users.Use(s.auth.RequireAuth())
+	users.GET("", accountHandler.GetMe)
+	users.PATCH("", accountHandler.UpdateMe)
+	users.DELETE("", accountHandler.DeleteMe)
+	users.PATCH("/preferences", accountHandler.UpdatePreferences)
+
+	addresses := v1.Group("/addresses")
+	addresses.Use(s.auth.RequireAuth())
+	addresses.GET("", addressHandler.List)
+	addresses.POST("", addressHandler.Create)
+	addresses.GET("/:id", addressHandler.Get)
+	addresses.PATCH("/:id", addressHandler.Update)
+	addresses.DELETE("/:id", addressHandler.Delete)
+	addresses.PUT("/:id/default", addressHandler.SetDefault)
 }
 
 // registerProtectedPlaceholders reserves future private route bases behind
