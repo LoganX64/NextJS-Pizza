@@ -1,0 +1,15 @@
+# Redocly lint configuration for backend/docs/openapi.yaml
+#
+# Run from the repository root:
+#   npx --yes @redocly/cli@latest lint backend/docs/openapi.yaml --config backend/docs/redocly.yaml
+
+extends:
+  - recommended
+
+rules:
+  # Local development intentionally points at localhost; production uses a real domain.
+  no-server-example.com: off
+
+  # Health probes and the public site-config/menu reads have no meaningful 4xx outcome.
+  # Their failure modes are 5xx (dependency down) or are covered by the gateway.
+  operation-4xx-response: off

@@ -1,0 +1,135 @@
+# Pizzaiolo Backend
+
+Go + Gin + PostgreSQL API for the Pizzaiolo Next.js storefront.
+
+## Documentation
+
+| Document | Purpose |
+| --- | --- |
+| [`../plan.md`](../plan.md) | Full plan: architecture, DB schema, endpoint catalog, phases and decisions |
+| [`docs/openapi.yaml`](docs/openapi.yaml) | **API contract (source of truth)** — OpenAPI 3.1, 88 operations, 132 schemas |
+| [`docs/decisions.md`](docs/decisions.md) | Decision log (D1–D95) with rationale, alternatives and change process |
+| [`docs/API_CHANGELOG.md`](docs/API_CHANGELOG.md) | Contract versioning rules and change history |
+| [`.env.example`](.env.example) | Every environment variable the server reads |
+| [`../README.md`](../README.md) | Frontend README |
+
+Interactive docs are served by the API: `/docs` (Swagger UI) and `/redoc` are unauthenticated only when `APP_ENV != production` from the embedded `openapi.yaml` and self-contained assets (no CDN); production returns `404` (D87). `/docs`, `/redoc` and the env-gated `/metrics` (D88) are outside `openapi.yaml` (D95).
+
+## Validate the contract
+
+From the repository root:
+
+```bash
+npx --yes @redocly/cli@latest lint backend/docs/openapi.yaml --config backend/docs/redocly.yaml
+```
+
+Expected: `Your API description is valid.` with zero warnings.
+
+Operation count check (requires Python + PyYAML):
+
+```bash
+python -c "import yaml; d=yaml.safe_load(open('backend/docs/openapi.yaml', encoding='utf-8')); ops=[(m.upper(),p) for p,v in d['paths'].items() for m in v if m in ('get','post','put','patch','delete')]; print(len(ops), 'operations')"
+```
+
+Expected: `88 operations`.
+
+## Local setup
+
+Prerequisites: Go 1.25, PostgreSQL 16 installed locally, Docker (for Redis).
+
+Create the databases once (as a PostgreSQL superuser):
+
+```sql
+CREATE USER pizzaiolo WITH PASSWORD 'pizzaiolo';
+CREATE DATABASE pizzaiolo OWNER pizzaiolo;
+CREATE DATABASE pizzaiolo_test OWNER pizzaiolo;
+```
+
+Then:
+
+```bash
+cd backend
+cp .env.example .env              # then edit secrets
+docker compose up -d redis        # Redis for rate limiting
+go run ./cmd/migrate up           # apply migrations (dev also auto-applies when AUTO_MIGRATE=true)
+go run ./cmd/api                  # http://localhost:8080
+curl http://localhost:8080/healthz
+curl http://localhost:8080/readyz
+```
+
+Other commands:
+
+```bash
+go build -o bin/api ./cmd/api
+go vet ./...
+go test ./...
+go test -race ./...               # requires CGO and a C compiler
+golangci-lint run ./...           # golangci-lint v2, config in .golangci.yml
+sqlc generate                     # after changing queries/schema
+go run ./cmd/migrate version
+go run ./cmd/migrate down         # roll back one migration
+go run ./cmd/migrate down all     # roll back all migrations
+```
+
+Required before the server will start: `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET` (≥ 32 chars), `MOCK_WEBHOOK_SECRET` (≥ 16 chars), `ADMIN_EMAIL` and `ADMIN_PASSWORD` (≥ 8 chars). `REDIS_URL` is required config, but the API fails open if Redis is down. In production the server also requires HTTPS `SITE_URL` and `CORS_ALLOWED_ORIGINS`, `COOKIE_SECURE=true`, `EMAIL_DRIVER=resend` with `RESEND_API_KEY` or `smtp` with `SMTP_HOST`, non-placeholder secrets, `AUTO_MIGRATE=false`, `SEED_DEMO_DATA=false`, and no `SMOKE_EMAIL`/`SMOKE_PASSWORD`. Payments use the mock provider only (`PAYMENT_PROVIDER=mock`, `MOCK_PUBLIC_KEY_ID`, `MOCK_WEBHOOK_SECRET`) and need no live gateway credentials. `internal/config` validates all values and fails fast with a combined error. CORS accepts exact origins only in `CORS_ALLOWED_ORIGINS` (`*` fails startup) and `TRUSTED_PROXIES` controls client-IP extraction for rate limiting (D90). In development a local `.env` is loaded without overriding OS environment variables; other environments read only the process environment.
+
+Tests use `TEST_DATABASE_URL` and `TEST_REDIS_URL`. The test database name must end in `_test` and the Redis URL must select a database index greater than 0; the test harness refuses anything else and flushes that dedicated Redis database. Defaults are `postgres://pizzaiolo:pizzaiolo@localhost:5432/pizzaiolo_test?sslmode=disable` and `redis://localhost:6379/15`. CI runs against `postgres:16` + `redis:7` service containers.
+
+## Tooling choices
+
+- **No task runner:** plain `go` commands above, no Makefile or task runner. CI (`.github/workflows/backend-ci.yml`) runs `go vet ./...`, `go test -race ./...` and `go build -o bin/api ./cmd/api` on push to `main` and on PRs with `postgres:16` + `redis:7` service containers.
+- **Lint & format:** `golangci-lint` v2 (`golangci-lint run ./...`, config in `.golangci.yml`) and `gofmt`.
+- **sqlc:** SQL in `queries/`, config in `sqlc.yaml`, generated code committed in `db/sqlc`.
+- **golang-migrate:** embedded migrations, `cmd/migrate up|down|version`; auto-apply only in development.
+- **UUID v7:** all IDs generated in Go (`github.com/google/uuid`); tables have no UUID default.
+- **Redis:** Docker Compose in development, service container in CI; rate limiter fails open.
+
+## Project layout
+
+```text
+backend/
+├── cmd/
+│   ├── api/                 # HTTP entrypoint
+│   └── migrate/             # golang-migrate up/down/version
+├── internal/                # config, database, httpserver, logging, ratelimit,
+│                            # redisclient, response, testutil (+ module packages)
+├── migrations/              # numbered up/down SQL (embedded)
+├── queries/ + db/sqlc/      # sqlc sources and generated code
+├── tests/                   # integration tests
+├── docs/                    # openapi.yaml, decisions.md, API_CHANGELOG.md, redocly.yaml
+├── docker-compose.yml       # redis (dev); optional api profile
+├── Dockerfile               # multi-stage, non-root runtime
+├── sqlc.yaml
+└── .env.example
+```
+
+## API conventions (must hold for every module)
+
+- **Base URL:** `http://localhost:8080`; business routes under `/api/v1`; probes at `/healthz`, `/readyz`. Non-API routes: `/docs` + `/redoc` only when `APP_ENV != production` (`404` in production, embedded assets, unauthenticated; D87) and `GET /metrics` only when `METRICS_ENABLED=true` (optional `METRICS_TOKEN` Bearer; D88). These ops routes are not in OpenAPI (D95).
+- **Hardening & ops:** every response sends `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`; API CSP is `default-src 'none'; frame-ancestors 'none'` (non-prod docs HTML gets its own asset-friendly policy); HSTS only in production over HTTPS; `Cache-Control: no-store` on auth/user/address/cart/order/payment/contact/admin responses while public catalog keeps ETag caching (D92). Slow DB queries log at `WARN` above `DB_SLOW_QUERY_MS` (default 500 ms, 0 disables) with normalized statement + duration only, never bind args; logs omit `Authorization`/`Cookie` headers, bodies, tokens, passwords, OTPs, emails and phones; `/readyz` checks PostgreSQL only (Redis stays fail-open, D89). CORS allows exact origins only with `Vary: Origin` (`*` rejected at startup) and uses `TRUSTED_PROXIES` for client IP (D90).
+- **Money:** integer paise (INR). `₹299` → `29900`. No floats anywhere.
+- **Timestamps:** ISO-8601 UTC strings.
+- **Errors:** `{"error":{"code":"VALIDATION_ERROR","message":"...","details":[...],"requestId":"..."}}` (`details` and `requestId` omitted when empty). Codes: `VALIDATION_ERROR`, `UNAUTHENTICATED`, `EMAIL_NOT_VERIFIED`, `INVALID_CODE`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `PRODUCT_UNAVAILABLE`, `PRICE_CHANGED`, `MIN_ORDER_NOT_MET`, `DELIVERY_AREA_NOT_SERVICEABLE`, `INVALID_STATE`, `RATE_LIMITED`, `TOKEN_REUSED`, `INTERNAL_ERROR`, `SERVICE_UNAVAILABLE`, `METHOD_NOT_ALLOWED`, `PAYLOAD_TOO_LARGE`.
+- **Pagination:** `page` (1-based) + `limit`; response `meta: {page, limit, total, totalPages}`.
+- **Auth:** `Authorization: Bearer <accessToken>` on all cart/order/user/address/admin routes; refresh token in an HttpOnly `refresh_token` cookie (rotated, absolute 30/7-day expiry). `refreshToken` appears in JSON only for `X-Client-Type: native`.
+- **Avatars & uploads:** preset avatar keys only (`users.avatar_key` from `AVATAR_KEYS`); the API never accepts or serves image bytes. There is no image upload endpoint at all: user avatar upload (#19) and admin content upload (#81) are retired; product/category/topping `imageUrl` fields are static paths or external URLs (D36/D84).
+- **Email verification:** registration and unverified login send a 6-digit OTP (10-minute expiry). `POST /auth/verify-email {email, code}` returns the first session; unverified login returns `403 EMAIL_NOT_VERIFIED`. Afterwards login is email + password only.
+- **Pricing:** the server is authoritative. Clients may display local estimates, but `/api/v1/pricing/quote` decides totals and checkout re-prices every line. Quotes include `minOrderPaise`/`amountToMinOrderPaise`; below-minimum checkout returns `422 MIN_ORDER_NOT_MET`.
+- **Product refs:** UUID or slug.
+- **Admin:** `/api/v1/admin/*`, bearer token with `role=admin`.
+- **Ordering:** login is mandatory. No guest cart, guest checkout, cart merge or public order tracking exists. Only Delhi delivery addresses are serviceable (`state` Delhi/New Delhi and PIN starting `110`, otherwise `422 DELIVERY_AREA_NOT_SERVICEABLE`). Every order is paid upfront through the mock provider (`paymentMethod=online`, no COD): checkout creates a `pending_payment` order plus a payment record; the order becomes `placed` only after mock payment capture (`POST /orders/:idOrNumber/payments` then `/verify`, or the signed mock webhook). Only paid orders are visible/actionable to admins; unpaid `pending_payment` orders are customer-only (admin list excludes them, admin detail returns `404`). Optional `Idempotency-Key` replays the same order/intent for 24 h. `PZYYYYMMDD-NNN` uses the `Asia/Kolkata` date and resets at local midnight; `estimatedDeliveryAt` is computed once when payment capture moves the order to `placed` and never recalculated. Cancellation is allowed only in `pending_payment`, `placed` or `confirmed` (optional reason max 500 chars); cancelling a paid order in `placed`/`confirmed` immediately issues a full mock refund, while cancel in `pending_payment` issues none; cancellation/refund once `preparing`/`out_for_delivery`/`delivered` is refused with no refund. Admin refunds (#60) are immediate under mock, full remaining by default or partial up to the remaining captured amount, allowed only before preparation (`422` otherwise). Reorder works for any owned order and reports skipped unavailable items in `warnings`.
+- **Payments:** `PaymentGateway` interface with only the `mock` provider in MVP (real gateways deferred). Mock intents return a placeholder `publicKeyId`; mock verification checks matching `providerOrderId` + non-empty `providerPaymentId` and ignores `signature`; webhooks use `POST /api/v1/payments/webhook/mock` with `X-Webhook-Signature` (HMAC-SHA256 over the raw body with `MOCK_WEBHOOK_SECRET`). Payment status is tracked separately from order status; admin `#59` is manual payment-status reconciliation only and never creates a refund.
+- **Contact:** `POST /contact` requires a subject from the whitelist `General enquiry`, `Order support`, `Catering & events`, `Feedback`, `Partnership` (matched case-insensitively, stored canonical; unknown → `400 VALIDATION_ERROR`), stores sender IP, is rate-limited to 5/min/IP, and enqueues a best-effort acknowledgement email after commit. Admin `#87` allows free status changes among `new`/`read`/`replied`/`closed`; `#88` sends the reply email best-effort async and always sets `status="replied"` + `repliedAt` (even if delivery later fails); admin contact mutations are audit-logged.
+- **Notifications:** `EMAIL_DRIVER` selects `log` (dev/test sink), `resend` or `smtp`. Transactional auth, order and refund emails (payment captured/placed, out for delivery, delivered, cancelled + refund, processed refunds, contact acknowledgement/reply) are always sent regardless of `notificationsEnabled`; the flag gates optional/marketing emails only. Events are enqueued after DB commit to a bounded async worker; delivery failures are logged and never roll back the request (best-effort, no durable outbox in MVP).
+- **Admin operations:** dashboard `range` uses `Asia/Kolkata` calendar boundaries (`today` = 00:00 IST→now, `7d`/`30d` = last 7/30 IST days including today) anchored on `placed_at`; paid orders only (unpaid `pending_payment` excluded), revenue net of processed refunds, top 5 products by quantity from non-cancelled paid orders, `newContactMessages` is the all-time `status='new'` backlog. Admin order list/detail use `AdminOrderSummary`/`AdminOrderDetail` (customer contact + payments); `q` is trimmed min 2 chars substring over order number/customer name/email/phone and `from`/`to` are inclusive IST days on `placed_at` (`from > to` → `400`). `#58` optional `note` max 500 chars is stored in history and copied to `cancellationReason` on cancel; `#59` requires a 1–500 char audit `note` and updates only `orders.payment_status` + audit log (no payment/refund/status changes). `#82–#84` hide deleted accounts, return `AdminUserDetail` (`addressesCount` + latest 5 paid orders), revoke refresh sessions on block/admin demotion, and reject self-block/self-demotion/last-admin changes with `422 INVALID_STATE`; blocked login is `403 FORBIDDEN` and auth middleware re-checks the user row on every request. `#92 GET /admin/audit-logs` returns newest-first paginated audit rows filtered by `actorUserId`, `action`, `entityType`, inclusive IST `from`/`to`.
+- **Public catalog:** `/site/config` and `/menu/*` need no auth. `limit` defaults to 50 on `/menu/products`; responses send `ETag` + `Cache-Control: public, max-age=60, stale-while-revalidate=300`, and a matching `If-None-Match` returns `304`. Unavailable products stay addressable with `isAvailable:false`.
+- **Admin catalog & settings:** built-in dynamic category slugs (`all`, `veg`, `non-veg`, `beverages`, `desserts`) keep fixed semantics; new categories must be `curated` (custom dynamic → `400`), built-in slugs cannot be renamed/retyped, `DELETE /admin/categories/:id` soft-deactivates (`isActive=false`, `204`) preserving memberships, and `#67` curated membership is curated-only (dynamic → `422`), orders by array index, rejects duplicates/unknown/deleted IDs (`400`) and clears on empty. Product validation: pizza needs boolean `isVeg` and `shape` defaults `round`/`square` (non-pizzas reject `shape`); unique slug; name 1–120; description ≤ 2000; non-empty image URL; price ≥ 0; unique rank ≥ 1 when popular/recommended (else null); tag ≤ 40; curated-only `categoryIds`. Topping `DELETE` soft-disables (`isAvailable=false`, `204`) preserving rows/allow-lists; public endpoints omit unavailable toppings while cart lines using them become unavailable warnings; `#78` is pizza-only (`422`), dedupes IDs, rejects unknown IDs (`400`), empty = all available. `#80` keeps the fixed five core options (`small`/`medium`/`large`, `thin`/`thick`) exactly once, all active, editing only label/priceDelta/sortOrder. `#90` validates settings (IANA timezone, email, 6-digit PIN, lat/lng, fees ≥ 0, threshold nullable, minutes ≥ 1, string-map socials, `taxInclusive` must stay `true`); `#91` replaces the full week (exactly 7 days, one window/day, closed = null times, open = both `HH:MM`, `closesAt <= opensAt` wraps next day, equal invalid); both bump `catalog_version` so `/site/config` and ETags update immediately.
+
+## Working agreement
+
+When changing the backend:
+
+1. Read the relevant `openapi.yaml` operations and the matching details in `plan.md`.
+2. Match the contract exactly; if the contract is wrong, change it first (with a `docs/API_CHANGELOG.md` entry) and update `docs/decisions.md` when a decision changes.
+3. Add handler tests at the same time as the endpoint: success, validation failure (400), auth/ownership failure (401/403), not-found (404 where applicable), and business-rule failures. Tests use real PostgreSQL and Redis; the payment provider is the built-in mock gateway (no live provider) and email delivery is mocked.
+4. Keep `go test -race ./...` green in CI.

@@ -1,0 +1,11 @@
+# Local environment (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# Build output
+/bin/
+/coverage.out
+*.test
+*.exe
+plan.md

@@ -1,0 +1,5161 @@
+openapi: 3.1.0
+info:
+  title: Pizzaiolo API
+  version: 1.0.0
+  description: |
+    Backend contract for the Pizzaiolo pizza ordering application.
+
+    - Base URL: `http://localhost:8080` in development.
+    - All business endpoints live under `/api/v1`.
+    - Health probes live at `/healthz` and `/readyz`.
+    - Money is always an integer amount in paise (INR). Example: ₹299 = `29900`.
+    - Timestamps are ISO-8601 UTC strings.
+    - Product references accept either the product UUID (`id`) or the stable slug (`slug`).
+    - **Ordering requires an authenticated customer.** Guest checkout, guest carts, cart merging and public guest order tracking are not part of this contract.
+    - New accounts must verify their email with a 6-digit OTP before their first session. `POST /auth/register` does not issue tokens; `POST /auth/verify-email` does. After verification, login is email + password only.
+    - All `/cart` and `/orders` endpoints require a bearer access token.
+    - Admin endpoints require a bearer token whose user has `role=admin`.
+  contact:
+    name: Pizzaiolo Engineering
+    email: hello@pizzaiolo.com
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://localhost:8080
+    description: Local development
+  - url: https://api.pizzaiolo.example.com
+    description: Production placeholder
+tags:
+  - name: System
+    description: Health, readiness and public site configuration
+  - name: Auth
+    description: Registration, login, token lifecycle and password recovery
+  - name: Users
+    description: Current user profile and preferences
+  - name: Addresses
+    description: Customer delivery address book
+  - name: Menu
+    description: Public catalog, customization options and recommendations
+  - name: Pricing
+    description: Authoritative server-side price calculation
+  - name: Cart
+    description: Authenticated server-persisted cart for the signed-in customer
+  - name: Orders
+    description: Authenticated checkout, order history, tracking and cancellation
+  - name: Payments
+    description: Online payment intents, verification and provider webhooks
+  - name: Contact
+    description: Public contact form
+  - name: Admin - Shared
+    description: Admin audit trail and shared operational helpers
+  - name: Admin - Dashboard
+    description: Store metrics for administrators
+  - name: Admin - Orders
+    description: Order operations and finance ledger
+  - name: Admin - Catalog
+    description: Menu, options, toppings and product availability management
+  - name: Admin - Users
+    description: Customer administration
+  - name: Admin - Contact
+    description: Contact message inbox
+  - name: Admin - Settings
+    description: Restaurant profile, delivery settings and opening hours
+security: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: 'Access token returned by login/refresh. Send as Authorization: Bearer <token>.'
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: refresh_token
+      description: HttpOnly refresh token cookie set on login/verification and rotated on refresh.
+  headers:
+    ETag:
+      description: Opaque fingerprint of the current catalog version. Send it back as `If-None-Match`; an unchanged catalog returns `304`.
+      schema:
+        type: string
+    CatalogCacheControl:
+      description: '`public, max-age=60, stale-while-revalidate=300`'
+      schema:
+        type: string
+  parameters:
+    IdempotencyKeyHeader:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: Optional client-generated UUID that makes checkout/payment creation idempotent for 24 hours. When omitted, each successful call creates a new resource.
+      schema:
+        type: string
+        format: uuid
+    PageParam:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    LimitParam:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    ProductLimitParam:
+      name: limit
+      in: query
+      required: false
+      description: Page size for the public menu. The default returns the full 22-item seed menu in one request.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 50
+    SearchParam:
+      name: q
+      in: query
+      required: false
+      description: Free-text search.
+      schema:
+        type: string
+        maxLength: 120
+    MenuSearchParam:
+      name: q
+      in: query
+      required: false
+      description: Case-insensitive substring match over product name and description. Leading/trailing whitespace is trimmed; queries shorter than 2 characters are rejected with `400`.
+      schema:
+        type: string
+        minLength: 2
+        maxLength: 120
+    CategoryParam:
+      name: category
+      in: query
+      required: false
+      description: Category slug. `all` includes every available product.
+      schema:
+        type: string
+        default: all
+        examples: [all, classic, veg, non-veg, special, beverages, desserts]
+    DietParam:
+      name: diet
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [veg, non-veg]
+    SortParam:
+      name: sort
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [popular, price_asc, price_desc, name]
+        default: popular
+    AvailableOnlyParam:
+      name: availableOnly
+      in: query
+      required: false
+      description: When true (default) unavailable products are omitted. Setting false is allowed on the public menu so clients can show a “sold out” overlay.
+      schema:
+        type: boolean
+        default: true
+    ProductSlugParam:
+      name: slug
+      in: path
+      required: true
+      schema:
+        type: string
+    IdOrNumberParam:
+      name: idOrNumber
+      in: path
+      required: true
+      description: Order UUID or human-readable order number (e.g. `PZ20261201-001`).
+      schema:
+        type: string
+    AddressIdParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SessionIdParam:
+      name: sessionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CartItemIdParam:
+      name: itemId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ProviderParam:
+      name: provider
+      in: path
+      required: true
+      description: Payment provider. The MVP implements the `mock` gateway only; real gateways will be added later.
+      schema:
+        type: string
+        enum: [mock]
+    OrderStatusParam:
+      name: status
+      in: query
+      required: false
+      description: Filter by order status. `active` returns pending_payment/placed/confirmed/preparing/out_for_delivery.
+      schema:
+        type: string
+        enum: [all, active, pending_payment, placed, confirmed, preparing, out_for_delivery, delivered, cancelled]
+        default: all
+    PaymentStatusParam:
+      name: paymentStatus
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [pending, authorized, paid, failed, refunded, partially_refunded]
+    DateFromParam:
+      name: from
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date
+    DateToParam:
+      name: to
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date
+    RangeParam:
+      name: range
+      in: query
+      required: false
+      description: Date range in the restaurant timezone (`Asia/Kolkata`). `today` runs from 00:00 IST to now; `7d`/`30d` cover the last 7/30 IST calendar days including today (D71).
+      schema:
+        type: string
+        enum: [today, 7d, 30d]
+        default: today
+    ContactStatusParam:
+      name: status
+      in: query
+      required: false
+      description: Filter inbox by triage status (`new`, `read`, `replied`, `closed`).
+      schema:
+        type: string
+        enum: [new, read, replied, closed]
+    UserRoleParam:
+      name: role
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [customer, admin]
+    AdminProductIdParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    AdminOrderIdParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    AdminCategoryIdParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    AdminToppingIdParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    AdminUserIdParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ContactMessageIdParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SignatureHeader:
+      name: X-Webhook-Signature
+      in: header
+      required: true
+      description: HMAC signature for the mock provider's webhook events, verified against the raw request body. Future real providers will define their own header names.
+      schema:
+        type: string
+  responses:
+    BadRequest:
+      description: Validation failed or malformed request.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Missing, expired or invalid credentials.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Authenticated but not allowed (wrong role or not the resource owner).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Resource not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Request conflicts with current resource state (duplicate, unavailable, idempotency mismatch).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unprocessable:
+      description: Request is well-formed but cannot be processed in the current state.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    RateLimited:
+      description: Too many requests. Retry later.
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InternalError:
+      description: Unexpected server error.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NoContent:
+      description: Operation completed; no response body.
+    NotModified:
+      description: The catalog has not changed since the supplied `If-None-Match` value.
+      headers:
+        ETag:
+          $ref: '#/components/headers/ETag'
+        Cache-Control:
+          $ref: '#/components/headers/CatalogCacheControl'
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+    ErrorBody:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          examples: [VALIDATION_ERROR, UNAUTHENTICATED, EMAIL_NOT_VERIFIED, INVALID_CODE, FORBIDDEN, NOT_FOUND, CONFLICT, PRODUCT_UNAVAILABLE, PRICE_CHANGED, MIN_ORDER_NOT_MET, DELIVERY_AREA_NOT_SERVICEABLE, INVALID_STATE, RATE_LIMITED, TOKEN_REUSED, INTERNAL_ERROR]
+        message:
+          type: string
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              issue:
+                type: string
+        requestId:
+          type: string
+    PageMeta:
+      type: object
+      required: [page, limit, total, totalPages]
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        totalPages:
+          type: integer
+    CountMeta:
+      type: object
+      properties:
+        count:
+          type: integer
+    HealthResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+    ReadyResponse:
+      type: object
+      required: [status, db]
+      properties:
+        status:
+          type: string
+          enum: [ready, not_ready]
+        db:
+          type: string
+          enum: [up, down]
+        migrations:
+          type: string
+          enum: [up_to_date, pending, unknown]
+    MessageResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [message]
+          properties:
+            message:
+              type: string
+    RegisterResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [user, verificationRequired]
+          properties:
+            user:
+              $ref: '#/components/schemas/User'
+            verificationRequired:
+              type: boolean
+              enum: [true]
+            resendAvailableInSeconds:
+              type: integer
+              minimum: 0
+              description: Seconds before another verification code may be requested.
+    AddressSnapshot:
+      type: object
+      required: [recipientName, phone, line1, city, state, postalCode, country]
+      properties:
+        recipientName:
+          type: string
+        phone:
+          type: string
+        line1:
+          type: string
+        line2:
+          type: [string, 'null']
+        city:
+          type: string
+        state:
+          type: string
+        postalCode:
+          type: string
+          pattern: '^[0-9]{6}$'
+        country:
+          type: string
+    Address:
+      type: object
+      required: [id, recipientName, phone, line1, city, state, postalCode, country, isDefault, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: [string, 'null']
+        recipientName:
+          type: string
+        phone:
+          type: string
+        line1:
+          type: string
+        line2:
+          type: [string, 'null']
+        city:
+          type: string
+        state:
+          type: string
+        postalCode:
+          type: string
+          pattern: '^[0-9]{6}$'
+        country:
+          type: string
+        latitude:
+          type: [number, 'null']
+        longitude:
+          type: [number, 'null']
+        isDefault:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    AddressListResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Address'
+        meta:
+          $ref: '#/components/schemas/CountMeta'
+    AddressResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/Address'
+    AddressInput:
+      type: object
+      description: 'Delivery address input. The restaurant only delivers within Delhi: `state` must be `Delhi` or `New Delhi` (case-insensitive) and `postalCode` must start with `110`; otherwise the request fails with `422 DELIVERY_AREA_NOT_SERVICEABLE`.'
+      required: [recipientName, phone, line1, city, state, postalCode]
+      properties:
+        label:
+          type: [string, 'null']
+        recipientName:
+          type: string
+        phone:
+          type: string
+        line1:
+          type: string
+        line2:
+          type: [string, 'null']
+        city:
+          type: string
+        state:
+          type: string
+          description: Required. Must be `Delhi` or `New Delhi` (case-insensitive) for serviceability.
+        postalCode:
+          type: string
+          pattern: '^[0-9]{6}$'
+          description: Exactly 6 digits; must start with `110` (Delhi).
+        country:
+          type: string
+          default: IN
+        latitude:
+          type: [number, 'null']
+        longitude:
+          type: [number, 'null']
+        isDefault:
+          type: boolean
+          default: false
+    AddressUpdateRequest:
+      type: object
+      description: Partial address update. The resulting address must still satisfy the Delhi delivery rule (`state` Delhi/New Delhi and `postalCode` starting with `110`); otherwise `422 DELIVERY_AREA_NOT_SERVICEABLE`.
+      properties:
+        label:
+          type: [string, 'null']
+        recipientName:
+          type: string
+        phone:
+          type: string
+        line1:
+          type: string
+        line2:
+          type: [string, 'null']
+        city:
+          type: string
+        state:
+          type: string
+          description: Must be `Delhi` or `New Delhi` (case-insensitive) for serviceability.
+        postalCode:
+          type: string
+          pattern: '^[0-9]{6}$'
+          description: Exactly 6 digits; must start with `110` (Delhi).
+        country:
+          type: string
+        latitude:
+          type: [number, 'null']
+        longitude:
+          type: [number, 'null']
+        isDefault:
+          type: boolean
+    User:
+      type: object
+      required: [id, fullName, email, role, emailVerified, language, notificationsEnabled, avatarKey, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: [string, 'null']
+        gender:
+          type: [string, 'null']
+          enum: [male, female, other, null]
+          description: Optional; used only to choose the initial avatar preset.
+        avatarKey:
+          type: string
+          description: Key of a preset avatar from the site's avatar catalog. The API never accepts image bytes.
+          examples: [neutral-default]
+        role:
+          type: string
+          enum: [customer, admin]
+        emailVerified:
+          type: boolean
+        language:
+          type: string
+          enum: [english, hindi, marathi]
+        notificationsEnabled:
+          type: boolean
+          description: When false, suppresses optional/marketing emails only. Transactional auth, order and refund emails are always sent regardless of this flag (D67).
+        createdAt:
+          type: string
+          format: date-time
+      example:
+        id: 0f5c4f7e-8e0e-4f0c-9a3a-6a4d2f1b9c11
+        fullName: Jitin K
+        email: you@example.com
+        phone: '+919800098998'
+        gender: male
+        avatarKey: male-default
+        role: customer
+        emailVerified: true
+        language: english
+        notificationsEnabled: true
+        createdAt: '2026-11-20T10:15:00Z'
+    UserResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/User'
+    AuthSession:
+      type: object
+      required: [user, accessToken, tokenType, expiresIn]
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+          description: 'Returned only for non-browser clients that send `X-Client-Type: native`. Browsers receive the refresh token in an HttpOnly cookie instead.'
+        tokenType:
+          type: string
+          enum: [Bearer]
+        expiresIn:
+          type: integer
+          description: Access token lifetime in seconds.
+    AuthResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/AuthSession'
+    RegisterRequest:
+      type: object
+      required: [fullName, email, password]
+      properties:
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 120
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+          maxLength: 200
+          description: At least 8 characters with a letter and a number.
+        phone:
+          type: [string, 'null']
+        gender:
+          type: [string, 'null']
+          enum: [male, female, other, null]
+          description: Optional. Chooses the initial avatar preset when avatarKey is omitted.
+        avatarKey:
+          type: string
+          description: Optional preset avatar key. Omit to get `male-default`, `female-default` or `neutral-default` based on gender.
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+        rememberMe:
+          type: boolean
+          default: true
+    RefreshRequest:
+      type: object
+      properties:
+        refreshToken:
+          type: string
+          description: Optional when the refresh cookie is present.
+    ForgotPasswordRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+    ResetPasswordRequest:
+      type: object
+      required: [token, newPassword]
+      properties:
+        token:
+          type: string
+        newPassword:
+          type: string
+          minLength: 8
+          maxLength: 200
+    VerifyEmailRequest:
+      type: object
+      required: [email, code]
+      properties:
+        email:
+          type: string
+          format: email
+        code:
+          type: string
+          pattern: '^[0-9]{6}$'
+          description: 6-digit code from the verification email.
+    ResendVerificationRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+    ChangePasswordRequest:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword:
+          type: string
+        newPassword:
+          type: string
+          minLength: 8
+          maxLength: 200
+    Session:
+      type: object
+      required: [id, current, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        userAgent:
+          type: [string, 'null']
+        ip:
+          type: [string, 'null']
+        current:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: [string, 'null']
+          format: date-time
+    SessionListResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Session'
+        meta:
+          $ref: '#/components/schemas/CountMeta'
+    OAuthRequest:
+      type: object
+      required: [idToken]
+      properties:
+        idToken:
+          type: string
+        nonce:
+          type: [string, 'null']
+    UpdateUserRequest:
+      type: object
+      properties:
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 120
+        phone:
+          type: [string, 'null']
+        gender:
+          type: [string, 'null']
+          enum: [male, female, other, null]
+        avatarKey:
+          type: string
+          description: Must be a key from the site avatar catalog (`AVATAR_KEYS`). Changing gender does not change an existing avatar.
+      description: Email cannot be changed in this version. Uploading image bytes is not supported.
+    PreferencesRequest:
+      type: object
+      properties:
+        notificationsEnabled:
+          type: boolean
+          description: Gates optional/marketing emails only. Transactional auth, order and refund emails are always sent regardless of this value (D67).
+        language:
+          type: string
+          enum: [english, hindi, marathi]
+    DeleteAccountRequest:
+      type: object
+      required: [password]
+      properties:
+        password:
+          type: string
+    OpeningHour:
+      type: object
+      required: [dayOfWeek, isClosed]
+      properties:
+        dayOfWeek:
+          type: integer
+          minimum: 0
+          maximum: 6
+        dayLabel:
+          type: string
+        opensAt:
+          type: [string, 'null']
+          description: 'HH:MM in the restaurant timezone.'
+        closesAt:
+          type: [string, 'null']
+          description: 'HH:MM. A value earlier than opensAt means the next day.'
+        isClosed:
+          type: boolean
+    RestaurantInfo:
+      type: object
+      required: [name, phone, email, currency, timezone]
+      properties:
+        name:
+          type: string
+        tagline:
+          type: string
+        description:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+          format: email
+        addressLine1:
+          type: string
+        addressLine2:
+          type: [string, 'null']
+        city:
+          type: string
+        state:
+          type: string
+        postalCode:
+          type: string
+        country:
+          type: string
+        latitude:
+          type: [number, 'null']
+        longitude:
+          type: [number, 'null']
+        currency:
+          type: string
+          enum: [INR]
+        timezone:
+          type: string
+          description: IANA timezone used to interpret opening hours and compute `isOpenNow`.
+          examples: [Asia/Kolkata]
+    SiteConfig:
+      type: object
+      required: [restaurant, currency, deliveryFeePaise, minOrderPaise, estimatedDeliveryMinutes, isAcceptingOrders, isOpenNow, openingHours]
+      properties:
+        restaurant:
+          $ref: '#/components/schemas/RestaurantInfo'
+        openingHours:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpeningHour'
+        currency:
+          type: string
+          enum: [INR]
+        deliveryFeePaise:
+          type: integer
+        freeDeliveryThresholdPaise:
+          type: [integer, 'null']
+        minOrderPaise:
+          type: integer
+        estimatedDeliveryMinutes:
+          type: integer
+        isAcceptingOrders:
+          type: boolean
+        isOpenNow:
+          type: boolean
+          description: Computed from `openingHours` in `restaurant.timezone`. Informational only; ordering depends on `isAcceptingOrders`.
+        socialLinks:
+          type: object
+          additionalProperties:
+            type: string
+    SiteConfigResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/SiteConfig'
+    Category:
+      type: object
+      required: [id, slug, name, sortOrder, kind, isActive]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        imageUrl:
+          type: [string, 'null']
+        sortOrder:
+          type: integer
+        kind:
+          type: string
+          enum: [dynamic, curated]
+        isActive:
+          type: boolean
+        productCount:
+          type: integer
+    CategoryResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/Category'
+    CategoryListResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+        meta:
+          $ref: '#/components/schemas/CountMeta'
+    CategoryInput:
+      type: object
+      required: [slug, name, kind]
+      description: Create a category. New categories must be `curated`; the built-in dynamic categories are seeded only and cannot be created, renamed or retyped (D79).
+      properties:
+        slug:
+          type: string
+          pattern: '^[a-z0-9-]+$'
+          description: Unique lowercase slug. Built-in dynamic slugs (`all`, `veg`, `non-veg`, `beverages`, `desserts`) are reserved (D79).
+        name:
+          type: string
+          description: Trimmed non-empty display name.
+        imageUrl:
+          type: [string, 'null']
+          description: Rooted `/...` path or absolute `http(s)` URL; no upload endpoint exists (D7/D84).
+        sortOrder:
+          type: integer
+          default: 0
+        kind:
+          type: string
+          enum: [curated]
+          description: New categories must be curated; custom `dynamic` categories are rejected with `400 VALIDATION_ERROR` (D79).
+        isActive:
+          type: boolean
+          default: true
+    CategoryUpdateRequest:
+      type: object
+      description: Partial update. `kind` is immutable and built-in dynamic categories cannot be renamed or retyped; duplicate slugs return `409 CONFLICT` (D79).
+      properties:
+        slug:
+          type: string
+          pattern: '^[a-z0-9-]+$'
+          description: Editable for curated categories only; built-in dynamic slugs are immutable (`400 VALIDATION_ERROR`).
+        name:
+          type: string
+          description: Trimmed non-empty display name.
+        imageUrl:
+          type: [string, 'null']
+          description: Rooted `/...` path or absolute `http(s)` URL.
+        sortOrder:
+          type: integer
+        isActive:
+          type: boolean
+    CategoryProductsRequest:
+      type: object
+      required: [productIds]
+      description: Ordered product IDs for a curated category; array position becomes `sort_order` starting at 0. Duplicates and unknown/deleted product IDs return `400 VALIDATION_ERROR`; an empty array clears membership (D80).
+      properties:
+        productIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+    Product:
+      type: object
+      required: [id, slug, name, description, imageUrl, categoryType, basePricePaise, isAvailable, isPopular, isRecommended]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        imageUrl:
+          type: string
+        categoryType:
+          type: string
+          enum: [pizza, beverage, side, dessert]
+        basePricePaise:
+          type: integer
+          minimum: 0
+        isVeg:
+          type: [boolean, 'null']
+        shape:
+          type: [string, 'null']
+          description: '`round` or `square` for pizzas; null otherwise (D81).'
+        isAvailable:
+          type: boolean
+        isPopular:
+          type: boolean
+        popularRank:
+          type: [integer, 'null']
+          minimum: 1
+          description: Unique rank ≥ 1 when popular; null otherwise (D81).
+        popularTag:
+          type: [string, 'null']
+          maxLength: 40
+        isRecommended:
+          type: boolean
+        recommendationRank:
+          type: [integer, 'null']
+          minimum: 1
+          description: Unique rank ≥ 1 when recommended; null otherwise (D81).
+        sortOrder:
+          type: integer
+        categoryIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      example:
+        id: 9b2a8a56-77dd-4b57-a7c7-6f52e2f7f001
+        slug: margherita
+        name: Margherita Pizza
+        description: Tomato, mozzarella and basil on a pizza base.
+        imageUrl: /Pizza/Isolated%20Margherita%20Pizza%20Delight.png
+        categoryType: pizza
+        basePricePaise: 29900
+        isVeg: true
+        shape: round
+        isAvailable: true
+        isPopular: true
+        popularRank: 1
+        popularTag: Bestseller
+        isRecommended: false
+        recommendationRank: null
+        sortOrder: 10
+        categoryIds: []
+    ProductResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/Product'
+    ProductListResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+    ProductCollectionResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+        meta:
+          $ref: '#/components/schemas/CountMeta'
+    SizeOption:
+      type: object
+      required: [slug, label, priceDeltaPaise]
+      properties:
+        id:
+          type: [string, 'null']
+          format: uuid
+        slug:
+          type: string
+        label:
+          type: string
+        priceDeltaPaise:
+          type: integer
+        sortOrder:
+          type: integer
+        isActive:
+          type: boolean
+    CrustOption:
+      type: object
+      required: [slug, label, priceDeltaPaise]
+      properties:
+        id:
+          type: [string, 'null']
+          format: uuid
+        slug:
+          type: string
+        label:
+          type: string
+        priceDeltaPaise:
+          type: integer
+        sortOrder:
+          type: integer
+        isActive:
+          type: boolean
+    Topping:
+      type: object
+      required: [id, slug, name, pricePaise, isAvailable]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        imageUrl:
+          type: [string, 'null']
+        pricePaise:
+          type: integer
+        isVeg:
+          type: [boolean, 'null']
+        isAvailable:
+          type: boolean
+          description: False after soft-disable by DELETE; unavailable toppings are omitted from public endpoints, and existing cart lines using them become unavailable warnings (D82).
+        sortOrder:
+          type: integer
+    Customization:
+      type: object
+      required: [sizes, crusts, toppings]
+      properties:
+        sizes:
+          type: array
+          items:
+            $ref: '#/components/schemas/SizeOption'
+        crusts:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrustOption'
+        toppings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Topping'
+    ProductDetail:
+      allOf:
+        - $ref: '#/components/schemas/Product'
+        - type: object
+          required: [customization]
+          properties:
+            customization:
+              $ref: '#/components/schemas/Customization'
+            allowedToppingIds:
+              type: array
+              items:
+                type: string
+                format: uuid
+    ProductDetailResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/ProductDetail'
+    PopularItem:
+      type: object
+      required: [rank, tag, product]
+      properties:
+        rank:
+          type: integer
+        tag:
+          type: string
+        product:
+          $ref: '#/components/schemas/Product'
+    PopularListResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PopularItem'
+        meta:
+          $ref: '#/components/schemas/CountMeta'
+    ToppingResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/Topping'
+    ToppingListResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Topping'
+        meta:
+          $ref: '#/components/schemas/CountMeta'
+    PricingOptions:
+      type: object
+      required: [sizes, crusts]
+      properties:
+        sizes:
+          type: array
+          items:
+            $ref: '#/components/schemas/SizeOption'
+        crusts:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrustOption'
+    PricingOptionsResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/PricingOptions'
+    ProductInput:
+      type: object
+      required: [slug, name, description, imageUrl, categoryType, basePricePaise]
+      description: |
+        Create a product (D81). Pizzas require a boolean `isVeg`; `shape` is optional and defaults to `round`
+        (`round` or `square`). Beverages, sides and desserts must omit or null `shape` and may omit/null `isVeg`.
+        `slug` must match `^[a-z0-9-]+$` and be unique; `name` is trimmed 1–120 characters; `description` is at
+        most 2000 characters; `imageUrl` is a non-empty rooted path or absolute `http(s)` URL; `basePricePaise >= 0`.
+        `isPopular=true` requires a unique `popularRank >= 1`, otherwise `popularRank` must be null/omitted;
+        `popularTag` is at most 40 characters. `isRecommended=true` requires a unique `recommendationRank >= 1`,
+        otherwise it must be null/omitted. `categoryIds` may reference curated categories only (unknown/duplicate
+        IDs return `400 VALIDATION_ERROR`).
+      properties:
+        slug:
+          type: string
+          pattern: '^[a-z0-9-]+$'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 2000
+        imageUrl:
+          type: string
+          minLength: 1
+          description: Rooted `/...` path or absolute `http(s)` URL; no upload endpoint exists (D7/D84).
+        categoryType:
+          type: string
+          enum: [pizza, beverage, side, dessert]
+        basePricePaise:
+          type: integer
+          minimum: 0
+        isVeg:
+          type: [boolean, 'null']
+          description: Required boolean for pizzas; optional/nullable for beverages, sides and desserts (D81).
+        shape:
+          type: [string, 'null']
+          description: 'Pizzas: `round` (default) or `square`; must be omitted/null for non-pizza products (D81).'
+        isAvailable:
+          type: boolean
+          default: true
+        isPopular:
+          type: boolean
+          default: false
+        popularRank:
+          type: [integer, 'null']
+          minimum: 1
+          description: Required unique rank ≥ 1 when `isPopular=true`; must be null/omitted when false (D81).
+        popularTag:
+          type: [string, 'null']
+          maxLength: 40
+        isRecommended:
+          type: boolean
+          default: false
+        recommendationRank:
+          type: [integer, 'null']
+          minimum: 1
+          description: Required unique rank ≥ 1 when `isRecommended=true`; must be null/omitted when false (D81).
+        sortOrder:
+          type: integer
+          default: 0
+        categoryIds:
+          type: array
+          uniqueItems: true
+          description: Curated categories only; duplicate/unknown/dynamic category IDs return `400 VALIDATION_ERROR` (D81).
+          items:
+            type: string
+            format: uuid
+    ProductUpdateRequest:
+      type: object
+      description: |
+        Partial update; the create validation rules apply to the resulting product (D81): pizza/non-pizza rules for
+        `isVeg` and `shape`, 1–120 character name, ≤2000 character description, non-empty `imageUrl`, unique slug,
+        rank ≥ 1 required when popular/recommended and null otherwise, `popularTag` ≤ 40 characters, and curated-only
+        `categoryIds`. Duplicate slug returns `409 CONFLICT`.
+      properties:
+        slug:
+          type: string
+          pattern: '^[a-z0-9-]+$'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 2000
+        imageUrl:
+          type: string
+          minLength: 1
+          description: Rooted `/...` path or absolute `http(s)` URL.
+        categoryType:
+          type: string
+          enum: [pizza, beverage, side, dessert]
+        basePricePaise:
+          type: integer
+          minimum: 0
+        isVeg:
+          type: [boolean, 'null']
+          description: Required boolean for pizzas; optional/nullable for beverages, sides and desserts (D81).
+        shape:
+          type: [string, 'null']
+          description: 'Pizzas: `round` or `square`; must be null for non-pizza products (D81).'
+        isAvailable:
+          type: boolean
+        isPopular:
+          type: boolean
+        popularRank:
+          type: [integer, 'null']
+          minimum: 1
+          description: Required unique rank ≥ 1 when `isPopular=true`; must be null when false (D81).
+        popularTag:
+          type: [string, 'null']
+          maxLength: 40
+        isRecommended:
+          type: boolean
+        recommendationRank:
+          type: [integer, 'null']
+          minimum: 1
+          description: Required unique rank ≥ 1 when `isRecommended=true`; must be null when false (D81).
+        sortOrder:
+          type: integer
+        categoryIds:
+          type: array
+          uniqueItems: true
+          description: Curated categories only; unknown/dynamic/duplicate IDs return `400 VALIDATION_ERROR` (D81).
+          items:
+            type: string
+            format: uuid
+    ProductAvailabilityRequest:
+      type: object
+      required: [isAvailable]
+      properties:
+        isAvailable:
+          type: boolean
+    ToppingInput:
+      type: object
+      required: [slug, name, pricePaise]
+      properties:
+        slug:
+          type: string
+          pattern: '^[a-z0-9-]+$'
+        name:
+          type: string
+        imageUrl:
+          type: [string, 'null']
+        pricePaise:
+          type: integer
+          minimum: 0
+        isVeg:
+          type: [boolean, 'null']
+        isAvailable:
+          type: boolean
+          default: true
+        sortOrder:
+          type: integer
+          default: 0
+    ToppingUpdateRequest:
+      type: object
+      properties:
+        slug:
+          type: string
+          pattern: '^[a-z0-9-]+$'
+        name:
+          type: string
+        imageUrl:
+          type: [string, 'null']
+        pricePaise:
+          type: integer
+          minimum: 0
+        isVeg:
+          type: [boolean, 'null']
+        isAvailable:
+          type: boolean
+        sortOrder:
+          type: integer
+    ProductToppingsRequest:
+      type: object
+      required: [toppingIds]
+      description: Replace the allowed toppings for a pizza. Allowed only when the product is a pizza (other types return `422 INVALID_STATE`); duplicate IDs are deduplicated, unknown IDs return `400 VALIDATION_ERROR`, and an empty array allows all available toppings (D82).
+      properties:
+        toppingIds:
+          type: array
+          description: Empty array means all available toppings are allowed.
+          items:
+            type: string
+            format: uuid
+    PricingOptionInput:
+      type: object
+      required: [slug, label, priceDeltaPaise]
+      description: One of the five fixed core pricing options (sizes `small`/`medium`/`large`, crusts `thin`/`thick`); slugs cannot be added, removed or renamed (D83).
+      properties:
+        slug:
+          type: string
+          description: Fixed core slug; must match one of the expected slugs for its array exactly once (D83).
+        label:
+          type: string
+          description: Display label; editable.
+        priceDeltaPaise:
+          type: integer
+          minimum: 0
+          description: Non-negative paise delta; editable.
+        sortOrder:
+          type: integer
+          default: 0
+        isActive:
+          type: boolean
+          default: true
+          description: All five core options must remain active; `false` returns `400 VALIDATION_ERROR` (D83).
+    PricingOptionsUpdateRequest:
+      type: object
+      required: [sizes, crusts]
+      description: |
+        Replace the fixed core pricing options (D83). `sizes` must contain `small`, `medium`, `large` exactly once;
+        `crusts` must contain `thin`, `thick` exactly once. Missing, extra, renamed or duplicate slugs return
+        `400 VALIDATION_ERROR`; `label`, non-negative `priceDeltaPaise` and `sortOrder` may be updated, but all five
+        options must remain active.
+      properties:
+        sizes:
+          type: array
+          minItems: 3
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/PricingOptionInput'
+        crusts:
+          type: array
+          minItems: 2
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/PricingOptionInput'
+    QuoteItemRequest:
+      type: object
+      required: [productId, quantity]
+      properties:
+        productId:
+          type: string
+          description: Product UUID or slug.
+        size:
+          type: [string, 'null']
+          description: Required for pizzas; must be omitted or null for beverages, sides and desserts.
+        crust:
+          type: [string, 'null']
+          description: Required for pizzas; must be omitted or null for beverages, sides and desserts.
+        toppingIds:
+          type: array
+          maxItems: 10
+          description: Pizza toppings only. Duplicate IDs are deduplicated; more than 10 distinct toppings returns `400`.
+          items:
+            type: string
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 20
+    QuoteRequest:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/QuoteItemRequest'
+        couponCode:
+          type: [string, 'null']
+        address:
+          type: object
+          properties:
+            postalCode:
+              type: string
+            city:
+              type: string
+      example:
+        items:
+          - productId: margherita
+            size: medium
+            crust: thin
+            toppingIds: []
+            quantity: 1
+          - productId: pepsi
+            quantity: 2
+    ToppingSnapshot:
+      type: object
+      required: [name, pricePaise]
+      properties:
+        id:
+          type: [string, 'null']
+          format: uuid
+        slug:
+          type: [string, 'null']
+        name:
+          type: string
+        pricePaise:
+          type: integer
+        isVeg:
+          type: [boolean, 'null']
+    QuoteLine:
+      type: object
+      required: [productId, productSlug, name, imageUrl, categoryType, quantity, unitPricePaise, lineTotalPaise, isAvailable]
+      properties:
+        productId:
+          type: string
+          format: uuid
+        productSlug:
+          type: string
+        name:
+          type: string
+        imageUrl:
+          type: string
+        categoryType:
+          type: string
+          enum: [pizza, beverage, side, dessert]
+        size:
+          type: [string, 'null']
+        crust:
+          type: [string, 'null']
+        toppings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ToppingSnapshot'
+        quantity:
+          type: integer
+        unitPricePaise:
+          type: integer
+        lineTotalPaise:
+          type: integer
+        isAvailable:
+          type: boolean
+        unavailableReason:
+          type: [string, 'null']
+    Quote:
+      type: object
+      required: [lines, subtotalPaise, deliveryFeePaise, discountPaise, taxPaise, totalPaise, currency, minOrderPaise, amountToMinOrderPaise, estimatedDeliveryMinutes]
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuoteLine'
+        subtotalPaise:
+          type: integer
+        deliveryFeePaise:
+          type: integer
+        discountPaise:
+          type: integer
+        taxPaise:
+          type: integer
+        totalPaise:
+          type: integer
+        currency:
+          type: string
+          enum: [INR]
+        freeDeliveryThresholdPaise:
+          type: [integer, 'null']
+        amountToFreeDeliveryPaise:
+          type: integer
+        minOrderPaise:
+          type: integer
+        amountToMinOrderPaise:
+          type: integer
+          description: Amount still needed to reach the restaurant minimum order; 0 when the minimum is met.
+        estimatedDeliveryMinutes:
+          type: integer
+    QuoteResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/Quote'
+    CartItem:
+      allOf:
+        - $ref: '#/components/schemas/QuoteLine'
+        - type: object
+          required: [id, customizationKey]
+          properties:
+            id:
+              type: string
+              format: uuid
+            customizationKey:
+              type: string
+    CartWarning:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [PRODUCT_UNAVAILABLE, TOPPING_UNAVAILABLE, OPTION_UNAVAILABLE]
+        itemId:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        message:
+          type: string
+    Cart:
+      type: object
+      description: |
+        Unavailable lines stay in `items` with `isAvailable:false` and an `unavailableReason`; they are excluded
+        from `subtotalPaise` and `totalPaise` and reported in `warnings`. Checkout refuses them with
+        `409 PRODUCT_UNAVAILABLE` until the customer removes or replaces them.
+      required: [items, itemCount, subtotalPaise, deliveryFeePaise, discountPaise, taxPaise, totalPaise, currency, minOrderPaise, amountToMinOrderPaise, warnings]
+      properties:
+        id:
+          type: [string, 'null']
+          format: uuid
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartItem'
+        itemCount:
+          type: integer
+        subtotalPaise:
+          type: integer
+        deliveryFeePaise:
+          type: integer
+        discountPaise:
+          type: integer
+        taxPaise:
+          type: integer
+        totalPaise:
+          type: integer
+        currency:
+          type: string
+          enum: [INR]
+        freeDeliveryThresholdPaise:
+          type: [integer, 'null']
+        amountToFreeDeliveryPaise:
+          type: integer
+        minOrderPaise:
+          type: integer
+        amountToMinOrderPaise:
+          type: integer
+          description: Amount still needed to reach the restaurant minimum order; 0 when the minimum is met.
+        warnings:
+          type: array
+          description: Problems with lines that are kept in the cart but excluded from totals.
+          items:
+            $ref: '#/components/schemas/CartWarning'
+        estimatedDeliveryMinutes:
+          type: integer
+        updatedAt:
+          type: string
+          format: date-time
+    CartResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/Cart'
+    CartAddRequest:
+      type: object
+      required: [productId]
+      properties:
+        productId:
+          type: string
+        size:
+          type: [string, 'null']
+          description: Required for pizzas; must be omitted or null for beverages, sides and desserts.
+        crust:
+          type: [string, 'null']
+          description: Required for pizzas; must be omitted or null for beverages, sides and desserts.
+        toppingIds:
+          type: array
+          maxItems: 10
+          description: Pizza toppings only. Duplicate IDs are deduplicated; more than 10 distinct toppings returns `400`.
+          items:
+            type: string
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 20
+          default: 1
+    CartUpdateRequest:
+      type: object
+      required: [quantity]
+      properties:
+        quantity:
+          type: integer
+          minimum: 0
+          maximum: 20
+          description: 0 removes the line.
+    OrderRequest:
+      type: object
+      required: [items, paymentMethod]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/QuoteItemRequest'
+        addressId:
+          type: [string, 'null']
+          format: uuid
+          description: Saved address that must belong to the authenticated customer. Provide this or deliveryAddress.
+        deliveryAddress:
+          description: Inline delivery address. Provide this when addressId is omitted.
+          oneOf:
+            - $ref: '#/components/schemas/AddressInput'
+            - type: 'null'
+        paymentMethod:
+          type: string
+          enum: [online]
+          description: All orders are paid upfront online through the mock gateway in MVP; COD is not supported.
+        specialInstructions:
+          type: [string, 'null']
+          maxLength: 500
+        couponCode:
+          type: [string, 'null']
+      example:
+        items:
+          - productId: margherita
+            size: medium
+            crust: thin
+            toppingIds: []
+            quantity: 1
+          - productId: pepsi
+            quantity: 2
+        addressId: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+        paymentMethod: online
+        specialInstructions: Ring the bell once.
+    OrderItem:
+      type: object
+      required: [id, productSlug, name, imageUrl, categoryType, quantity, unitPricePaise, lineTotalPaise]
+      properties:
+        id:
+          type: string
+          format: uuid
+        productId:
+          type: [string, 'null']
+          format: uuid
+        productSlug:
+          type: string
+        name:
+          type: string
+        imageUrl:
+          type: string
+        categoryType:
+          type: string
+          enum: [pizza, beverage, side, dessert]
+        isVeg:
+          type: [boolean, 'null']
+        size:
+          type: [string, 'null']
+        crust:
+          type: [string, 'null']
+        toppings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ToppingSnapshot'
+        basePricePaise:
+          type: integer
+        unitPricePaise:
+          type: integer
+        quantity:
+          type: integer
+        lineTotalPaise:
+          type: integer
+    OrderStatusHistory:
+      type: object
+      required: [id, toStatus, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        fromStatus:
+          type: [string, 'null']
+        toStatus:
+          type: string
+        note:
+          type: [string, 'null']
+        changedByUserId:
+          type: [string, 'null']
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+    TrackingStep:
+      type: object
+      required: [key, label, state]
+      properties:
+        key:
+          type: string
+          enum: [order_placed, preparing, on_the_way, delivered]
+        label:
+          type: string
+        state:
+          type: string
+          enum: [done, active, pending]
+        completedAt:
+          type: [string, 'null']
+          format: date-time
+    Order:
+      type: object
+      required: [id, orderNumber, userId, status, paymentStatus, paymentMethod, items, address, subtotalPaise, deliveryFeePaise, discountPaise, taxPaise, totalPaise, currency, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderNumber:
+          type: string
+          description: '`PZYYYYMMDD-NNN` using the restaurant timezone date (`Asia/Kolkata`); the daily sequence resets at local midnight.'
+          examples: [PZ20261201-001]
+        userId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [pending_payment, placed, confirmed, preparing, out_for_delivery, delivered, cancelled]
+        paymentStatus:
+          type: string
+          enum: [pending, authorized, paid, failed, refunded, partially_refunded]
+        paymentMethod:
+          type: string
+          enum: [online]
+          description: Always `online`; orders require upfront payment through the mock gateway in MVP.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+        address:
+          $ref: '#/components/schemas/AddressSnapshot'
+        subtotalPaise:
+          type: integer
+        deliveryFeePaise:
+          type: integer
+        discountPaise:
+          type: integer
+        taxPaise:
+          type: integer
+        totalPaise:
+          type: integer
+        currency:
+          type: string
+          enum: [INR]
+        specialInstructions:
+          type: [string, 'null']
+        placedAt:
+          type: [string, 'null']
+          format: date-time
+          description: When payment was captured and the order became `placed`; `null` while `pending_payment`.
+        confirmedAt:
+          type: [string, 'null']
+          format: date-time
+        estimatedDeliveryAt:
+          type: [string, 'null']
+          format: date-time
+          description: Computed once when the order is placed (`placedAt + estimatedDeliveryMinutes`); never recalculated on status changes.
+        deliveredAt:
+          type: [string, 'null']
+          format: date-time
+        cancelledAt:
+          type: [string, 'null']
+          format: date-time
+        cancellationReason:
+          type: [string, 'null']
+          maxLength: 500
+          description: Optional free-text cancellation reason supplied by the customer (or admin); `null` when none was given.
+        statusHistory:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderStatusHistory'
+        trackingSteps:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrackingStep'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    OrderSummary:
+      type: object
+      required: [id, orderNumber, status, paymentStatus, itemsPreview, itemCount, totalPaise, currency, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderNumber:
+          type: string
+        status:
+          type: string
+        paymentStatus:
+          type: string
+        placedAt:
+          type: [string, 'null']
+          format: date-time
+        deliveredAt:
+          type: [string, 'null']
+          format: date-time
+        itemsPreview:
+          type: array
+          items:
+            type: string
+          examples:
+            - ['Margherita Pizza × 1', 'Pepsi × 2']
+        extraCount:
+          type: integer
+        itemCount:
+          type: integer
+        totalPaise:
+          type: integer
+        currency:
+          type: string
+          enum: [INR]
+        primaryImageUrl:
+          type: [string, 'null']
+        createdAt:
+          type: string
+          format: date-time
+    OrderResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/Order'
+    OrderListResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderSummary'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+    AdminOrderCustomer:
+      type: object
+      required: [id, fullName, email]
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: [string, 'null']
+    AdminOrderSummary:
+      allOf:
+        - $ref: '#/components/schemas/OrderSummary'
+        - type: object
+          required: [customer]
+          properties:
+            customer:
+              $ref: '#/components/schemas/AdminOrderCustomer'
+    AdminOrderListResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminOrderSummary'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+    AdminOrderDetail:
+      allOf:
+        - $ref: '#/components/schemas/Order'
+        - type: object
+          required: [customer, payments]
+          properties:
+            customer:
+              $ref: '#/components/schemas/AdminOrderCustomer'
+            payments:
+              type: array
+              items:
+                $ref: '#/components/schemas/Payment'
+    AdminOrderResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/AdminOrderDetail'
+    ActiveOrderResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          oneOf:
+            - $ref: '#/components/schemas/Order'
+            - type: 'null'
+    Tracking:
+      type: object
+      required: [orderNumber, status, statusLabel, steps]
+      properties:
+        orderNumber:
+          type: string
+        status:
+          type: string
+        statusLabel:
+          type: string
+        estimatedDeliveryAt:
+          type: [string, 'null']
+          format: date-time
+          description: Fixed when the order was placed (`placedAt + estimatedDeliveryMinutes`); never recalculated.
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrackingStep'
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderStatusHistory'
+    TrackingResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/Tracking'
+    OrderPaymentResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [order, payment]
+          properties:
+            order:
+              $ref: '#/components/schemas/Order'
+            payment:
+              $ref: '#/components/schemas/Payment'
+    CancelOrderRequest:
+      type: object
+      properties:
+        reason:
+          type: [string, 'null']
+          maxLength: 500
+          description: Optional free-text cancellation reason (max 500 characters); trimmed and stored as `null` when omitted or empty.
+    CreatePaymentRequest:
+      type: object
+      required: [provider]
+      properties:
+        provider:
+          type: string
+          enum: [mock]
+          description: Payment provider. MVP implements `mock`; real gateways will be added later.
+    PaymentVerifyRequest:
+      type: object
+      description: Client payment callback. With the mock provider, verification succeeds for a created payment when `providerOrderId` belongs to the order and `providerPaymentId` is a non-empty string; `signature` is required but its value is not checked (for example `mock`). Real gateways will verify an HMAC signature.
+      required: [providerOrderId, providerPaymentId, signature]
+      properties:
+        providerOrderId:
+          type: string
+          description: Provider order ID returned by `POST /orders/{idOrNumber}/payments`.
+        providerPaymentId:
+          type: string
+          description: Mock payment ID (e.g. `mock_pay_<uuid>`), stored as `providerPaymentId`.
+        signature:
+          type: string
+          description: Placeholder signature for the mock provider (any non-empty string); verified as an HMAC by real gateways later.
+    Payment:
+      type: object
+      required: [id, orderId, provider, amountPaise, currency, status, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+        provider:
+          type: string
+          enum: [mock]
+          description: Payment provider (`mock` in MVP).
+        providerOrderId:
+          type: [string, 'null']
+        providerPaymentId:
+          type: [string, 'null']
+        amountPaise:
+          type: integer
+        currency:
+          type: string
+          enum: [INR]
+        status:
+          type: string
+          enum: [created, authorized, captured, failed, refunded, partially_refunded]
+        method:
+          type: [string, 'null']
+        failureReason:
+          type: [string, 'null']
+        createdAt:
+          type: string
+          format: date-time
+    PaymentListResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
+        meta:
+          $ref: '#/components/schemas/CountMeta'
+    PaymentIntent:
+      type: object
+      required: [paymentId, provider, providerOrderId, amountPaise, currency, publicKeyId]
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+        provider:
+          type: string
+          enum: [mock]
+        providerOrderId:
+          type: string
+          description: Mock provider order ID (e.g. `mock_order_<uuid>`).
+        amountPaise:
+          type: integer
+        currency:
+          type: string
+          enum: [INR]
+        publicKeyId:
+          type: string
+          description: Placeholder public key (`mock_public_key`); a real gateway public key when integrated later.
+    PaymentIntentResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/PaymentIntent'
+    PaymentStatusUpdateRequest:
+      type: object
+      required: [paymentStatus, note]
+      properties:
+        paymentStatus:
+          type: string
+          enum: [pending, authorized, paid, failed, refunded, partially_refunded]
+          description: Manual reconciliation value applied to `orders.payment_status` only; does not modify payment/refund rows or order status (D76).
+        note:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Required audit note explaining the correction (trimmed; 1–500 characters).
+    RefundRequest:
+      type: object
+      properties:
+        amountPaise:
+          type: integer
+          description: Omit for a full remaining refund.
+        reason:
+          type: [string, 'null']
+    Refund:
+      type: object
+      required: [id, orderId, paymentId, amountPaise, status, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+        paymentId:
+          type: string
+          format: uuid
+        amountPaise:
+          type: integer
+        reason:
+          type: [string, 'null']
+        providerRefundId:
+          type: [string, 'null']
+        status:
+          type: string
+          enum: [pending, processed, failed]
+        createdAt:
+          type: string
+          format: date-time
+        processedAt:
+          type: [string, 'null']
+          format: date-time
+    RefundResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/Refund'
+    RefundListResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Refund'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+    WebhookAckResponse:
+      type: object
+      required: [received]
+      properties:
+        received:
+          type: boolean
+    ContactRequest:
+      type: object
+      required: [name, email, subject, message]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        email:
+          type: string
+          format: email
+        subject:
+          type: string
+          description: One of `General enquiry`, `Order support`, `Catering & events`, `Feedback` or `Partnership`, matched case-insensitively and stored as the canonical label. Any other value returns `400 VALIDATION_ERROR` (D65).
+          examples: [General enquiry, Order support, Catering & events, Feedback, Partnership]
+        message:
+          type: string
+          minLength: 1
+          maxLength: 5000
+    ContactCreateResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, status]
+          properties:
+            id:
+              type: string
+              format: uuid
+            status:
+              type: string
+              enum: [new]
+    ContactMessage:
+      type: object
+      required: [id, name, email, subject, message, status, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: [string, 'null']
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        subject:
+          type: string
+        message:
+          type: string
+        status:
+          type: string
+          enum: [new, read, replied, closed]
+          description: Triage state; may move freely among the four values via `PATCH /admin/contact-messages/{id}` (D70).
+        adminNote:
+          type: [string, 'null']
+        repliedAt:
+          type: [string, 'null']
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ContactMessageResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/ContactMessage'
+    ContactMessageListResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContactMessage'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+    ContactMessageUpdateRequest:
+      type: object
+      description: Free triage update; status may move freely among new/read/replied/closed (D70).
+      properties:
+        status:
+          type: string
+          enum: [new, read, replied, closed]
+          description: Any transition among the four statuses is allowed.
+        adminNote:
+          type: [string, 'null']
+    ContactReplyRequest:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 5000
+          description: Reply text emailed to the contact; stored as the message's reply metadata.
+    TopProduct:
+      type: object
+      required: [slug, name, quantity, revenuePaise]
+      properties:
+        productId:
+          type: [string, 'null']
+          format: uuid
+          description: Null when no product row matches the snapshot slug/name.
+        slug:
+          type: string
+        name:
+          type: string
+        quantity:
+          type: integer
+          description: Total quantity sold in non-cancelled paid orders in range.
+        revenuePaise:
+          type: integer
+          description: Line total (quantity × unit price) across those orders.
+    DashboardStats:
+      type: object
+      required: [range, ordersCount, revenuePaise, averageOrderValuePaise, statusCounts, paymentStatusCounts, topProducts, newContactMessages]
+      properties:
+        range:
+          type: string
+          enum: [today, 7d, 30d]
+        ordersCount:
+          type: integer
+          description: All paid orders placed in range (any status except `pending_payment`), including later-cancelled orders.
+        revenuePaise:
+          type: integer
+          description: Net collected — sum of `totalPaise` of paid orders in range minus processed refunds for those orders.
+        averageOrderValuePaise:
+          type: integer
+          description: '`revenuePaise / ordersCount`, rounded to nearest integer paise; 0 when `ordersCount` is 0.'
+        statusCounts:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Counts of paid orders in range grouped by current order status (includes `cancelled`).
+        paymentStatusCounts:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Counts of paid orders in range grouped by current payment status.
+        topProducts:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopProduct'
+          description: Top 5 products by quantity from non-cancelled paid orders in range.
+        newContactMessages:
+          type: integer
+          description: All-time count of contact messages currently in `status="new"` (inbox backlog, not range-filtered).
+    DashboardStatsResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/DashboardStats'
+    AdminUser:
+      allOf:
+        - $ref: '#/components/schemas/User'
+        - type: object
+          properties:
+            isBlocked:
+              type: boolean
+            orderCount:
+              type: integer
+              description: Number of paid orders (any status except `pending_payment`).
+            lifetimeValuePaise:
+              type: integer
+              description: Net collected value — non-cancelled paid order totals minus processed refunds.
+    AdminUserResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/AdminUser'
+    AdminUserDetail:
+      allOf:
+        - $ref: '#/components/schemas/AdminUser'
+        - type: object
+          required: [addressesCount, recentOrders]
+          properties:
+            addressesCount:
+              type: integer
+              description: Number of saved delivery addresses on the account.
+            recentOrders:
+              type: array
+              maxItems: 5
+              items:
+                $ref: '#/components/schemas/OrderSummary'
+              description: Latest 5 paid orders as summaries.
+    AdminUserDetailResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/AdminUserDetail'
+    AdminUserListResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminUser'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+    AdminUserUpdateRequest:
+      type: object
+      description: At least one of `role` or `isBlocked` must be supplied (D77).
+      minProperties: 1
+      properties:
+        role:
+          type: string
+          enum: [customer, admin]
+        isBlocked:
+          type: boolean
+    AuditLog:
+      type: object
+      required: [id, action, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        actorUserId:
+          type: [string, 'null']
+          format: uuid
+        action:
+          type: string
+          examples: [order.status.update]
+        entityType:
+          type: [string, 'null']
+          examples: [order]
+        entityId:
+          type: [string, 'null']
+        metadata:
+          type: [object, 'null']
+          additionalProperties: true
+        ip:
+          type: [string, 'null']
+        createdAt:
+          type: string
+          format: date-time
+    AuditLogListResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLog'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+    OrderStatusUpdateRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [pending_payment, placed, confirmed, preparing, out_for_delivery, delivered, cancelled]
+        note:
+          type: [string, 'null']
+          maxLength: 500
+          description: Optional free-text note, trimmed (blank becomes null); stored in `order_status_history.note` and copied to `orders.cancellationReason` when `status` is `cancelled` (D75).
+    RestaurantSettings:
+      type: object
+      required: [name, phone, email, currency, timezone, deliveryFeePaise, minOrderPaise, estimatedDeliveryMinutes, isAcceptingOrders, taxInclusive, openingHours]
+      properties:
+        name:
+          type: string
+        tagline:
+          type: string
+        description:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+          format: email
+        addressLine1:
+          type: string
+        addressLine2:
+          type: [string, 'null']
+        city:
+          type: string
+        state:
+          type: string
+        postalCode:
+          type: string
+        country:
+          type: string
+        latitude:
+          type: [number, 'null']
+        longitude:
+          type: [number, 'null']
+        currency:
+          type: string
+          enum: [INR]
+        timezone:
+          type: string
+          description: IANA timezone used to interpret opening hours.
+          examples: [Asia/Kolkata]
+        deliveryFeePaise:
+          type: integer
+        freeDeliveryThresholdPaise:
+          type: [integer, 'null']
+        minOrderPaise:
+          type: integer
+        estimatedDeliveryMinutes:
+          type: integer
+        isAcceptingOrders:
+          type: boolean
+        taxInclusive:
+          type: boolean
+          description: Always `true` in MVP (prices are tax-inclusive; D2/D85).
+        socialLinks:
+          type: object
+          additionalProperties:
+            type: string
+        openingHours:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpeningHour'
+    SettingsResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/RestaurantSettings'
+    SettingsUpdateRequest:
+      type: object
+      minProperties: 1
+      description: |
+        Partial update; at least one field must be supplied. Text fields are trimmed; name, phone, email,
+        addressLine1, city, state, postalCode, country and timezone must be non-empty when supplied. Timezone must be
+        a valid IANA zone, email valid, postalCode 6 digits, latitude −90..90, longitude −180..180. Fees, minimum
+        order and free-delivery threshold are ≥ 0 (threshold may be null to disable free delivery), estimated
+        delivery minutes ≥ 1, socialLinks is a string map, and taxInclusive must remain `true` in MVP (`false`
+        returns `400 VALIDATION_ERROR`). Any write bumps `catalog_version` so `/site/config` and public ETags update
+        immediately (D85).
+      properties:
+        name:
+          type: string
+          minLength: 1
+        tagline:
+          type: string
+        description:
+          type: string
+        phone:
+          type: string
+          minLength: 1
+        email:
+          type: string
+          format: email
+        addressLine1:
+          type: string
+          minLength: 1
+        addressLine2:
+          type: [string, 'null']
+        city:
+          type: string
+          minLength: 1
+        state:
+          type: string
+          minLength: 1
+        postalCode:
+          type: string
+          minLength: 6
+          maxLength: 6
+          pattern: '^[0-9]{6}$'
+        country:
+          type: string
+          minLength: 1
+        latitude:
+          type: [number, 'null']
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: [number, 'null']
+          minimum: -180
+          maximum: 180
+        timezone:
+          type: string
+          minLength: 1
+          description: Valid IANA timezone used to interpret opening hours and compute `isOpenNow` (D85).
+          examples: [Asia/Kolkata]
+        deliveryFeePaise:
+          type: integer
+          minimum: 0
+        freeDeliveryThresholdPaise:
+          type: [integer, 'null']
+          minimum: 0
+          description: Null disables the free-delivery threshold (D85).
+        minOrderPaise:
+          type: integer
+          minimum: 0
+        estimatedDeliveryMinutes:
+          type: integer
+          minimum: 1
+        isAcceptingOrders:
+          type: boolean
+        taxInclusive:
+          type: boolean
+          enum: [true]
+          description: Must remain `true` in MVP; `false` returns `400 VALIDATION_ERROR` (D2/D85).
+        socialLinks:
+          type: object
+          additionalProperties:
+            type: string
+          description: Map of link key to string URL/handle.
+    OpeningHoursUpdateRequest:
+      type: object
+      required: [hours]
+      description: |
+        Full weekly replacement of the opening-hours schedule (D86). `hours` must contain exactly 7 entries, one per
+        `dayOfWeek` 0–6 (missing/duplicate days return `400 VALIDATION_ERROR`); one window per day, no split hours in
+        MVP. A write bumps `catalog_version`, updating `/site/config` (`openingHours`/`isOpenNow`) and ETags immediately.
+      properties:
+        hours:
+          type: array
+          minItems: 7
+          maxItems: 7
+          items:
+            $ref: '#/components/schemas/OpeningHourInput'
+    OpeningHourInput:
+      type: object
+      required: [dayOfWeek, isClosed]
+      description: |
+        One day of the weekly schedule (D86). Closed days set `isClosed=true` and both `opensAt`/`closesAt` null; open
+        days set `isClosed=false` and require both `HH:MM` 24-hour times. `closesAt <= opensAt` means the window ends
+        the next day; `opensAt == closesAt` returns `400 VALIDATION_ERROR`.
+      properties:
+        dayOfWeek:
+          type: integer
+          minimum: 0
+          maximum: 6
+        opensAt:
+          type: [string, 'null']
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+          description: 24-hour `HH:MM` when open; must be null when `isClosed=true`.
+        closesAt:
+          type: [string, 'null']
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+          description: 24-hour `HH:MM` when open; ≤ `opensAt` means next day; equal to `opensAt` is invalid (D86).
+        isClosed:
+          type: boolean
+paths:
+  /healthz:
+    get:
+      tags: [System]
+      operationId: getHealth
+      summary: Liveness probe
+      security: []
+      responses:
+        '200':
+          description: Process is alive.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+  /readyz:
+    get:
+      tags: [System]
+      operationId: getReady
+      summary: Readiness probe (database + migrations)
+      security: []
+      responses:
+        '200':
+          description: API is ready.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadyResponse'
+        '503':
+          description: API is not ready (database down or migrations pending).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadyResponse'
+  /api/v1/site/config:
+    get:
+      tags: [System]
+      operationId: getSiteConfig
+      summary: Public restaurant configuration
+      description: |
+        Restaurant identity, opening hours, delivery fee, free-delivery threshold, ETA and social links.
+        Backs the footer, contact/about pages and checkout summary.
+        `isOpenNow` is derived from the weekly schedule in `restaurant.timezone` and is informational only:
+        whether orders are accepted is controlled solely by `isAcceptingOrders`.
+      security: []
+      responses:
+        '200':
+          description: Public site configuration.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Cache-Control:
+              $ref: '#/components/headers/CatalogCacheControl'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteConfigResponse'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/auth/register:
+    post:
+      tags: [Auth]
+      operationId: register
+      summary: Create a customer account and send an email verification code
+      description: |
+        Creates an **unverified** customer and emails a 6-digit OTP (valid 10 minutes).
+        No session, access token or refresh cookie is issued until `POST /auth/verify-email` succeeds.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              fullName: Jitin K
+              email: you@example.com
+              password: Pizza1234
+              phone: '+919800098998'
+      responses:
+        '201':
+          description: Account created; verification code sent. No session yet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Email/password login
+      description: |
+        After the email is verified, email + password is enough.
+        If the email is still unverified, the password is checked but no session is issued:
+        the API returns `403 EMAIL_NOT_VERIFIED` and sends a fresh OTP (subject to resend cooldown).
+        If a blocked account supplies valid credentials, the API returns `403 FORBIDDEN` with no session (D77).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              email: you@example.com
+              password: Pizza1234
+              rememberMe: true
+      responses:
+        '200':
+          description: Signed in. Refresh cookie is set; the JSON body includes `refreshToken` only for native clients.
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Password accepted but the email is not verified (`EMAIL_NOT_VERIFIED`, fresh OTP sent) or the account is blocked (`FORBIDDEN`). No session or cookie is issued.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/auth/refresh:
+    post:
+      tags: [Auth]
+      operationId: refreshToken
+      summary: Rotate the refresh token and issue a new access token
+      security:
+        - refreshCookie: []
+        - {}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '200':
+          description: New token pair. The old refresh token is revoked.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: Revoke the current refresh-token family
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/auth/me:
+    get:
+      tags: [Auth]
+      operationId: getAuthMe
+      summary: Current authenticated user
+      description: Alias of `GET /users/me` used by auth clients.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Authenticated user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/auth/forgot-password:
+    post:
+      tags: [Auth]
+      operationId: forgotPassword
+      summary: Request a password-reset email
+      description: Always returns the same message to avoid email enumeration.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotPasswordRequest'
+      responses:
+        '202':
+          description: Request accepted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /api/v1/auth/reset-password:
+    post:
+      tags: [Auth]
+      operationId: resetPassword
+      summary: Reset password using an emailed token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPasswordRequest'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /api/v1/auth/verify-email:
+    post:
+      tags: [Auth]
+      operationId: verifyEmail
+      summary: Verify an email with the 6-digit OTP and start a session
+      description: |
+        Accepts the email plus the 6-digit code sent by registration, login or resend.
+        A wrong, expired, already-used code or more than 5 attempts returns `400 INVALID_CODE`.
+        On success the email is marked verified and a session (access token + refresh cookie) is issued.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyEmailRequest'
+            example:
+              email: you@example.com
+              code: '482913'
+      responses:
+        '200':
+          description: Email verified and signed in. Refresh cookie is set.
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /api/v1/auth/resend-verification:
+    post:
+      tags: [Auth]
+      operationId: resendVerification
+      summary: Resend the email verification OTP
+      description: |
+        Public on purpose: unverified users have no session yet.
+        Returns a generic `202` regardless of whether the account exists or is already verified.
+        A resend is allowed at most once every 60 seconds and 5 times per hour per email.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResendVerificationRequest'
+            example:
+              email: you@example.com
+      responses:
+        '202':
+          description: If the account exists and is unverified, a new code is queued.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /api/v1/auth/change-password:
+    post:
+      tags: [Auth]
+      operationId: changePassword
+      summary: Change password and revoke other sessions
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/auth/sessions:
+    get:
+      tags: [Auth]
+      operationId: listSessions
+      summary: List active refresh-token sessions
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Active sessions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/auth/sessions/{sessionId}:
+    delete:
+      tags: [Auth]
+      operationId: revokeSession
+      summary: Revoke one session
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SessionIdParam'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/auth/oauth/{provider}:
+    post:
+      tags: [Auth]
+      operationId: oauthLogin
+      summary: Social login (future / non-MVP)
+      description: Exchange a provider ID token for a Pizzaiolo session. Documented for the future Google/Facebook/Apple buttons; not implemented in MVP.
+      security: []
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [google, facebook, apple]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OAuthRequest'
+      responses:
+        '200':
+          description: Signed in via provider.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '501':
+          description: Provider integration not enabled yet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/users/me:
+    get:
+      tags: [Users]
+      operationId: getCurrentUser
+      summary: Get the current profile
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current user profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    patch:
+      tags: [Users]
+      operationId: updateCurrentUser
+      summary: Update name, phone, gender or avatar preset
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+      responses:
+        '200':
+          description: Updated profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags: [Users]
+      operationId: deleteCurrentUser
+      summary: Delete/anonymize the current account
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteAccountRequest'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/users/me/preferences:
+    patch:
+      tags: [Users]
+      operationId: updatePreferences
+      summary: Update notifications and language
+      description: |
+        Updates the customer's language and optional/marketing notification preference. `notificationsEnabled=false`
+        never suppresses transactional auth, order or refund emails; it only gates optional/marketing emails (D67).
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreferencesRequest'
+      responses:
+        '200':
+          description: Updated profile with preferences.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/addresses:
+    get:
+      tags: [Addresses]
+      operationId: listAddresses
+      summary: List delivery addresses
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Address book, default first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddressListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Addresses]
+      operationId: createAddress
+      summary: Add a delivery address
+      description: Only Delhi addresses are accepted (`state` Delhi/New Delhi and `postalCode` starting with `110`); anything else returns `422 DELIVERY_AREA_NOT_SERVICEABLE`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressInput'
+            example:
+              label: Home
+              recipientName: Jitin K
+              phone: '+919800098998'
+              line1: 12 Silco Street, Sector 21
+              line2: null
+              city: New Delhi
+              state: Delhi
+              postalCode: '110001'
+              country: IN
+              isDefault: true
+      responses:
+        '201':
+          description: Address created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddressResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          description: Address is outside the Delhi delivery area (`DELIVERY_AREA_NOT_SERVICEABLE`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/addresses/{id}:
+    get:
+      tags: [Addresses]
+      operationId: getAddress
+      summary: Get one address
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AddressIdParam'
+      responses:
+        '200':
+          description: Address.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddressResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Addresses]
+      operationId: updateAddress
+      summary: Update an address
+      description: The resulting address must satisfy the Delhi delivery rule (`state` Delhi/New Delhi and `postalCode` starting with `110`); otherwise `422 DELIVERY_AREA_NOT_SERVICEABLE`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AddressIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressUpdateRequest'
+      responses:
+        '200':
+          description: Updated address.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddressResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          description: Resulting address is outside the Delhi delivery area (`DELIVERY_AREA_NOT_SERVICEABLE`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags: [Addresses]
+      operationId: deleteAddress
+      summary: Remove an address
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AddressIdParam'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/addresses/{id}/default:
+    put:
+      tags: [Addresses]
+      operationId: setDefaultAddress
+      summary: Set this address as the sole default
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AddressIdParam'
+      responses:
+        '200':
+          description: Address marked as default.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddressResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/menu/categories:
+    get:
+      tags: [Menu]
+      operationId: listCategories
+      summary: List active menu categories/tabs
+      security: []
+      responses:
+        '200':
+          description: Categories in display order.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Cache-Control:
+              $ref: '#/components/headers/CatalogCacheControl'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryListResponse'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/menu/products:
+    get:
+      tags: [Menu]
+      operationId: listProducts
+      summary: List/search/filter/sort menu products
+      description: Powers the Home menu tabs and sorting. `veg`/`non-veg` filter by `isVeg`; `beverages` by category type; `classic`/`special` are curated category memberships; `desserts` may be empty.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/CategoryParam'
+        - $ref: '#/components/parameters/DietParam'
+        - $ref: '#/components/parameters/MenuSearchParam'
+        - $ref: '#/components/parameters/SortParam'
+        - $ref: '#/components/parameters/AvailableOnlyParam'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/ProductLimitParam'
+      responses:
+        '200':
+          description: Paginated product list.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Cache-Control:
+              $ref: '#/components/headers/CatalogCacheControl'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductListResponse'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /api/v1/menu/products/{slug}:
+    get:
+      tags: [Menu]
+      operationId: getProduct
+      summary: Product detail with size/crust/topping options
+      description: |
+        Returns the product even when it is currently unavailable (`isAvailable: false`), so a stale link,
+        cart line or bookmark can explain that the item is sold out instead of looking deleted.
+        `404` is reserved for unknown, soft-deleted or unpublished slugs.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/ProductSlugParam'
+      responses:
+        '200':
+          description: Product detail and customization options.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Cache-Control:
+              $ref: '#/components/headers/CatalogCacheControl'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetailResponse'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/menu/popular:
+    get:
+      tags: [Menu]
+      operationId: listPopular
+      summary: Ranked popular items
+      security: []
+      parameters:
+        - name: diet
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, veg, non-veg]
+            default: all
+      responses:
+        '200':
+          description: Ranked popular items with tags.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Cache-Control:
+              $ref: '#/components/headers/CatalogCacheControl'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PopularListResponse'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /api/v1/menu/recommendations:
+    get:
+      tags: [Menu]
+      operationId: listRecommendations
+      summary: Curated recommendations excluding current cart items
+      description: |
+        Order: popular items first (by `isPopular`/`popularRank`), then the same `categoryType` by `sortOrder`,
+        skipping excluded and unavailable products. Deterministic: the same cart returns the same list.
+        `limit` defaults to 6 and is capped at 12.
+      security: []
+      parameters:
+        - name: exclude
+          in: query
+          required: false
+          description: Comma-separated product slugs or IDs to exclude.
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 12
+            default: 6
+      responses:
+        '200':
+          description: Recommended products.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Cache-Control:
+              $ref: '#/components/headers/CatalogCacheControl'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductCollectionResponse'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /api/v1/menu/toppings:
+    get:
+      tags: [Menu]
+      operationId: listToppings
+      summary: List available toppings
+      security: []
+      responses:
+        '200':
+          description: Available toppings.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Cache-Control:
+              $ref: '#/components/headers/CatalogCacheControl'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToppingListResponse'
+        '304':
+          $ref: '#/components/responses/NotModified'
+  /api/v1/menu/options:
+    get:
+      tags: [Menu]
+      operationId: listMenuOptions
+      summary: List global pizza size and crust pricing options
+      security: []
+      responses:
+        '200':
+          description: Pricing options.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Cache-Control:
+              $ref: '#/components/headers/CatalogCacheControl'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PricingOptionsResponse'
+        '304':
+          $ref: '#/components/responses/NotModified'
+  /api/v1/pricing/quote:
+    post:
+      tags: [Pricing]
+      operationId: quotePricing
+      summary: Authoritative cart/checkout price quote
+      description: Recomputes all prices server-side. Client-supplied prices are never trusted. Returns unavailable line reasons instead of using stale cart data.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteRequest'
+      responses:
+        '200':
+          description: Authoritative quote.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuoteResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/cart:
+    get:
+      tags: [Cart]
+      operationId: getCart
+      summary: Get the current server cart
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current cart with recomputed prices.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags: [Cart]
+      operationId: clearCart
+      summary: Clear the current cart
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/cart/items:
+    post:
+      tags: [Cart]
+      operationId: addCartItem
+      summary: Add or merge a cart line
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CartAddRequest'
+            example:
+              productId: margherita
+              size: medium
+              crust: thin
+              toppingIds: []
+              quantity: 1
+      responses:
+        '200':
+          description: Cart after adding the line.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/cart/items/{itemId}:
+    patch:
+      tags: [Cart]
+      operationId: updateCartItem
+      summary: Update a cart line quantity
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CartItemIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CartUpdateRequest'
+      responses:
+        '200':
+          description: Updated cart.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Cart]
+      operationId: removeCartItem
+      summary: Remove a cart line
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CartItemIdParam'
+      responses:
+        '200':
+          description: Cart after removal.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/orders:
+    post:
+      tags: [Orders]
+      operationId: createOrder
+      summary: Checkout and create an order for the authenticated customer
+      description: |
+        Recomputes prices server-side and snapshots products and the delivery address.
+        All orders are paid upfront through the mock payment gateway (`paymentMethod=online`; COD is not supported).
+        Creates a `pending_payment` order (`paymentStatus=pending`) and a `payment` record with status `created`; `placedAt` and `estimatedDeliveryAt` stay `null` until payment is captured. The order becomes `placed` only after `POST /orders/{idOrNumber}/payments` plus verification (`POST /orders/{idOrNumber}/payments/verify`) or the mock webhook captures payment.
+        Only paid orders (`placed` and later) are visible/actionable to the restaurant/admin; `pending_payment` orders remain customer-only until paid or cancelled.
+        `estimatedDeliveryAt` is computed once when the order is placed (`placedAt + estimatedDeliveryMinutes`), stored, and never recalculated later.
+        Order numbers use the format `PZYYYYMMDD-NNN` where the date is the restaurant timezone date (`Asia/Kolkata`); the daily sequence resets at local midnight.
+        Requires a bearer token. Supply `addressId` (must belong to the caller, otherwise `404`) or an inline `deliveryAddress`.
+        The delivery address (saved or inline) must be in Delhi: `state` `Delhi` or `New Delhi` (case-insensitive) and `postalCode` starting with `110`; otherwise the request fails with `422 DELIVERY_AREA_NOT_SERVICEABLE`.
+        Guest checkout is not supported.
+        `Idempotency-Key` is optional. When supplied, a replay for the same customer within 24 hours returns the same order instead of creating a duplicate; without it every successful call creates a new order.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderRequest'
+      responses:
+        '201':
+          description: Order created in `pending_payment`. `payment` contains the created payment record; pay via the mock payment intent and verification endpoints to capture payment and place the order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderPaymentResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          description: Minimum order not met (`MIN_ORDER_NOT_MET`), delivery address outside Delhi (`DELIVERY_AREA_NOT_SERVICEABLE`), or the restaurant is not accepting orders.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    get:
+      tags: [Orders]
+      operationId: listOrders
+      summary: Current customer's order history
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OrderStatusParam'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: Paginated order summaries.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/orders/active:
+    get:
+      tags: [Orders]
+      operationId: getActiveOrder
+      summary: Current in-progress order (or null)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Active order with tracking steps, or null.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActiveOrderResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/orders/{idOrNumber}:
+    get:
+      tags: [Orders]
+      operationId: getOrder
+      summary: Order detail
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdOrNumberParam'
+      responses:
+        '200':
+          description: Full order detail.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/orders/{idOrNumber}/tracking:
+    get:
+      tags: [Orders]
+      operationId: getOrderTracking
+      summary: Order tracking timeline mapped to the UI steps
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdOrNumberParam'
+      responses:
+        '200':
+          description: Tracking timeline and ETA.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackingResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/orders/{idOrNumber}/cancel:
+    post:
+      tags: [Orders]
+      operationId: cancelOrder
+      summary: Cancel an order (customer, before preparation starts)
+      description: |
+        Cancels the customer's own order. Allowed only while the status is `pending_payment`, `placed` or `confirmed`.
+        Once the order reaches `preparing` (or later: `out_for_delivery`, `delivered`) or is already `cancelled`, the request fails with `422 INVALID_STATE` and no refund is issued.
+        The request body is optional. `reason` is optional free text (max 500 characters); it is stored in `cancellationReason` and shown to admins.
+        Cancelling in `pending_payment` cancels the unpaid order with no refund. Cancelling a paid order in `placed` or `confirmed` immediately issues a full refund (the mock provider processes it immediately; real gateways later will add a confirmation step).
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdOrNumberParam'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelOrderRequest'
+      responses:
+        '200':
+          description: Cancelled order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          description: Order is already `preparing`, `out_for_delivery`, `delivered` or `cancelled` (`INVALID_STATE`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/orders/{idOrNumber}/reorder:
+    post:
+      tags: [Orders]
+      operationId: reorderOrder
+      summary: Rebuild the cart from a previous order
+      description: |
+        Works for any order owned by the caller regardless of status. Rebuilds the customer's cart using current prices,
+        options and availability from the order's product references (never the old prices).
+        Unavailable or deleted products/options are skipped; if some lines are available the request succeeds with `200`
+        and returns the cart including `warnings` describing what was skipped. Returns `409 CONFLICT` only when no line
+        from the order can be added.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdOrNumberParam'
+      responses:
+        '200':
+          description: Cart rebuilt from available items; skipped items are reported in `warnings`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: No item from the order is currently available (`CONFLICT`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/orders/{idOrNumber}/payments:
+    get:
+      tags: [Payments]
+      operationId: listOrderPayments
+      summary: List payment attempts for an order
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdOrNumberParam'
+      responses:
+        '200':
+          description: Payments for the order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Payments]
+      operationId: createPayment
+      summary: Create/retry a mock payment intent
+      description: |
+        Allowed only for `pending_payment` orders with `paymentMethod=online` and `paymentStatus=pending`.
+        Creates an intent through the `mock` provider (behind the `PaymentGateway` interface) for the order total, persists
+        the provider order ID and returns a mock `publicKeyId`. Orders already paid, cancelled or refunded return `422 INVALID_STATE`;
+        a failed attempt can be retried. `Idempotency-Key` is optional and replays the same intent for 24 hours.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdOrNumberParam'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePaymentRequest'
+      responses:
+        '201':
+          description: Mock payment intent created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentIntentResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /api/v1/orders/{idOrNumber}/payments/verify:
+    post:
+      tags: [Payments]
+      operationId: verifyPayment
+      summary: Verify the client payment callback and capture the mock payment
+      description: |
+        With the `mock` provider, succeeds when `providerOrderId` belongs to the order's payment and `providerPaymentId`
+        is a non-empty string; `signature` is required but its value is not checked. Marks the payment `captured`,
+        transitions the order `pending_payment -> placed`, sets `placedAt` and the fixed `estimatedDeliveryAt`, and writes
+        status history. A mismatched order or amount returns `400`/`422`; repeated calls for an already captured payment are
+        idempotent. Real gateways will enforce HMAC signature verification later.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdOrNumberParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentVerifyRequest'
+      responses:
+        '200':
+          description: Payment captured; order moved to placed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderPaymentResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /api/v1/payments/webhook/{provider}:
+    post:
+      tags: [Payments]
+      operationId: paymentWebhook
+      summary: Mock provider webhook (signature verified, idempotent)
+      description: |
+        Handles events for the `mock` provider signed with HMAC in `X-Webhook-Signature` over the raw request body.
+        Processes `payment.captured`, `payment.failed` and `refund.processed`; deduplicates by provider IDs and updates
+        payments/orders atomically. Duplicate or ignored events return `200`. A failed payment keeps the order
+        `pending_payment` and allows another attempt. The route is provider-generic so a real gateway can be added later.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/ProviderParam'
+        - $ref: '#/components/parameters/SignatureHeader'
+      requestBody:
+        required: true
+        description: Raw webhook payload. Signature is verified against the raw body.
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Event accepted (including duplicates/ignored events).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookAckResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/contact:
+    post:
+      tags: [Contact]
+      operationId: submitContact
+      summary: Submit the public contact form
+      description: |
+        Validates required fields, email format, lengths (name up to 120, message up to 5000) and the subject
+        whitelist: `General enquiry`, `Order support`, `Catering & events`, `Feedback` or `Partnership`
+        (matched case-insensitively, stored as the canonical label; anything else returns `400 VALIDATION_ERROR` — D65).
+        Stores the sender IP and returns `201` with the new message in `status:"new"`.
+        A best-effort acknowledgement email is enqueued asynchronously after commit; delivery failures are logged
+        and never fail the request (D66/D68). Rate-limited to 5 requests/minute/IP (`429 RATE_LIMITED`).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactRequest'
+            example:
+              name: Jitin K
+              email: you@example.com
+              subject: General enquiry
+              message: Do you deliver to Sector 21?
+      responses:
+        '201':
+          description: Message stored and acknowledgement email enqueued for best-effort async delivery.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactCreateResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /api/v1/admin/dashboard/stats:
+    get:
+      tags: [Admin - Dashboard]
+      operationId: getAdminDashboard
+      summary: Store metrics for a date range
+      description: |
+        Store metrics for paid orders only; unpaid `pending_payment` orders are excluded. Ranges use `Asia/Kolkata`
+        calendar boundaries: `today` = 00:00 IST to now; `7d`/`30d` = last 7/30 IST calendar days including today (D71).
+        Orders are anchored by `placedAt`. `ordersCount` counts all paid orders (any status except `pending_payment`,
+        including later-cancelled ones); `revenuePaise` is net collected (paid order totals minus processed refunds);
+        `averageOrderValuePaise` = revenue / ordersCount rounded to integer paise (0 when no orders); `topProducts`
+        lists the top 5 products by quantity from non-cancelled paid orders; `statusCounts` and `paymentStatusCounts`
+        count all paid orders by current state; `newContactMessages` is the all-time count of contact messages
+        currently in `status="new"` (inbox backlog, not range-filtered) (D72).
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RangeParam'
+      responses:
+        '200':
+          description: Dashboard metrics.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardStatsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/admin/orders:
+    get:
+      tags: [Admin - Orders]
+      operationId: listAdminOrders
+      summary: List/search paid orders
+      description: |
+        Returns only paid orders (`placed`, `confirmed`, `preparing`, `out_for_delivery`, `delivered`, and paid-then-`cancelled` orders).
+        Unpaid `pending_payment` orders are visible to the customer only and are excluded from admin results regardless of the status filter.
+        `q` is trimmed (minimum 2 characters) and matched case-insensitively as a substring against order number and customer name/email/phone.
+        `from`/`to` are inclusive IST calendar days on `placedAt`; `from > to` returns `400 VALIDATION_ERROR` (D73/D74).
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OrderStatusParam'
+        - $ref: '#/components/parameters/PaymentStatusParam'
+        - $ref: '#/components/parameters/SearchParam'
+        - $ref: '#/components/parameters/DateFromParam'
+        - $ref: '#/components/parameters/DateToParam'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: Paginated paid orders with customer summaries.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/admin/orders/{id}:
+    get:
+      tags: [Admin - Orders]
+      operationId: getAdminOrder
+      summary: Full order detail for operators
+      description: |
+        Returns paid orders only. An unpaid `pending_payment` order is customer-only and returns `404` to admins.
+        Detail includes the customer contact and payment attempts in addition to the order, items and status history
+        (D61/D73).
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AdminOrderIdParam'
+      responses:
+        '200':
+          description: Order detail with customer contact and payments.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/admin/orders/{id}/status:
+    patch:
+      tags: [Admin - Orders]
+      operationId: updateAdminOrderStatus
+      summary: Advance an order through the status state machine
+      description: |
+        Admin transitions on paid orders: `placed → confirmed | cancelled`, `confirmed → preparing | cancelled`,
+        `preparing → out_for_delivery`, `out_for_delivery → delivered`. (`pending_payment → placed` happens only through payment capture;
+        unpaid `pending_payment` orders are not visible to admins.)
+        `delivered` and `cancelled` are terminal. Cancelling in `placed` or `confirmed` immediately issues a full refund
+        under the mock provider. Once an order reaches `preparing` (or later `out_for_delivery`, `delivered`), cancellation
+        is refused and no refund is issued. Any other transition returns `422 INVALID_STATE`; status changes never recalculate
+        `estimatedDeliveryAt`. `note` is optional free text, max 500 chars, trimmed (blank becomes `null`), stored in
+        `order_status_history.note`; when `status="cancelled"` it is also copied into `orders.cancellationReason` (D75).
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AdminOrderIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderStatusUpdateRequest'
+      responses:
+        '200':
+          description: Updated order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /api/v1/admin/orders/{id}/payment-status:
+    patch:
+      tags: [Admin - Orders]
+      operationId: updateAdminOrderPaymentStatus
+      summary: Manually correct an order payment status
+      description: |
+        Manual reconciliation/correction with a required audit note (trimmed, 1–500 chars). Allowed on admin-visible
+        paid orders only (unpaid `pending_payment` orders return `404`); any `paymentStatus` enum value is accepted.
+        Updates only `orders.payment_status` and writes an audit log: it never creates or modifies `payments`/`refunds`
+        rows, never issues a refund, and never changes the order status. COD does not exist in MVP (D76).
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AdminOrderIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentStatusUpdateRequest'
+      responses:
+        '200':
+          description: Updated order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/admin/orders/{id}/refunds:
+    post:
+      tags: [Admin - Orders]
+      operationId: createAdminRefund
+      summary: Issue a full or partial refund (mock processed immediately)
+      description: |
+        Allowed only while the order is `placed` or `confirmed` (before preparation starts). Under the mock provider the
+        refund is processed immediately (`status: processed`, mock provider refund ID recorded) and payment/order
+        `paymentStatus` becomes `refunded` or `partially_refunded`. `amountPaise` omitted refunds the full remaining
+        captured amount; partial refunds are allowed up to the remaining captured amount. Refunding more than captured or
+        requesting a refund once `preparing`, `out_for_delivery` or `delivered` returns `422`.
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AdminOrderIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundRequest'
+      responses:
+        '201':
+          description: Refund created and processed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefundResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /api/v1/admin/payments:
+    get:
+      tags: [Admin - Orders]
+      operationId: listAdminPayments
+      summary: Payment and refund ledger
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [created, authorized, captured, failed, refunded, partially_refunded]
+        - name: provider
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [mock]
+        - $ref: '#/components/parameters/DateFromParam'
+        - $ref: '#/components/parameters/DateToParam'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: Payments matching filters.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/admin/refunds:
+    get:
+      tags: [Admin - Orders]
+      operationId: listAdminRefunds
+      summary: Refund ledger
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pending, processed, failed]
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: Refunds matching filters.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefundListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/admin/audit-logs:
+    get:
+      tags: [Admin - Shared]
+      operationId: listAdminAuditLogs
+      summary: List the admin audit trail
+      description: |
+        Newest-first paginated list of admin mutation audit rows. Optional filters: `actorUserId` (exact actor UUID),
+        `action` (exact action key), `entityType` (exact entity type), and inclusive IST calendar days `from`/`to`
+        on `createdAt`; `from > to` returns `400 VALIDATION_ERROR`. Deleted actors remain represented by their UUID (D78).
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: actorUserId
+          in: query
+          required: false
+          description: Filter by the admin actor's user UUID.
+          schema:
+            type: string
+            format: uuid
+        - name: action
+          in: query
+          required: false
+          description: Filter by exact audit action key (for example `order.status.update`).
+          schema:
+            type: string
+            maxLength: 120
+        - name: entityType
+          in: query
+          required: false
+          description: Filter by entity type (for example `order`, `user`, `product`).
+          schema:
+            type: string
+            maxLength: 60
+        - $ref: '#/components/parameters/DateFromParam'
+        - $ref: '#/components/parameters/DateToParam'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: Paginated audit rows.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLogListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/admin/categories:
+    get:
+      tags: [Admin - Catalog]
+      operationId: listAdminCategories
+      summary: List all categories including inactive
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Categories with product counts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Admin - Catalog]
+      operationId: createAdminCategory
+      summary: Create a category
+      description: |
+        Creates a new category. New categories must be `kind=curated`; a custom `dynamic` category returns
+        `400 VALIDATION_ERROR`. Built-in dynamic slugs (`all`, `veg`, `non-veg`, `beverages`, `desserts`) are
+        reserved and cannot be created or reused. Slugs are unique (`409 CONFLICT`) (D79).
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryInput'
+      responses:
+        '201':
+          description: Category created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/admin/categories/{id}:
+    patch:
+      tags: [Admin - Catalog]
+      operationId: updateAdminCategory
+      summary: Update a category
+      description: |
+        Partial update. Category `kind` is immutable: built-in dynamic categories cannot be renamed or retyped, and
+        curated categories cannot become dynamic (`400 VALIDATION_ERROR`). Curated slugs may be changed when unique
+        (`409 CONFLICT` on duplicate). Built-in dynamic category names/sortOrder/isActive remain editable (D79).
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AdminCategoryIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryUpdateRequest'
+      responses:
+        '200':
+          description: Updated category.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [Admin - Catalog]
+      operationId: deleteAdminCategory
+      summary: Soft-deactivate a category
+      description: |
+        Soft-deactivates any category (`isActive=false`) and returns `204`, preserving its curated product
+        memberships for future reactivation. No `409` conflict is returned for attached products (D79).
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AdminCategoryIdParam'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/admin/categories/{id}/products:
+    put:
+      tags: [Admin - Catalog]
+      operationId: setAdminCategoryProducts
+      summary: Replace curated category membership and order
+      description: |
+        Replaces the curated membership of a category. Allowed only for `kind=curated`; a dynamic category returns
+        `422 INVALID_STATE`. Array order becomes `sort_order` starting at 0. Duplicate product IDs or unknown/deleted
+        product IDs return `400 VALIDATION_ERROR`; an empty array clears membership (D80).
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AdminCategoryIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryProductsRequest'
+      responses:
+        '200':
+          description: Updated category.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /api/v1/admin/products:
+    get:
+      tags: [Admin - Catalog]
+      operationId: listAdminProducts
+      summary: List products including unavailable/deleted
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SearchParam'
+        - name: categoryType
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pizza, beverage, side, dessert]
+        - $ref: '#/components/parameters/DietParam'
+        - name: isAvailable
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: includeDeleted
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: Paginated products.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Admin - Catalog]
+      operationId: createAdminProduct
+      summary: Create a product
+      description: |
+        Creates a product with validation per D81: pizza vs non-pizza `isVeg`/`shape` rules, unique slug pattern,
+        name 1–120, description ≤ 2000, non-empty imageUrl URL, basePricePaise ≥ 0, rank constraints for
+        `isPopular`/`isRecommended`, popularTag ≤ 40, and curated-only `categoryIds`. Duplicate slug returns
+        `409 CONFLICT`. Any catalog write bumps `catalog_version`.
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductInput'
+      responses:
+        '201':
+          description: Product created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/admin/products/{id}:
+    get:
+      tags: [Admin - Catalog]
+      operationId: getAdminProduct
+      summary: Get a product with admin metadata
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AdminProductIdParam'
+      responses:
+        '200':
+          description: Product detail.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Admin - Catalog]
+      operationId: updateAdminProduct
+      summary: Update a product
+      description: |
+        Partial update; create validation rules (D81) apply to the resulting product (pizza vs non-pizza `isVeg` and
+        `shape`, slug uniqueness, name 1–120, description ≤ 2000, non-empty imageUrl, price ≥ 0, popular/recommended
+        rank rules, popularTag ≤ 40, curated-only `categoryIds`). Duplicate slug returns `409 CONFLICT`. Any catalog
+        write bumps `catalog_version`.
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AdminProductIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductUpdateRequest'
+      responses:
+        '200':
+          description: Updated product.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [Admin - Catalog]
+      operationId: deleteAdminProduct
+      summary: Soft-delete a product
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AdminProductIdParam'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/admin/products/{id}/availability:
+    patch:
+      tags: [Admin - Catalog]
+      operationId: updateAdminProductAvailability
+      summary: Toggle product availability
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AdminProductIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductAvailabilityRequest'
+      responses:
+        '200':
+          description: Updated product.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/admin/products/{id}/toppings:
+    put:
+      tags: [Admin - Catalog]
+      operationId: setAdminProductToppings
+      summary: Replace the allowed toppings for a product
+      description: |
+        Replaces the optional topping allow-list (D82). Allowed only for pizzas; beverages, sides and desserts return
+        `422 INVALID_STATE`. Duplicate IDs are deduplicated, unknown IDs return `400 VALIDATION_ERROR`, and an empty
+        array means all available toppings are allowed.
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AdminProductIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductToppingsRequest'
+      responses:
+        '200':
+          description: Allowed toppings updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /api/v1/admin/toppings:
+    get:
+      tags: [Admin - Catalog]
+      operationId: listAdminToppings
+      summary: List all toppings including unavailable
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Toppings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToppingListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Admin - Catalog]
+      operationId: createAdminTopping
+      summary: Create a topping
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ToppingInput'
+      responses:
+        '201':
+          description: Topping created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToppingResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/admin/toppings/{id}:
+    patch:
+      tags: [Admin - Catalog]
+      operationId: updateAdminTopping
+      summary: Update a topping
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AdminToppingIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ToppingUpdateRequest'
+      responses:
+        '200':
+          description: Updated topping.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToppingResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Admin - Catalog]
+      operationId: deleteAdminTopping
+      summary: Soft-disable a topping
+      description: |
+        Soft-disables the topping (`isAvailable=false`, `204`), keeping the row and any product allow-list entries.
+        Public endpoints omit unavailable toppings; existing cart lines using an unavailable topping become
+        unavailable warnings excluded from totals and are blocked at checkout. Existing order snapshots are untouched
+        (D82).
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AdminToppingIdParam'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/admin/pricing-options:
+    get:
+      tags: [Admin - Catalog]
+      operationId: getAdminPricingOptions
+      summary: Get size and crust pricing options
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Pricing options.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PricingOptionsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      tags: [Admin - Catalog]
+      operationId: updateAdminPricingOptions
+      summary: Replace size and crust pricing options
+      description: |
+        Replaces the five fixed core options (D83): `sizes` must include `small`/`medium`/`large` exactly once and
+        `crusts` must include `thin`/`thick` exactly once. Missing, extra, renamed or duplicate slugs, negative
+        deltas, or any option with `isActive=false` return `400 VALIDATION_ERROR`. `label`, `priceDeltaPaise` and
+        `sortOrder` may be updated; slugs cannot be added, removed or renamed. Bumps `catalog_version`.
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PricingOptionsUpdateRequest'
+      responses:
+        '200':
+          description: Updated pricing options.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PricingOptionsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/admin/users:
+    get:
+      tags: [Admin - Users]
+      operationId: listAdminUsers
+      summary: List/search customers
+      description: |
+        Lists non-deleted accounts (all roles unless `role` is supplied). `q` is trimmed (minimum 2 characters) and
+        matched case-insensitively as a substring against name, email and phone. `orderCount` counts paid orders
+        (any status except `pending_payment`); `lifetimeValuePaise` is net collected (non-cancelled paid order
+        totals minus processed refunds) (D77).
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SearchParam'
+        - $ref: '#/components/parameters/UserRoleParam'
+        - name: isBlocked
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: Paginated users.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/admin/users/{id}:
+    get:
+      tags: [Admin - Users]
+      operationId: getAdminUser
+      summary: Customer detail
+      description: |
+        Customer detail with `addressesCount` and `recentOrders` (latest 5 paid order summaries). Deleted/anonymized
+        accounts return `404` (D77).
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AdminUserIdParam'
+      responses:
+        '200':
+          description: Customer detail with address count and recent orders.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetailResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Admin - Users]
+      operationId: updateAdminUser
+      summary: Change role or block a customer
+      description: |
+        Updates `role` (`customer` ↔ `admin`) and/or `isBlocked`; at least one field must be supplied. Blocking or
+        demoting an admin revokes all of that user's refresh sessions immediately, and auth middleware re-checks the
+        user row on every request. Self-block and self-demotion are rejected with `422 INVALID_STATE`, as is any
+        change that would remove or block the last active admin (D77). Audit-logged.
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AdminUserIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUserUpdateRequest'
+      responses:
+        '200':
+          description: Updated customer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /api/v1/admin/contact-messages:
+    get:
+      tags: [Admin - Contact]
+      operationId: listAdminContactMessages
+      summary: Contact inbox
+      description: Newest-first paginated inbox; filter by triage status (`new`/`read`/`replied`/`closed`) and search text.
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ContactStatusParam'
+        - $ref: '#/components/parameters/SearchParam'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: Paginated contact messages.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactMessageListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/admin/contact-messages/{id}:
+    get:
+      tags: [Admin - Contact]
+      operationId: getAdminContactMessage
+      summary: Contact message detail
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ContactMessageIdParam'
+      responses:
+        '200':
+          description: Contact message.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactMessageResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Admin - Contact]
+      operationId: updateAdminContactMessage
+      summary: Triage a contact message
+      description: |
+        Updates triage state. `status` may move freely among `new`, `read`, `replied` and `closed` (no strict
+        transition order — D70); `adminNote` is optional. Invalid status returns `400 VALIDATION_ERROR`; unknown id
+        returns `404`. Admin-only and audit-logged.
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ContactMessageIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactMessageUpdateRequest'
+      responses:
+        '200':
+          description: Updated contact message.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactMessageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/admin/contact-messages/{id}/reply:
+    post:
+      tags: [Admin - Contact]
+      operationId: replyAdminContactMessage
+      summary: Email a reply and mark the message replied
+      description: |
+        Sends the admin reply to the contact's email via the notifier (best-effort async after commit: delivery
+        failures are logged, and the request still succeeds — D66/D68). Always sets `status="replied"`, `repliedAt`
+        and reply metadata (replied-by user), and writes an audit log (D70). `message` is required (1–5000 chars);
+        unknown id returns `404`.
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ContactMessageIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactReplyRequest'
+      responses:
+        '200':
+          description: Reply recorded; message marked `replied`. Reply email is enqueued for best-effort async delivery.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactMessageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/admin/settings:
+    get:
+      tags: [Admin - Settings]
+      operationId: getAdminSettings
+      summary: Get restaurant, delivery and opening-hours settings
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Restaurant settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettingsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    patch:
+      tags: [Admin - Settings]
+      operationId: updateAdminSettings
+      summary: Update restaurant/delivery settings
+      description: |
+        Partial settings update (at least one field; D85). Validates trimmed text fields, valid IANA timezone, email,
+        6-digit postalCode, latitude −90..90, longitude −180..180, non-negative fees/minimum/free-delivery threshold
+        (null threshold disables free delivery), estimatedDeliveryMinutes ≥ 1, string-map socialLinks, and requires
+        `taxInclusive` to remain `true` (`false` → `400 VALIDATION_ERROR`). Any write bumps `catalog_version` so
+        `/site/config` and public catalog ETags update immediately.
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettingsUpdateRequest'
+      responses:
+        '200':
+          description: Updated settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettingsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/admin/settings/opening-hours:
+    put:
+      tags: [Admin - Settings]
+      operationId: updateAdminOpeningHours
+      summary: Replace the weekly opening-hours schedule
+      description: |
+        Full weekly replacement (D86): exactly 7 entries, one per day 0–6 (missing/duplicate days →
+        `400 VALIDATION_ERROR`). Closed days set `isClosed=true` with null times; open days set `isClosed=false` with
+        both `HH:MM` 24-hour times. `closesAt <= opensAt` means closing after midnight next day; `opensAt == closesAt`
+        is invalid (`400`). One window per day (no split hours in MVP). Bumps `catalog_version`, immediately updating
+        `/site/config` (`openingHours`/`isOpenNow`) and ETags.
+      x-required-role: admin
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpeningHoursUpdateRequest'
+      responses:
+        '200':
+          description: Settings with the new schedule.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettingsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
