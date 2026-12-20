@@ -17,6 +17,7 @@ import (
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/account"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/address"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/auth"
+	"github.com/LoganX64/NextJS-Pizza/backend/internal/catalog"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/config"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/database"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/notify"
@@ -150,6 +151,12 @@ func New(cfg *config.Config, logger *slog.Logger, db *pgxpool.Pool, rdb *redis.C
 			return nil, fmt.Errorf("httpserver: address: %w", err)
 		}
 		s.registerCustomerRoutes(account.NewHandler(accountSvc), address.NewHandler(addressSvc))
+
+		catalogSvc, err := catalog.NewService(cfg, logger, db)
+		if err != nil {
+			return nil, fmt.Errorf("httpserver: catalog: %w", err)
+		}
+		s.registerCatalogRoutes(catalog.NewHandler(catalogSvc))
 	}
 
 	engine.NoRoute(func(c *gin.Context) {
@@ -204,6 +211,24 @@ func (s *Server) registerCustomerRoutes(accountHandler *account.Handler, address
 	addresses.PATCH("/:id", addressHandler.Update)
 	addresses.DELETE("/:id", addressHandler.Delete)
 	addresses.PUT("/:id/default", addressHandler.SetDefault)
+}
+
+// registerCatalogRoutes mounts the public M5 catalog read endpoints. They
+// are intentionally unauthenticated and carry ETag/cache headers (D46).
+func (s *Server) registerCatalogRoutes(h *catalog.Handler) {
+	v1 := s.engine.Group("/api/v1")
+
+	site := v1.Group("/site")
+	site.GET("/config", h.GetSiteConfig)
+
+	menu := v1.Group("/menu")
+	menu.GET("/categories", h.ListCategories)
+	menu.GET("/products", h.ListProducts)
+	menu.GET("/products/:slug", h.GetProduct)
+	menu.GET("/popular", h.ListPopular)
+	menu.GET("/recommendations", h.ListRecommendations)
+	menu.GET("/toppings", h.ListToppings)
+	menu.GET("/options", h.ListOptions)
 }
 
 // registerProtectedPlaceholders reserves future private route bases behind

@@ -80,6 +80,13 @@ curl http://localhost:8080/readyz
 - **Account deletion:** `DELETE /api/v1/users/me {password}` verifies the current password (`400` if wrong/missing), then revokes all refresh families and soft-deletes in one transaction: `deleted_at` set, email anonymized to `deleted+<uuid>@invalid.local`, `full_name` set to `Deleted user`, phone/gender cleared, avatar reset to `neutral-default`; orders remain. Old access/refresh tokens and login fail, and the original email can be registered again immediately.
 - **Addresses:** `GET/POST /api/v1/addresses`, `GET/PATCH/DELETE /api/v1/addresses/:id`, `PUT /api/v1/addresses/:id/default` are authenticated and ownership-scoped (`404` for foreign/unknown/invalid IDs). Validation requires recipient name, normalized phone, line1, city, state and exactly 6-digit PIN with optional label/line2/country(default `IN`)/lat-lng; only Delhi addresses are serviceable (`state` Delhi/New Delhi case-insensitive and PIN prefix `110`, otherwise `422 DELIVERY_AREA_NOT_SERVICEABLE` after 400 field errors — D59). Per-user transactions serialize mutations: max 5 active addresses (`409 CONFLICT`), first address is default, default swaps are atomic, deleting/clearing the default promotes the oldest remaining address, and deletes are soft (`204`).
 
+### Public catalog (M5)
+
+- **Endpoints:** unauthenticated `GET /api/v1/site/config`, `/menu/categories`, `/menu/products`, `/menu/products/:slug`, `/menu/popular`, `/menu/recommendations`, `/menu/toppings` and `/menu/options`, all backed by PostgreSQL via `internal/catalog` with no new migrations/queries.
+- **Site config:** restaurant identity/contact/address/currency/timezone, nullable coordinates, social links, delivery fee/threshold, min order, ETA, accepting flag, weekly opening hours (Sunday–Saturday labels, null times when closed) and `isOpenNow` computed in the restaurant IANA timezone including overnight/next-day closing.
+- **Menu reads:** active categories in display order; products default to `category=all`, `sort=popular`, `availableOnly=true`, page 1, limit 50 (max 100), with dynamic (`all`, `veg`, `non-veg`, `beverages`, `desserts`) and curated categories, diet/search/availability filters and deterministic sorting/pagination; `q` is trimmed and must be 2–120 characters (case-insensitive substring over name + description). Product detail returns active sizes/crusts and available toppings for pizzas, empty customization for beverages/desserts, `allowedToppingIds` (all available unless `product_toppings` restricts it), keeps unavailable products at `200` with `isAvailable:false`, and returns `404` only for unknown/soft-deleted slugs. Popular supports `diet=all|veg|non-veg`; recommendations return available `isRecommended` products deterministically (popular first by rank, then category type/sort order), accept comma-separated/repeated `exclude` slugs or case-insensitive UUIDs and `limit` 1–12 (default 6); toppings/options return available toppings and active sizes/crusts.
+- **Caching:** every public read returns a strong quoted `ETag` derived from `restaurants.catalog_version` and the response body plus `Cache-Control: public, max-age=60, stale-while-revalidate=300`; matching `If-None-Match` (exact, weak, list, `*`) returns an empty-body `304` with the same headers. Version bumps and catalog/settings changes rotate ETags; error responses do not advertise public caching.
+
 Other commands:
 
 ```bash
@@ -118,7 +125,7 @@ backend/
 │   └── seed/                # idempotent catalog/restaurant/admin/demo seed
 ├── internal/                # config, database, httpserver, logging, ratelimit,
 │                            # redisclient, response, testutil (+ auth, account,
-│                            # address, notify, seed)
+│                            # address, catalog, notify, seed)
 ├── migrations/              # numbered up/down SQL (embedded)
 ├── queries/ + db/sqlc/      # sqlc sources and generated code
 ├── seeds/                   # catalog.json snapshot + embedded export
