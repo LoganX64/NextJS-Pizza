@@ -97,12 +97,16 @@ func TestMigrationLifecycleAndReadyzStatus(t *testing.T) {
 	app := newIntegrationApp(t, nil)
 	cfg := app.cfg
 
+	latest, err := database.LatestMigrationVersion()
+	if err != nil {
+		t.Fatalf("LatestMigrationVersion: %v", err)
+	}
 	version, dirty, err := database.Version(cfg.DatabaseURL)
 	if err != nil {
 		t.Fatalf("Version: %v", err)
 	}
-	if version != 1 || dirty {
-		t.Fatalf("initial migration version=%d dirty=%t", version, dirty)
+	if version != latest || dirty || version == 0 {
+		t.Fatalf("initial migration version=%d dirty=%t, want version=%d dirty=false", version, dirty, latest)
 	}
 
 	// No migration applied -> pending, 503.
@@ -138,9 +142,9 @@ func TestMigrationLifecycleAndReadyzStatus(t *testing.T) {
 		t.Fatalf("clear dirty: %v", err)
 	}
 
-	// Down -> no migration, pending, 503.
-	if err := database.Down(cfg.DatabaseURL, 1); err != nil {
-		t.Fatalf("Down: %v", err)
+	// Down all -> no migration, pending, 503.
+	if err := database.Down(cfg.DatabaseURL, 0); err != nil {
+		t.Fatalf("Down all: %v", err)
 	}
 	if _, _, err := database.Version(cfg.DatabaseURL); !errors.Is(err, database.ErrNoMigration) {
 		t.Fatalf("Version after down = %v, want ErrNoMigration", err)

@@ -1,0 +1,7 @@
+DROP TABLE IF EXISTS product_toppings;
+DROP TABLE IF EXISTS toppings;
+DROP TABLE IF EXISTS crusts;
+DROP TABLE IF EXISTS sizes;
+DROP TABLE IF EXISTS product_categories;
+DROP TABLE IF EXISTS products;
+DROP TABLE IF EXISTS categories;

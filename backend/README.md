@@ -52,10 +52,19 @@ cd backend
 cp .env.example .env              # then edit secrets
 docker compose up -d redis        # Redis for rate limiting
 go run ./cmd/migrate up           # apply migrations (dev also auto-applies when AUTO_MIGRATE=true)
+go run ./cmd/seed                 # idempotent catalog/restaurant/admin seed (see below)
 go run ./cmd/api                  # http://localhost:8080
 curl http://localhost:8080/healthz
 curl http://localhost:8080/readyz
 ```
+
+### Seeding
+
+`go run ./cmd/seed` reads the committed `seeds/catalog.json` snapshot (exported from `client-ui/src/data/menu.ts` via `node backend/scripts/export-menu.mjs`, Node 22) and upserts by slug in a single transaction. It seeds the restaurant settings and weekly opening hours, 7 categories (including ordered curated memberships), 3 sizes, 2 crusts, 3 toppings, and the menu products (16 pizzas, 6 beverages, 4 desserts; prices in paise = `menu.ts` × 100), with `Asia/Kolkata` as the restaurant timezone and `catalog_version` starting at 1. No `product_toppings` rows are created, so every available topping is allowed on every pizza. Re-running updates rows in place without changing IDs or duplicating data.
+
+- **Bootstrap admin:** `ADMIN_EMAIL` / `ADMIN_PASSWORD` create an admin user only when that email does not exist. If the email already exists, its role and password are left unchanged and a warning is logged.
+- **Smoke customer:** when both `SMOKE_EMAIL` and `SMOKE_PASSWORD` are set (they must be set together), the seed creates or updates a verified `customer` with those credentials for the M12 smoke test. Setting `SMOKE_*` or `SEED_DEMO_DATA=true` with `APP_ENV=production` is refused.
+- **Demo orders:** `SEED_DEMO_DATA=true` (non-production only) creates/verifies `demo@pizzaiolo.local` with a random password and up to three idempotent demo orders (`PZ20261125-001`, `PZ20261128-002`, `PZ20261201-001`) attached to that customer and built only from real seeded products (the `orders.ts` “Garlic Bread” and “Coke” are skipped). Existing demo orders are skipped on re-run.
 
 Other commands:
 
@@ -69,6 +78,7 @@ sqlc generate                     # after changing queries/schema
 go run ./cmd/migrate version
 go run ./cmd/migrate down         # roll back one migration
 go run ./cmd/migrate down all     # roll back all migrations
+node scripts/export-menu.mjs      # re-export seeds/catalog.json from client-ui/src/data/menu.ts (Node 22)
 ```
 
 Required before the server will start: `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET` (≥ 32 chars), `MOCK_WEBHOOK_SECRET` (≥ 16 chars), `ADMIN_EMAIL` and `ADMIN_PASSWORD` (≥ 8 chars). `REDIS_URL` is required config, but the API fails open if Redis is down. In production the server also requires HTTPS `SITE_URL` and `CORS_ALLOWED_ORIGINS`, `COOKIE_SECURE=true`, `EMAIL_DRIVER=resend` with `RESEND_API_KEY` or `smtp` with `SMTP_HOST`, non-placeholder secrets, `AUTO_MIGRATE=false`, `SEED_DEMO_DATA=false`, and no `SMOKE_EMAIL`/`SMOKE_PASSWORD`. Payments use the mock provider only (`PAYMENT_PROVIDER=mock`, `MOCK_PUBLIC_KEY_ID`, `MOCK_WEBHOOK_SECRET`) and need no live gateway credentials. `internal/config` validates all values and fails fast with a combined error. CORS accepts exact origins only in `CORS_ALLOWED_ORIGINS` (`*` fails startup) and `TRUSTED_PROXIES` controls client-IP extraction for rate limiting (D90). In development a local `.env` is loaded without overriding OS environment variables; other environments read only the process environment.
@@ -90,11 +100,14 @@ Tests use `TEST_DATABASE_URL` and `TEST_REDIS_URL`. The test database name must 
 backend/
 ├── cmd/
 │   ├── api/                 # HTTP entrypoint
-│   └── migrate/             # golang-migrate up/down/version
+│   ├── migrate/             # golang-migrate up/down/version
+│   └── seed/                # idempotent catalog/restaurant/admin/demo seed
 ├── internal/                # config, database, httpserver, logging, ratelimit,
-│                            # redisclient, response, testutil (+ module packages)
+│                            # redisclient, response, testutil (+ auth, seed)
 ├── migrations/              # numbered up/down SQL (embedded)
 ├── queries/ + db/sqlc/      # sqlc sources and generated code
+├── seeds/                   # catalog.json snapshot + embedded export
+├── scripts/                 # export-menu.mjs (menu.ts → catalog.json)
 ├── tests/                   # integration tests
 ├── docs/                    # openapi.yaml, decisions.md, API_CHANGELOG.md, redocly.yaml
 ├── docker-compose.yml       # redis (dev); optional api profile
