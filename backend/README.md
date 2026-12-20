@@ -66,6 +66,14 @@ curl http://localhost:8080/readyz
 - **Smoke customer:** when both `SMOKE_EMAIL` and `SMOKE_PASSWORD` are set (they must be set together), the seed creates or updates a verified `customer` with those credentials for the M12 smoke test. Setting `SMOKE_*` or `SEED_DEMO_DATA=true` with `APP_ENV=production` is refused.
 - **Demo orders:** `SEED_DEMO_DATA=true` (non-production only) creates/verifies `demo@pizzaiolo.local` with a random password and up to three idempotent demo orders (`PZ20261125-001`, `PZ20261128-002`, `PZ20261201-001`) attached to that customer and built only from real seeded products (the `orders.ts` “Garlic Bread” and “Coke” are skipped). Existing demo orders are skipped on re-run.
 
+### Authentication (M3)
+
+- **Email OTP:** `POST /api/v1/auth/register` creates an unverified customer and emails a 6-digit code (10-minute expiry, stored as SHA-256; max 5 attempts). No session is issued. `POST /api/v1/auth/verify-email` marks the email verified and returns the first session. `POST /api/v1/auth/resend-verification` always returns generic `202` with a 60-second cooldown and 5/hour/email cap; unverified login returns `403 EMAIL_NOT_VERIFIED` and follows the same resend rules.
+- **Sessions:** login/verify/refresh set the HttpOnly `refresh_token` cookie (`Path=/api/v1/auth`, `SameSite=Lax` locally, `None` when configured cross-site, `Secure` in production); `X-Client-Type: native` returns `refreshToken` in JSON instead. Refresh rotates tokens within a family without extending the absolute 30-day (`rememberMe=true`) / 7-day expiry; replaying a revoked token revokes the family (`401 TOKEN_REUSED`). Logout revokes the family and clears the cookie. `GET/DELETE /api/v1/auth/sessions[/:sessionId]` list and revoke active families.
+- **Password reset/change:** `POST /api/v1/auth/forgot-password` is generic `202` (3/hour/email) and emails `${SITE_URL}/reset-password?token=...`; reset tokens live 1 hour and are single-use. Reset revokes all sessions; `POST /api/v1/auth/change-password` requires the current password and revokes all other sessions while keeping the caller's cookie family.
+- **Rate limits & RBAC:** Redis limits (fail-open if Redis is down) are configured by `RATE_LIMIT_LOGIN_IP_RPM` (10), `RATE_LIMIT_LOGIN_EMAIL_RPM` (5), `RATE_LIMIT_REGISTER_IP_PER_HOUR` (5), `RATE_LIMIT_FORGOT_EMAIL_PER_HOUR` (3), `RATE_LIMIT_VERIFY_IP_RPM` (10), plus the resend cooldown and `OTP_MAX_RESENDS_PER_WINDOW` (5 per `OTP_RESEND_WINDOW`, default 1h) and the 5-attempt OTP cap. `RequireAuth` reloads the user row on every request and rejects blocked/deleted accounts; `RequireRole` guards admin routes. All `/api/v1/cart*` and `/api/v1/orders*` routes are registered inside `RequireAuth`.
+- **Notifications & housekeeping:** `internal/notify` provides `Notifier` (`SendVerificationOTP`, `SendPasswordReset`); the development log driver logs only template/byte metadata, never recipients, codes, links or body text. The API runs auth cleanup on startup and hourly (`WithCleanupInterval`, default 1h): it removes expired/consumed OTPs and used/expired action tokens and caps active OTPs to the newest per user/purpose. Configurable via `OTP_TTL`, `OTP_MAX_ATTEMPTS`, `OTP_RESEND_COOLDOWN`, `OTP_RESEND_WINDOW`, `OTP_MAX_RESENDS_PER_WINDOW`, `PASSWORD_RESET_TTL`, `REFRESH_TOKEN_TTL_REMEMBER`, `REFRESH_TOKEN_TTL_DEFAULT`, `JWT_ACCESS_TTL`, `COOKIE_SECURE`, `COOKIE_DOMAIN`, `COOKIE_SAME_SITE` and `AVATAR_KEYS`.
+
 Other commands:
 
 ```bash
@@ -103,7 +111,7 @@ backend/
 │   ├── migrate/             # golang-migrate up/down/version
 │   └── seed/                # idempotent catalog/restaurant/admin/demo seed
 ├── internal/                # config, database, httpserver, logging, ratelimit,
-│                            # redisclient, response, testutil (+ auth, seed)
+│                            # redisclient, response, testutil (+ auth, notify, seed)
 ├── migrations/              # numbered up/down SQL (embedded)
 ├── queries/ + db/sqlc/      # sqlc sources and generated code
 ├── seeds/                   # catalog.json snapshot + embedded export

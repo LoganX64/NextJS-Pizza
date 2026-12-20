@@ -53,6 +53,17 @@ SET revoked_at = now(),
     updated_at = now()
 WHERE user_id = $1 AND revoked_at IS NULL;
 
+-- name: RevokeAllUserRefreshTokensExceptFamily :exec
+UPDATE refresh_tokens
+SET revoked_at = now(),
+    updated_at = now()
+WHERE user_id = $1 AND family_id <> $2 AND revoked_at IS NULL;
+
+-- name: GetRefreshTokenByHashForUpdate :one
+SELECT * FROM refresh_tokens
+WHERE token_hash = $1
+FOR UPDATE;
+
 -- name: RevokeUserRefreshTokenByID :execrows
 UPDATE refresh_tokens
 SET revoked_at = now(),
@@ -97,9 +108,23 @@ UPDATE email_otp_codes
 SET consumed_at = now()
 WHERE id = $1 AND consumed_at IS NULL;
 
--- name: DeleteStaleEmailOTPCodes :exec
+-- name: DeleteStaleEmailOTPCodes :execrows
 DELETE FROM email_otp_codes
 WHERE expires_at < now() OR consumed_at IS NOT NULL;
+
+-- name: DeleteExcessEmailOTPCodes :execrows
+DELETE FROM email_otp_codes
+WHERE id IN (
+    SELECT id FROM (
+        SELECT id, row_number() OVER (
+            PARTITION BY user_id, purpose
+            ORDER BY created_at DESC, id DESC
+        ) AS rn
+        FROM email_otp_codes
+        WHERE consumed_at IS NULL AND expires_at >= now()
+    ) ranked
+    WHERE rn > 1
+);
 
 -- name: CreateAuthActionToken :one
 INSERT INTO auth_action_tokens (
@@ -121,7 +146,7 @@ UPDATE auth_action_tokens
 SET used_at = now()
 WHERE id = $1 AND used_at IS NULL;
 
--- name: DeleteStaleAuthActionTokens :exec
+-- name: DeleteStaleAuthActionTokens :execrows
 DELETE FROM auth_action_tokens
 WHERE expires_at < now() OR used_at IS NOT NULL;
 

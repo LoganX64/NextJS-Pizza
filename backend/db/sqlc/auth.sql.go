@@ -159,24 +159,53 @@ func (q *Queries) CreateRefreshToken(ctx context.Context, arg CreateRefreshToken
 	return i, err
 }
 
-const deleteStaleAuthActionTokens = `-- name: DeleteStaleAuthActionTokens :exec
+const deleteExcessEmailOTPCodes = `-- name: DeleteExcessEmailOTPCodes :execrows
+DELETE FROM email_otp_codes
+WHERE id IN (
+    SELECT id FROM (
+        SELECT id, row_number() OVER (
+            PARTITION BY user_id, purpose
+            ORDER BY created_at DESC, id DESC
+        ) AS rn
+        FROM email_otp_codes
+        WHERE consumed_at IS NULL AND expires_at >= now()
+    ) ranked
+    WHERE rn > 1
+)
+`
+
+func (q *Queries) DeleteExcessEmailOTPCodes(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteExcessEmailOTPCodes)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteStaleAuthActionTokens = `-- name: DeleteStaleAuthActionTokens :execrows
 DELETE FROM auth_action_tokens
 WHERE expires_at < now() OR used_at IS NOT NULL
 `
 
-func (q *Queries) DeleteStaleAuthActionTokens(ctx context.Context) error {
-	_, err := q.db.Exec(ctx, deleteStaleAuthActionTokens)
-	return err
+func (q *Queries) DeleteStaleAuthActionTokens(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteStaleAuthActionTokens)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
-const deleteStaleEmailOTPCodes = `-- name: DeleteStaleEmailOTPCodes :exec
+const deleteStaleEmailOTPCodes = `-- name: DeleteStaleEmailOTPCodes :execrows
 DELETE FROM email_otp_codes
 WHERE expires_at < now() OR consumed_at IS NOT NULL
 `
 
-func (q *Queries) DeleteStaleEmailOTPCodes(ctx context.Context) error {
-	_, err := q.db.Exec(ctx, deleteStaleEmailOTPCodes)
-	return err
+func (q *Queries) DeleteStaleEmailOTPCodes(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteStaleEmailOTPCodes)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const getAuthActionTokenByHash = `-- name: GetAuthActionTokenByHash :one
@@ -244,6 +273,32 @@ WHERE token_hash = $1
 
 func (q *Queries) GetRefreshTokenByHash(ctx context.Context, tokenHash string) (RefreshToken, error) {
 	row := q.db.QueryRow(ctx, getRefreshTokenByHash, tokenHash)
+	var i RefreshToken
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.TokenHash,
+		&i.FamilyID,
+		&i.ExpiresAt,
+		&i.RevokedAt,
+		&i.ReplacedByTokenID,
+		&i.UserAgent,
+		&i.Ip,
+		&i.LastUsedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getRefreshTokenByHashForUpdate = `-- name: GetRefreshTokenByHashForUpdate :one
+SELECT id, user_id, token_hash, family_id, expires_at, revoked_at, replaced_by_token_id, user_agent, ip, last_used_at, created_at, updated_at FROM refresh_tokens
+WHERE token_hash = $1
+FOR UPDATE
+`
+
+func (q *Queries) GetRefreshTokenByHashForUpdate(ctx context.Context, tokenHash string) (RefreshToken, error) {
+	row := q.db.QueryRow(ctx, getRefreshTokenByHashForUpdate, tokenHash)
 	var i RefreshToken
 	err := row.Scan(
 		&i.ID,
@@ -429,6 +484,23 @@ WHERE user_id = $1 AND revoked_at IS NULL
 
 func (q *Queries) RevokeAllUserRefreshTokens(ctx context.Context, userID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, revokeAllUserRefreshTokens, userID)
+	return err
+}
+
+const revokeAllUserRefreshTokensExceptFamily = `-- name: RevokeAllUserRefreshTokensExceptFamily :exec
+UPDATE refresh_tokens
+SET revoked_at = now(),
+    updated_at = now()
+WHERE user_id = $1 AND family_id <> $2 AND revoked_at IS NULL
+`
+
+type RevokeAllUserRefreshTokensExceptFamilyParams struct {
+	UserID   uuid.UUID `json:"user_id"`
+	FamilyID uuid.UUID `json:"family_id"`
+}
+
+func (q *Queries) RevokeAllUserRefreshTokensExceptFamily(ctx context.Context, arg RevokeAllUserRefreshTokensExceptFamilyParams) error {
+	_, err := q.db.Exec(ctx, revokeAllUserRefreshTokensExceptFamily, arg.UserID, arg.FamilyID)
 	return err
 }
 

@@ -67,6 +67,12 @@ func run() error {
 		return err
 	}
 
+	// Create the signal context before serving so housekeeping runs from
+	// startup and stops on shutdown, after the HTTP server has drained.
+	signalCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	app.StartHousekeeping(signalCtx)
+
 	httpServer := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
 		Handler:           app.Handler(),
@@ -81,9 +87,6 @@ func run() error {
 		logger.Info("api listening", "addr", httpServer.Addr, "env", cfg.AppEnv)
 		serveErr <- httpServer.ListenAndServe()
 	}()
-
-	signalCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 
 	select {
 	case err := <-serveErr:

@@ -14,22 +14,54 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
+	"github.com/LoganX64/NextJS-Pizza/backend/internal/auth"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/config"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/database"
+	"github.com/LoganX64/NextJS-Pizza/backend/internal/notify"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/ratelimit"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/response"
 )
 
-const readinessTimeout = 3 * time.Second
+const (
+	readinessTimeout        = 3 * time.Second
+	defaultCleanupInterval  = time.Hour
+	placeholderErrorMessage = "route not found"
+)
+
+// Option customizes optional server dependencies.
+type Option func(*options)
+
+type options struct {
+	notifier        notify.Notifier
+	cleanupInterval time.Duration
+}
+
+// WithNotifier overrides the email notifier used by the auth service.
+func WithNotifier(n notify.Notifier) Option {
+	return func(o *options) {
+		o.notifier = n
+	}
+}
+
+// WithCleanupInterval overrides the housekeeping interval. Zero or negative
+// values fall back to the default.
+func WithCleanupInterval(d time.Duration) Option {
+	return func(o *options) {
+		o.cleanupInterval = d
+	}
+}
 
 // Server holds the HTTP engine and shared dependencies.
 type Server struct {
-	cfg     *config.Config
-	logger  *slog.Logger
-	db      *pgxpool.Pool
-	redis   *redis.Client
-	engine  *gin.Engine
-	limiter *ratelimit.Limiter
+	cfg             *config.Config
+	logger          *slog.Logger
+	db              *pgxpool.Pool
+	redis           *redis.Client
+	engine          *gin.Engine
+	limiter         *ratelimit.Limiter
+	auth            *auth.Service
+	notifier        notify.Notifier
+	cleanupInterval time.Duration
 }
 
 type readyResponse struct {
@@ -39,7 +71,7 @@ type readyResponse struct {
 }
 
 // New builds the router with the full middleware chain and probe routes.
-func New(cfg *config.Config, logger *slog.Logger, db *pgxpool.Pool, rdb *redis.Client) (*Server, error) {
+func New(cfg *config.Config, logger *slog.Logger, db *pgxpool.Pool, rdb *redis.Client, opts ...Option) (*Server, error) {
 	if cfg == nil {
 		return nil, errors.New("httpserver: config is required")
 	}
@@ -68,17 +100,43 @@ func New(cfg *config.Config, logger *slog.Logger, db *pgxpool.Pool, rdb *redis.C
 		Timeout(cfg.HTTPWriteTimeout),
 	)
 
+	limiter := ratelimit.New(rdb, logger, cfg.RateLimitEnabled)
+
+	settings := options{cleanupInterval: defaultCleanupInterval}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(&settings)
+		}
+	}
+	if settings.cleanupInterval <= 0 {
+		settings.cleanupInterval = defaultCleanupInterval
+	}
+	if settings.notifier == nil {
+		settings.notifier = notify.NewLogNotifier(logger)
+	}
+
+	authSvc, err := auth.NewService(cfg, logger, db, limiter, settings.notifier)
+	if err != nil {
+		return nil, fmt.Errorf("httpserver: auth: %w", err)
+	}
+
 	s := &Server{
-		cfg:     cfg,
-		logger:  logger,
-		db:      db,
-		redis:   rdb,
-		engine:  engine,
-		limiter: ratelimit.New(rdb, logger, cfg.RateLimitEnabled),
+		cfg:             cfg,
+		logger:          logger,
+		db:              db,
+		redis:           rdb,
+		engine:          engine,
+		limiter:         limiter,
+		auth:            authSvc,
+		notifier:        settings.notifier,
+		cleanupInterval: settings.cleanupInterval,
 	}
 
 	engine.GET("/healthz", s.handleHealthz)
 	engine.GET("/readyz", s.handleReadyz)
+
+	s.registerAuthRoutes()
+	s.registerProtectedPlaceholders()
 
 	engine.NoRoute(func(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, response.CodeNotFound, "route not found")
@@ -88,6 +146,43 @@ func New(cfg *config.Config, logger *slog.Logger, db *pgxpool.Pool, rdb *redis.C
 	})
 
 	return s, nil
+}
+
+func (s *Server) registerAuthRoutes() {
+	v1 := s.engine.Group("/api/v1")
+	ag := v1.Group("/auth")
+	h := auth.NewHandler(s.auth)
+
+	ag.POST("/register", h.Register)
+	ag.POST("/login", h.Login)
+	ag.POST("/refresh", h.Refresh)
+	ag.POST("/forgot-password", h.ForgotPassword)
+	ag.POST("/reset-password", h.ResetPassword)
+	ag.POST("/verify-email", h.VerifyEmail)
+	ag.POST("/resend-verification", h.ResendVerification)
+
+	protectedAuth := ag.Group("")
+	protectedAuth.Use(s.auth.RequireAuth())
+	protectedAuth.POST("/logout", h.Logout)
+	protectedAuth.GET("/me", h.Me)
+	protectedAuth.POST("/change-password", h.ChangePassword)
+	protectedAuth.GET("/sessions", h.ListSessions)
+	protectedAuth.DELETE("/sessions/:sessionId", h.RevokeSession)
+}
+
+// registerProtectedPlaceholders reserves future private route bases behind
+// RequireAuth so anonymous access is impossible by construction.
+func (s *Server) registerProtectedPlaceholders() {
+	protected := s.engine.Group("/api/v1")
+	protected.Use(s.auth.RequireAuth())
+
+	placeholder := func(c *gin.Context) {
+		response.Error(c, http.StatusNotFound, response.CodeNotFound, placeholderErrorMessage)
+	}
+	for _, base := range []string{"/cart", "/orders"} {
+		protected.Any(base, placeholder)
+		protected.Any(base+"/*rest", placeholder)
+	}
 }
 
 // Handler returns the HTTP handler for the server.
@@ -103,6 +198,20 @@ func (s *Server) Engine() *gin.Engine {
 // Limiter exposes the shared rate limiter for route-level middleware.
 func (s *Server) Limiter() *ratelimit.Limiter {
 	return s.limiter
+}
+
+// Auth exposes the auth service for housekeeping and tests.
+func (s *Server) Auth() *auth.Service {
+	return s.auth
+}
+
+// StartHousekeeping launches the auth housekeeping loop. It runs an immediate
+// cleanup pass and then repeats on the configured interval until ctx is done.
+func (s *Server) StartHousekeeping(ctx context.Context) {
+	if s.auth == nil {
+		return
+	}
+	go auth.NewHousekeeper(s.auth, s.cleanupInterval, s.logger).Run(ctx)
 }
 
 func (s *Server) handleHealthz(c *gin.Context) {

@@ -61,6 +61,11 @@ func Created(c *gin.Context, data any) {
 	c.JSON(201, gin.H{"data": data})
 }
 
+// Accepted writes 202 with the standard {"data": ...} envelope.
+func Accepted(c *gin.Context, data any) {
+	c.JSON(202, gin.H{"data": data})
+}
+
 // NoContent writes 204 without a body.
 func NoContent(c *gin.Context) {
 	c.Status(204)
