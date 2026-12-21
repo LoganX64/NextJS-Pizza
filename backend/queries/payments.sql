@@ -57,3 +57,28 @@ ORDER BY created_at DESC, id DESC;
 -- name: SumProcessedRefundsByOrder :one
 SELECT COALESCE(SUM(amount_paise), 0)::BIGINT FROM refunds
 WHERE order_id = $1 AND status = 'processed';
+
+-- name: GetFirstPaymentByOrder :one
+SELECT * FROM payments
+WHERE order_id = $1
+ORDER BY created_at ASC, id ASC
+LIMIT 1;
+
+-- name: GetCapturedPaymentByOrder :one
+SELECT * FROM payments
+WHERE order_id = $1 AND status = 'captured'
+ORDER BY created_at DESC, id DESC
+LIMIT 1;
+
+-- name: GetLatestPaymentByOrder :one
+SELECT * FROM payments
+WHERE order_id = $1
+ORDER BY created_at DESC, id DESC
+LIMIT 1;
+
+-- name: UpdatePaymentStatusOnly :one
+UPDATE payments
+SET status = $2,
+    updated_at = now()
+WHERE id = $1
+RETURNING *;

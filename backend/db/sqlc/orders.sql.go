@@ -52,6 +52,97 @@ func (q *Queries) AddOrderStatusHistory(ctx context.Context, arg AddOrderStatusH
 	return i, err
 }
 
+const applyOrderTransition = `-- name: ApplyOrderTransition :one
+UPDATE orders
+SET status = $2,
+    placed_at = COALESCE($3, placed_at),
+    confirmed_at = COALESCE($4, confirmed_at),
+    estimated_delivery_at = COALESCE($5, estimated_delivery_at),
+    delivered_at = COALESCE($6, delivered_at),
+    cancelled_at = COALESCE($7, cancelled_at),
+    payment_status = COALESCE($8, payment_status),
+    updated_at = now()
+WHERE id = $1
+RETURNING id, order_number, user_id, status, payment_status, payment_method, address_snapshot, subtotal_paise, delivery_fee_paise, discount_paise, tax_paise, total_paise, currency, special_instructions, idempotency_key, placed_at, confirmed_at, estimated_delivery_at, delivered_at, cancelled_at, cancellation_reason, created_at, updated_at
+`
+
+type ApplyOrderTransitionParams struct {
+	ID                  uuid.UUID          `json:"id"`
+	Status              string             `json:"status"`
+	PlacedAt            pgtype.Timestamptz `json:"placed_at"`
+	ConfirmedAt         pgtype.Timestamptz `json:"confirmed_at"`
+	EstimatedDeliveryAt pgtype.Timestamptz `json:"estimated_delivery_at"`
+	DeliveredAt         pgtype.Timestamptz `json:"delivered_at"`
+	CancelledAt         pgtype.Timestamptz `json:"cancelled_at"`
+	PaymentStatus       pgtype.Text        `json:"payment_status"`
+}
+
+func (q *Queries) ApplyOrderTransition(ctx context.Context, arg ApplyOrderTransitionParams) (Order, error) {
+	row := q.db.QueryRow(ctx, applyOrderTransition,
+		arg.ID,
+		arg.Status,
+		arg.PlacedAt,
+		arg.ConfirmedAt,
+		arg.EstimatedDeliveryAt,
+		arg.DeliveredAt,
+		arg.CancelledAt,
+		arg.PaymentStatus,
+	)
+	var i Order
+	err := row.Scan(
+		&i.ID,
+		&i.OrderNumber,
+		&i.UserID,
+		&i.Status,
+		&i.PaymentStatus,
+		&i.PaymentMethod,
+		&i.AddressSnapshot,
+		&i.SubtotalPaise,
+		&i.DeliveryFeePaise,
+		&i.DiscountPaise,
+		&i.TaxPaise,
+		&i.TotalPaise,
+		&i.Currency,
+		&i.SpecialInstructions,
+		&i.IdempotencyKey,
+		&i.PlacedAt,
+		&i.ConfirmedAt,
+		&i.EstimatedDeliveryAt,
+		&i.DeliveredAt,
+		&i.CancelledAt,
+		&i.CancellationReason,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const clearExpiredOrderIdempotencyKeys = `-- name: ClearExpiredOrderIdempotencyKeys :exec
+UPDATE orders
+SET idempotency_key = NULL
+WHERE user_id = $1
+  AND idempotency_key IS NOT NULL
+  AND created_at < now() - INTERVAL '24 hours'
+`
+
+func (q *Queries) ClearExpiredOrderIdempotencyKeys(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, clearExpiredOrderIdempotencyKeys, userID)
+	return err
+}
+
+const countActiveOrdersByUser = `-- name: CountActiveOrdersByUser :one
+SELECT COUNT(*)::BIGINT FROM orders
+WHERE user_id = $1
+  AND status NOT IN ('delivered', 'cancelled')
+`
+
+func (q *Queries) CountActiveOrdersByUser(ctx context.Context, userID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countActiveOrdersByUser, userID)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const countOrdersByUser = `-- name: CountOrdersByUser :one
 SELECT COUNT(*)::BIGINT FROM orders
 WHERE user_id = $1
@@ -59,6 +150,23 @@ WHERE user_id = $1
 
 func (q *Queries) CountOrdersByUser(ctx context.Context, userID uuid.UUID) (int64, error) {
 	row := q.db.QueryRow(ctx, countOrdersByUser, userID)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const countOrdersByUserByStatus = `-- name: CountOrdersByUserByStatus :one
+SELECT COUNT(*)::BIGINT FROM orders
+WHERE user_id = $1 AND status = $2
+`
+
+type CountOrdersByUserByStatusParams struct {
+	UserID uuid.UUID `json:"user_id"`
+	Status string    `json:"status"`
+}
+
+func (q *Queries) CountOrdersByUserByStatus(ctx context.Context, arg CountOrdersByUserByStatusParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countOrdersByUserByStatus, arg.UserID, arg.Status)
 	var column_1 int64
 	err := row.Scan(&column_1)
 	return column_1, err
@@ -395,6 +503,101 @@ func (q *Queries) GetOrderByNumber(ctx context.Context, orderNumber string) (Ord
 	return i, err
 }
 
+const getOrderForUpdate = `-- name: GetOrderForUpdate :one
+SELECT id, order_number, user_id, status, payment_status, payment_method, address_snapshot, subtotal_paise, delivery_fee_paise, discount_paise, tax_paise, total_paise, currency, special_instructions, idempotency_key, placed_at, confirmed_at, estimated_delivery_at, delivered_at, cancelled_at, cancellation_reason, created_at, updated_at FROM orders
+WHERE id = $1
+FOR UPDATE
+`
+
+func (q *Queries) GetOrderForUpdate(ctx context.Context, id uuid.UUID) (Order, error) {
+	row := q.db.QueryRow(ctx, getOrderForUpdate, id)
+	var i Order
+	err := row.Scan(
+		&i.ID,
+		&i.OrderNumber,
+		&i.UserID,
+		&i.Status,
+		&i.PaymentStatus,
+		&i.PaymentMethod,
+		&i.AddressSnapshot,
+		&i.SubtotalPaise,
+		&i.DeliveryFeePaise,
+		&i.DiscountPaise,
+		&i.TaxPaise,
+		&i.TotalPaise,
+		&i.Currency,
+		&i.SpecialInstructions,
+		&i.IdempotencyKey,
+		&i.PlacedAt,
+		&i.ConfirmedAt,
+		&i.EstimatedDeliveryAt,
+		&i.DeliveredAt,
+		&i.CancelledAt,
+		&i.CancellationReason,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const listActiveOrdersByUser = `-- name: ListActiveOrdersByUser :many
+SELECT id, order_number, user_id, status, payment_status, payment_method, address_snapshot, subtotal_paise, delivery_fee_paise, discount_paise, tax_paise, total_paise, currency, special_instructions, idempotency_key, placed_at, confirmed_at, estimated_delivery_at, delivered_at, cancelled_at, cancellation_reason, created_at, updated_at FROM orders
+WHERE user_id = $1
+  AND status NOT IN ('delivered', 'cancelled')
+ORDER BY created_at DESC, id DESC
+LIMIT $2 OFFSET $3
+`
+
+type ListActiveOrdersByUserParams struct {
+	UserID uuid.UUID `json:"user_id"`
+	Limit  int32     `json:"limit"`
+	Offset int32     `json:"offset"`
+}
+
+func (q *Queries) ListActiveOrdersByUser(ctx context.Context, arg ListActiveOrdersByUserParams) ([]Order, error) {
+	rows, err := q.db.Query(ctx, listActiveOrdersByUser, arg.UserID, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Order{}
+	for rows.Next() {
+		var i Order
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrderNumber,
+			&i.UserID,
+			&i.Status,
+			&i.PaymentStatus,
+			&i.PaymentMethod,
+			&i.AddressSnapshot,
+			&i.SubtotalPaise,
+			&i.DeliveryFeePaise,
+			&i.DiscountPaise,
+			&i.TaxPaise,
+			&i.TotalPaise,
+			&i.Currency,
+			&i.SpecialInstructions,
+			&i.IdempotencyKey,
+			&i.PlacedAt,
+			&i.ConfirmedAt,
+			&i.EstimatedDeliveryAt,
+			&i.DeliveredAt,
+			&i.CancelledAt,
+			&i.CancellationReason,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listOrderItemsByOrder = `-- name: ListOrderItemsByOrder :many
 SELECT id, order_id, product_id, product_slug, name_snapshot, image_snapshot, category_snapshot, is_veg_snapshot, size_slug, size_label, size_delta_paise, crust_slug, crust_label, crust_delta_paise, base_price_paise, toppings_snapshot, unit_price_paise, quantity, line_total_paise, created_at FROM order_items
 WHERE order_id = $1
@@ -533,6 +736,69 @@ func (q *Queries) ListOrdersByUser(ctx context.Context, arg ListOrdersByUserPara
 	return items, nil
 }
 
+const listOrdersByUserByStatus = `-- name: ListOrdersByUserByStatus :many
+SELECT id, order_number, user_id, status, payment_status, payment_method, address_snapshot, subtotal_paise, delivery_fee_paise, discount_paise, tax_paise, total_paise, currency, special_instructions, idempotency_key, placed_at, confirmed_at, estimated_delivery_at, delivered_at, cancelled_at, cancellation_reason, created_at, updated_at FROM orders
+WHERE user_id = $1 AND status = $2
+ORDER BY created_at DESC, id DESC
+LIMIT $3 OFFSET $4
+`
+
+type ListOrdersByUserByStatusParams struct {
+	UserID uuid.UUID `json:"user_id"`
+	Status string    `json:"status"`
+	Limit  int32     `json:"limit"`
+	Offset int32     `json:"offset"`
+}
+
+func (q *Queries) ListOrdersByUserByStatus(ctx context.Context, arg ListOrdersByUserByStatusParams) ([]Order, error) {
+	rows, err := q.db.Query(ctx, listOrdersByUserByStatus,
+		arg.UserID,
+		arg.Status,
+		arg.Limit,
+		arg.Offset,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Order{}
+	for rows.Next() {
+		var i Order
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrderNumber,
+			&i.UserID,
+			&i.Status,
+			&i.PaymentStatus,
+			&i.PaymentMethod,
+			&i.AddressSnapshot,
+			&i.SubtotalPaise,
+			&i.DeliveryFeePaise,
+			&i.DiscountPaise,
+			&i.TaxPaise,
+			&i.TotalPaise,
+			&i.Currency,
+			&i.SpecialInstructions,
+			&i.IdempotencyKey,
+			&i.PlacedAt,
+			&i.ConfirmedAt,
+			&i.EstimatedDeliveryAt,
+			&i.DeliveredAt,
+			&i.CancelledAt,
+			&i.CancellationReason,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const nextOrderNumberCounter = `-- name: NextOrderNumberCounter :one
 INSERT INTO order_number_counters (day, last_value)
 VALUES ($1::date, 1)
@@ -546,6 +812,50 @@ func (q *Queries) NextOrderNumberCounter(ctx context.Context, dollar_1 pgtype.Da
 	var last_value int32
 	err := row.Scan(&last_value)
 	return last_value, err
+}
+
+const setOrderCancellationReason = `-- name: SetOrderCancellationReason :one
+UPDATE orders
+SET cancellation_reason = $2,
+    updated_at = now()
+WHERE id = $1
+RETURNING id, order_number, user_id, status, payment_status, payment_method, address_snapshot, subtotal_paise, delivery_fee_paise, discount_paise, tax_paise, total_paise, currency, special_instructions, idempotency_key, placed_at, confirmed_at, estimated_delivery_at, delivered_at, cancelled_at, cancellation_reason, created_at, updated_at
+`
+
+type SetOrderCancellationReasonParams struct {
+	ID                 uuid.UUID   `json:"id"`
+	CancellationReason pgtype.Text `json:"cancellation_reason"`
+}
+
+func (q *Queries) SetOrderCancellationReason(ctx context.Context, arg SetOrderCancellationReasonParams) (Order, error) {
+	row := q.db.QueryRow(ctx, setOrderCancellationReason, arg.ID, arg.CancellationReason)
+	var i Order
+	err := row.Scan(
+		&i.ID,
+		&i.OrderNumber,
+		&i.UserID,
+		&i.Status,
+		&i.PaymentStatus,
+		&i.PaymentMethod,
+		&i.AddressSnapshot,
+		&i.SubtotalPaise,
+		&i.DeliveryFeePaise,
+		&i.DiscountPaise,
+		&i.TaxPaise,
+		&i.TotalPaise,
+		&i.Currency,
+		&i.SpecialInstructions,
+		&i.IdempotencyKey,
+		&i.PlacedAt,
+		&i.ConfirmedAt,
+		&i.EstimatedDeliveryAt,
+		&i.DeliveredAt,
+		&i.CancelledAt,
+		&i.CancellationReason,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const updateOrderCancellation = `-- name: UpdateOrderCancellation :one

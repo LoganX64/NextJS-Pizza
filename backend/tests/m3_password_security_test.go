@@ -490,7 +490,6 @@ func TestM3RBACMiddlewareAndProtectedRoutes(t *testing.T) {
 		{http.MethodGet, "/api/v1/orders"},
 		{http.MethodPost, "/api/v1/orders"},
 		{http.MethodGet, "/api/v1/orders/123"},
-		{http.MethodGet, "/api/v1/orders/123/items"},
 	}
 	for _, probe := range probes {
 		w := app.do(t, probe.method, probe.path, nil)
@@ -503,10 +502,21 @@ func TestM3RBACMiddlewareAndProtectedRoutes(t *testing.T) {
 			t.Errorf("%s %s anonymous code = %q, want %q", probe.method, probe.path, env.Error.Code, response.CodeUnauthenticated)
 		}
 	}
-	for _, path := range []string{"/api/v1/cart/items", "/api/v1/orders", "/api/v1/orders/123"} {
-		w := app.do(t, http.MethodGet, path, nil, withBearer(customer.AccessToken))
-		m3ExpectError(t, w, http.StatusNotFound, response.CodeNotFound)
+	// The cart placeholder route still returns 404 for authenticated callers.
+	w = app.do(t, http.MethodGet, "/api/v1/cart/items", nil, withBearer(customer.AccessToken))
+	m3ExpectError(t, w, http.StatusNotFound, response.CodeNotFound)
+	// The real GET /orders handler lists the caller's empty history with
+	// pagination metadata.
+	w = app.do(t, http.MethodGet, "/api/v1/orders", nil, withBearer(customer.AccessToken))
+	if w.Code != http.StatusOK {
+		t.Fatalf("authenticated GET /api/v1/orders status = %d, body=%s", w.Code, w.Body.String())
 	}
+	if body := strings.TrimSpace(w.Body.String()); body != `{"data":[],"meta":{"page":1,"limit":20,"total":0,"totalPages":0}}` {
+		t.Errorf("authenticated GET /api/v1/orders body = %s", body)
+	}
+	// The real GET /orders/{idOrNumber} handler returns 404 for unknown orders.
+	w = app.do(t, http.MethodGet, "/api/v1/orders/123", nil, withBearer(customer.AccessToken))
+	m3ExpectError(t, w, http.StatusNotFound, response.CodeNotFound)
 	// The real GET /api/v1/cart handler exists now. In this unseeded M3 fixture
 	// it cannot load restaurant configuration, but it must pass auth and not
 	// fall through to a 401/404 route response.

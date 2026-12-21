@@ -22,6 +22,7 @@ import (
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/config"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/database"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/notify"
+	"github.com/LoganX64/NextJS-Pizza/backend/internal/orders"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/pricing"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/ratelimit"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/response"
@@ -171,6 +172,12 @@ func New(cfg *config.Config, logger *slog.Logger, db *pgxpool.Pool, rdb *redis.C
 			return nil, fmt.Errorf("httpserver: cart: %w", err)
 		}
 		s.registerCartRoutes(cart.NewHandler(cartSvc))
+
+		ordersSvc, err := orders.NewService(cfg, logger, db, cartSvc)
+		if err != nil {
+			return nil, fmt.Errorf("httpserver: orders: %w", err)
+		}
+		s.registerOrdersRoutes(orders.NewHandler(ordersSvc))
 	}
 
 	engine.NoRoute(func(c *gin.Context) {
@@ -282,6 +289,22 @@ func (s *Server) registerCartRoutes(h *cart.Handler) {
 	cartGroup.DELETE("/items/:itemId", h.RemoveItem)
 }
 
+// registerOrdersRoutes mounts the authenticated order lifecycle endpoints
+// behind RequireAuth.
+func (s *Server) registerOrdersRoutes(h *orders.Handler) {
+	v1 := s.engine.Group("/api/v1")
+
+	ordersGroup := v1.Group("/orders")
+	ordersGroup.Use(s.auth.RequireAuth())
+	ordersGroup.GET("", h.List)
+	ordersGroup.POST("", h.Checkout)
+	ordersGroup.GET("/active", h.Active)
+	ordersGroup.GET("/:idOrNumber", h.Get)
+	ordersGroup.GET("/:idOrNumber/tracking", h.Tracking)
+	ordersGroup.POST("/:idOrNumber/cancel", h.Cancel)
+	ordersGroup.POST("/:idOrNumber/reorder", h.Reorder)
+}
+
 // registerProtectedPlaceholders reserves future private route bases behind
 // RequireAuth so anonymous access is impossible by construction.
 func (s *Server) registerProtectedPlaceholders() {
@@ -290,10 +313,6 @@ func (s *Server) registerProtectedPlaceholders() {
 
 	placeholder := func(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, response.CodeNotFound, placeholderErrorMessage)
-	}
-	for _, base := range []string{"/orders"} {
-		protected.Any(base, placeholder)
-		protected.Any(base+"/*rest", placeholder)
 	}
 	// Cart methods without a real handler stay protected placeholders so they
 	// still require authentication instead of falling through to NoRoute.

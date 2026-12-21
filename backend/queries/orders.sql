@@ -114,3 +114,57 @@ RETURNING *;
 SELECT * FROM order_status_history
 WHERE order_id = $1
 ORDER BY created_at ASC, id ASC;
+
+-- name: GetOrderForUpdate :one
+SELECT * FROM orders
+WHERE id = $1
+FOR UPDATE;
+
+-- name: ClearExpiredOrderIdempotencyKeys :exec
+UPDATE orders
+SET idempotency_key = NULL
+WHERE user_id = $1
+  AND idempotency_key IS NOT NULL
+  AND created_at < now() - INTERVAL '24 hours';
+
+-- name: ListOrdersByUserByStatus :many
+SELECT * FROM orders
+WHERE user_id = $1 AND status = $2
+ORDER BY created_at DESC, id DESC
+LIMIT $3 OFFSET $4;
+
+-- name: CountOrdersByUserByStatus :one
+SELECT COUNT(*)::BIGINT FROM orders
+WHERE user_id = $1 AND status = $2;
+
+-- name: ListActiveOrdersByUser :many
+SELECT * FROM orders
+WHERE user_id = $1
+  AND status NOT IN ('delivered', 'cancelled')
+ORDER BY created_at DESC, id DESC
+LIMIT $2 OFFSET $3;
+
+-- name: CountActiveOrdersByUser :one
+SELECT COUNT(*)::BIGINT FROM orders
+WHERE user_id = $1
+  AND status NOT IN ('delivered', 'cancelled');
+
+-- name: SetOrderCancellationReason :one
+UPDATE orders
+SET cancellation_reason = $2,
+    updated_at = now()
+WHERE id = $1
+RETURNING *;
+
+-- name: ApplyOrderTransition :one
+UPDATE orders
+SET status = $2,
+    placed_at = COALESCE($3, placed_at),
+    confirmed_at = COALESCE($4, confirmed_at),
+    estimated_delivery_at = COALESCE($5, estimated_delivery_at),
+    delivered_at = COALESCE($6, delivered_at),
+    cancelled_at = COALESCE($7, cancelled_at),
+    payment_status = COALESCE(sqlc.narg('payment_status'), payment_status),
+    updated_at = now()
+WHERE id = $1
+RETURNING *;

@@ -129,6 +129,96 @@ func (q *Queries) CreateRefund(ctx context.Context, arg CreateRefundParams) (Ref
 	return i, err
 }
 
+const getCapturedPaymentByOrder = `-- name: GetCapturedPaymentByOrder :one
+SELECT id, order_id, provider, provider_order_id, provider_payment_id, provider_signature, amount_paise, currency, status, method, failure_reason, raw_response, idempotency_key, created_at, updated_at FROM payments
+WHERE order_id = $1 AND status = 'captured'
+ORDER BY created_at DESC, id DESC
+LIMIT 1
+`
+
+func (q *Queries) GetCapturedPaymentByOrder(ctx context.Context, orderID uuid.UUID) (Payment, error) {
+	row := q.db.QueryRow(ctx, getCapturedPaymentByOrder, orderID)
+	var i Payment
+	err := row.Scan(
+		&i.ID,
+		&i.OrderID,
+		&i.Provider,
+		&i.ProviderOrderID,
+		&i.ProviderPaymentID,
+		&i.ProviderSignature,
+		&i.AmountPaise,
+		&i.Currency,
+		&i.Status,
+		&i.Method,
+		&i.FailureReason,
+		&i.RawResponse,
+		&i.IdempotencyKey,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getFirstPaymentByOrder = `-- name: GetFirstPaymentByOrder :one
+SELECT id, order_id, provider, provider_order_id, provider_payment_id, provider_signature, amount_paise, currency, status, method, failure_reason, raw_response, idempotency_key, created_at, updated_at FROM payments
+WHERE order_id = $1
+ORDER BY created_at ASC, id ASC
+LIMIT 1
+`
+
+func (q *Queries) GetFirstPaymentByOrder(ctx context.Context, orderID uuid.UUID) (Payment, error) {
+	row := q.db.QueryRow(ctx, getFirstPaymentByOrder, orderID)
+	var i Payment
+	err := row.Scan(
+		&i.ID,
+		&i.OrderID,
+		&i.Provider,
+		&i.ProviderOrderID,
+		&i.ProviderPaymentID,
+		&i.ProviderSignature,
+		&i.AmountPaise,
+		&i.Currency,
+		&i.Status,
+		&i.Method,
+		&i.FailureReason,
+		&i.RawResponse,
+		&i.IdempotencyKey,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getLatestPaymentByOrder = `-- name: GetLatestPaymentByOrder :one
+SELECT id, order_id, provider, provider_order_id, provider_payment_id, provider_signature, amount_paise, currency, status, method, failure_reason, raw_response, idempotency_key, created_at, updated_at FROM payments
+WHERE order_id = $1
+ORDER BY created_at DESC, id DESC
+LIMIT 1
+`
+
+func (q *Queries) GetLatestPaymentByOrder(ctx context.Context, orderID uuid.UUID) (Payment, error) {
+	row := q.db.QueryRow(ctx, getLatestPaymentByOrder, orderID)
+	var i Payment
+	err := row.Scan(
+		&i.ID,
+		&i.OrderID,
+		&i.Provider,
+		&i.ProviderOrderID,
+		&i.ProviderPaymentID,
+		&i.ProviderSignature,
+		&i.AmountPaise,
+		&i.Currency,
+		&i.Status,
+		&i.Method,
+		&i.FailureReason,
+		&i.RawResponse,
+		&i.IdempotencyKey,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getPaymentByID = `-- name: GetPaymentByID :one
 SELECT id, order_id, provider, provider_order_id, provider_payment_id, provider_signature, amount_paise, currency, status, method, failure_reason, raw_response, idempotency_key, created_at, updated_at FROM payments
 WHERE id = $1
@@ -348,6 +438,42 @@ func (q *Queries) UpdatePaymentStatus(ctx context.Context, arg UpdatePaymentStat
 		arg.FailureReason,
 		arg.RawResponse,
 	)
+	var i Payment
+	err := row.Scan(
+		&i.ID,
+		&i.OrderID,
+		&i.Provider,
+		&i.ProviderOrderID,
+		&i.ProviderPaymentID,
+		&i.ProviderSignature,
+		&i.AmountPaise,
+		&i.Currency,
+		&i.Status,
+		&i.Method,
+		&i.FailureReason,
+		&i.RawResponse,
+		&i.IdempotencyKey,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const updatePaymentStatusOnly = `-- name: UpdatePaymentStatusOnly :one
+UPDATE payments
+SET status = $2,
+    updated_at = now()
+WHERE id = $1
+RETURNING id, order_id, provider, provider_order_id, provider_payment_id, provider_signature, amount_paise, currency, status, method, failure_reason, raw_response, idempotency_key, created_at, updated_at
+`
+
+type UpdatePaymentStatusOnlyParams struct {
+	ID     uuid.UUID `json:"id"`
+	Status string    `json:"status"`
+}
+
+func (q *Queries) UpdatePaymentStatusOnly(ctx context.Context, arg UpdatePaymentStatusOnlyParams) (Payment, error) {
+	row := q.db.QueryRow(ctx, updatePaymentStatusOnly, arg.ID, arg.Status)
 	var i Payment
 	err := row.Scan(
 		&i.ID,

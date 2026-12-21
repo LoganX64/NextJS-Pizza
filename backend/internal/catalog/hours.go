@@ -86,6 +86,12 @@ func buildSchedule(rows []sqlc.OpeningHour) map[int]scheduleWindow {
 	return schedule
 }
 
+// IsOpenNow reports whether now falls inside the weekly opening-hours schedule
+// in the given IANA location. Opening is inclusive and closing is exclusive.
+func IsOpenNow(now time.Time, loc *time.Location, rows []sqlc.OpeningHour) bool {
+	return isOpenNow(now, loc, buildSchedule(rows))
+}
+
 // isOpenNow reports whether now falls inside the weekly schedule in the given
 // IANA location. Opening is inclusive and closing is exclusive. A window whose
 // closes value is earlier than opens continues past midnight into the next day
