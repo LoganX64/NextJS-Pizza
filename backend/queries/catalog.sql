@@ -83,6 +83,10 @@ SELECT * FROM products
 WHERE deleted_at IS NULL
 ORDER BY sort_order ASC, name ASC, id ASC;
 
+-- name: ListAllProductsIncludingDeleted :many
+SELECT * FROM products
+ORDER BY sort_order ASC, name ASC, id ASC;
+
 -- name: ListActiveSizes :many
 SELECT * FROM sizes
 WHERE is_active
@@ -127,3 +131,7 @@ SELECT t.* FROM toppings t
 JOIN product_toppings pt ON pt.topping_id = t.id
 WHERE pt.product_id = $1 AND t.is_available
 ORDER BY t.sort_order ASC, t.name ASC, t.id ASC;
+
+-- name: ListAllProductToppings :many
+SELECT product_id, topping_id FROM product_toppings
+ORDER BY product_id ASC, topping_id ASC;

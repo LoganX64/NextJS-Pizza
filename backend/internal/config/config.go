@@ -83,6 +83,7 @@ type Config struct {
 	RateLimitResendEmailPerHour int
 	RateLimitVerifyIPRPM        int
 	RateLimitContactRPM         int
+	RateLimitCartUserRPM        int
 
 	AvatarKeys []string
 
@@ -272,6 +273,7 @@ func Parse(getenv func(string) string) (*Config, error) {
 	cfg.RateLimitResendEmailPerHour = p.intRange("RATE_LIMIT_RESEND_EMAIL_PER_HOUR", "5", 1, math.MaxInt32)
 	cfg.RateLimitVerifyIPRPM = p.intRange("RATE_LIMIT_VERIFY_IP_RPM", "10", 1, math.MaxInt32)
 	cfg.RateLimitContactRPM = p.intRange("RATE_LIMIT_CONTACT_RPM", "5", 1, math.MaxInt32)
+	cfg.RateLimitCartUserRPM = p.intRange("RATE_LIMIT_CART_USER_RPM", "60", 1, math.MaxInt32)
 
 	cfg.AvatarKeys = p.avatarKeys()
 

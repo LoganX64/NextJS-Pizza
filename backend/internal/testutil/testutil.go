@@ -291,6 +291,7 @@ func baseEnv() map[string]string {
 		"RATE_LIMIT_RESEND_EMAIL_PER_HOUR": "5",
 		"RATE_LIMIT_VERIFY_IP_RPM":         "10",
 		"RATE_LIMIT_CONTACT_RPM":           "5",
+		"RATE_LIMIT_CART_USER_RPM":         "60",
 		"AVATAR_KEYS":                      "neutral-default,male-default,female-default",
 		"EMAIL_DRIVER":                     "log",
 		"EMAIL_FROM":                       "Pizzaiolo <no-reply@pizzaiolo.local>",

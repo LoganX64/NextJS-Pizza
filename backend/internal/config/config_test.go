@@ -60,6 +60,9 @@ func TestParseMinimalValid(t *testing.T) {
 	if !cfg.RateLimitEnabled {
 		t.Fatal("RateLimitEnabled default should be true")
 	}
+	if cfg.RateLimitCartUserRPM != 60 {
+		t.Fatalf("RateLimitCartUserRPM = %d, want 60", cfg.RateLimitCartUserRPM)
+	}
 	if cfg.AutoMigrate {
 		t.Fatal("AutoMigrate default should be false")
 	}

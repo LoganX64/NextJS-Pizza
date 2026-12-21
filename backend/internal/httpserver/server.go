@@ -17,10 +17,12 @@ import (
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/account"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/address"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/auth"
+	"github.com/LoganX64/NextJS-Pizza/backend/internal/cart"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/catalog"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/config"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/database"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/notify"
+	"github.com/LoganX64/NextJS-Pizza/backend/internal/pricing"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/ratelimit"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/response"
 )
@@ -157,6 +159,18 @@ func New(cfg *config.Config, logger *slog.Logger, db *pgxpool.Pool, rdb *redis.C
 			return nil, fmt.Errorf("httpserver: catalog: %w", err)
 		}
 		s.registerCatalogRoutes(catalog.NewHandler(catalogSvc))
+
+		pricingSvc, err := pricing.NewService(cfg, logger, db)
+		if err != nil {
+			return nil, fmt.Errorf("httpserver: pricing: %w", err)
+		}
+		s.registerPricingRoutes(pricing.NewHandler(pricingSvc))
+
+		cartSvc, err := cart.NewService(cfg, logger, db)
+		if err != nil {
+			return nil, fmt.Errorf("httpserver: cart: %w", err)
+		}
+		s.registerCartRoutes(cart.NewHandler(cartSvc))
 	}
 
 	engine.NoRoute(func(c *gin.Context) {
@@ -231,6 +245,43 @@ func (s *Server) registerCatalogRoutes(h *catalog.Handler) {
 	menu.GET("/options", h.ListOptions)
 }
 
+// registerPricingRoutes mounts the public M6 pricing endpoints. The quote
+// endpoint is intentionally unauthenticated: browsing and cart previews happen
+// before sign-in and prices are always recomputed server-side.
+func (s *Server) registerPricingRoutes(h *pricing.Handler) {
+	v1 := s.engine.Group("/api/v1")
+
+	pricingGroup := v1.Group("/pricing")
+	pricingGroup.POST("/quote", h.Quote)
+}
+
+// registerCartRoutes mounts the authenticated cart endpoints behind RequireAuth
+// and a per-user Redis rate limit.
+func (s *Server) registerCartRoutes(h *cart.Handler) {
+	v1 := s.engine.Group("/api/v1")
+
+	cartGroup := v1.Group("/cart")
+	cartGroup.Use(
+		s.auth.RequireAuth(),
+		s.limiter.Middleware(ratelimit.Rule{
+			Name:   "cart_user",
+			Limit:  s.cfg.RateLimitCartUserRPM,
+			Window: time.Minute,
+			KeyFunc: func(c *gin.Context) string {
+				if userID, ok := auth.CurrentUserID(c); ok {
+					return "user:" + userID.String()
+				}
+				return "ip:" + c.ClientIP()
+			},
+		}),
+	)
+	cartGroup.GET("", h.Get)
+	cartGroup.DELETE("", h.Clear)
+	cartGroup.POST("/items", h.AddItem)
+	cartGroup.PATCH("/items/:itemId", h.UpdateItem)
+	cartGroup.DELETE("/items/:itemId", h.RemoveItem)
+}
+
 // registerProtectedPlaceholders reserves future private route bases behind
 // RequireAuth so anonymous access is impossible by construction.
 func (s *Server) registerProtectedPlaceholders() {
@@ -240,10 +291,15 @@ func (s *Server) registerProtectedPlaceholders() {
 	placeholder := func(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, response.CodeNotFound, placeholderErrorMessage)
 	}
-	for _, base := range []string{"/cart", "/orders"} {
+	for _, base := range []string{"/orders"} {
 		protected.Any(base, placeholder)
 		protected.Any(base+"/*rest", placeholder)
 	}
+	// Cart methods without a real handler stay protected placeholders so they
+	// still require authentication instead of falling through to NoRoute.
+	protected.POST("/cart", placeholder)
+	protected.PATCH("/cart", placeholder)
+	protected.GET("/cart/items", placeholder)
 }
 
 // Handler returns the HTTP handler for the server.

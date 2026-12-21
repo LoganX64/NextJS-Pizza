@@ -503,9 +503,15 @@ func TestM3RBACMiddlewareAndProtectedRoutes(t *testing.T) {
 			t.Errorf("%s %s anonymous code = %q, want %q", probe.method, probe.path, env.Error.Code, response.CodeUnauthenticated)
 		}
 	}
-	for _, path := range []string{"/api/v1/cart", "/api/v1/cart/items", "/api/v1/orders", "/api/v1/orders/123"} {
+	for _, path := range []string{"/api/v1/cart/items", "/api/v1/orders", "/api/v1/orders/123"} {
 		w := app.do(t, http.MethodGet, path, nil, withBearer(customer.AccessToken))
 		m3ExpectError(t, w, http.StatusNotFound, response.CodeNotFound)
+	}
+	// The real GET /api/v1/cart handler exists now. In this unseeded M3 fixture
+	// it cannot load restaurant configuration, but it must pass auth and not
+	// fall through to a 401/404 route response.
+	if w := app.do(t, http.MethodGet, "/api/v1/cart", nil, withBearer(customer.AccessToken)); w.Code == http.StatusUnauthorized || w.Code == http.StatusNotFound {
+		t.Errorf("authenticated GET /api/v1/cart status = %d, want real authenticated handler (body=%s)", w.Code, w.Body.String())
 	}
 
 	// Route-table assertion: every registered cart/order route is protected.

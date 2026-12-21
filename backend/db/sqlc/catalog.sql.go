@@ -460,6 +460,81 @@ func (q *Queries) ListAllCrusts(ctx context.Context) ([]Crust, error) {
 	return items, nil
 }
 
+const listAllProductToppings = `-- name: ListAllProductToppings :many
+SELECT product_id, topping_id FROM product_toppings
+ORDER BY product_id ASC, topping_id ASC
+`
+
+type ListAllProductToppingsRow struct {
+	ProductID uuid.UUID `json:"product_id"`
+	ToppingID uuid.UUID `json:"topping_id"`
+}
+
+func (q *Queries) ListAllProductToppings(ctx context.Context) ([]ListAllProductToppingsRow, error) {
+	rows, err := q.db.Query(ctx, listAllProductToppings)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAllProductToppingsRow{}
+	for rows.Next() {
+		var i ListAllProductToppingsRow
+		if err := rows.Scan(&i.ProductID, &i.ToppingID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAllProductsIncludingDeleted = `-- name: ListAllProductsIncludingDeleted :many
+SELECT id, slug, name, description, image_url, category_type, base_price_paise, is_veg, shape, is_available, is_popular, popular_rank, popular_tag, is_recommended, recommendation_rank, sort_order, deleted_at, created_at, updated_at FROM products
+ORDER BY sort_order ASC, name ASC, id ASC
+`
+
+func (q *Queries) ListAllProductsIncludingDeleted(ctx context.Context) ([]Product, error) {
+	rows, err := q.db.Query(ctx, listAllProductsIncludingDeleted)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Product{}
+	for rows.Next() {
+		var i Product
+		if err := rows.Scan(
+			&i.ID,
+			&i.Slug,
+			&i.Name,
+			&i.Description,
+			&i.ImageUrl,
+			&i.CategoryType,
+			&i.BasePricePaise,
+			&i.IsVeg,
+			&i.Shape,
+			&i.IsAvailable,
+			&i.IsPopular,
+			&i.PopularRank,
+			&i.PopularTag,
+			&i.IsRecommended,
+			&i.RecommendationRank,
+			&i.SortOrder,
+			&i.DeletedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAllSizes = `-- name: ListAllSizes :many
 SELECT id, slug, label, price_delta_paise, sort_order, is_active, created_at, updated_at FROM sizes
 ORDER BY sort_order ASC, id ASC
