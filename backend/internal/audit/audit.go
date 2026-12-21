@@ -16,6 +16,8 @@ import (
 const (
 	ActionOrderRefund              = "order.refund"
 	ActionOrderPaymentStatusUpdate = "order.payment_status.update"
+	ActionContactStatusUpdate      = "contact.status.update"
+	ActionContactReply             = "contact.reply"
 )
 
 // Entry is one admin audit trail record. Metadata is marshaled to JSON when

@@ -66,7 +66,7 @@ func TestM3LoginUnverifiedFlow(t *testing.T) {
 	if hasRefreshCookie(w) {
 		t.Fatalf("unverified login must not set a refresh cookie")
 	}
-	otps := app.notifier.OTPs()
+	otps := app.notifier.WaitOTPs(t, notifierBefore+1)
 	if len(otps) != notifierBefore+1 {
 		t.Fatalf("notifier OTP delta = %d, want 1", len(otps)-notifierBefore)
 	}
@@ -255,7 +255,7 @@ func TestM3RefreshCookieAttributesInProduction(t *testing.T) {
 	if w.Code != http.StatusCreated {
 		t.Fatalf("register status = %d, body=%s", w.Code, w.Body.String())
 	}
-	code := app.notifier.LastOTP(t).Code
+	code := app.notifier.WaitOTPs(t, 1)[0].Code
 	w = verifyEmail(t, app, "prod@example.com", code)
 	if w.Code != http.StatusOK {
 		t.Fatalf("verify status = %d, body=%s", w.Code, w.Body.String())
@@ -276,7 +276,7 @@ func TestM3RefreshCookieAttributesInProduction(t *testing.T) {
 	if w := m3Register(t, app2, "strict@example.com", "Pizza1234"); w.Code != http.StatusCreated {
 		t.Fatalf("register status = %d, body=%s", w.Code, w.Body.String())
 	}
-	w = verifyEmail(t, app2, "strict@example.com", app2.notifier.LastOTP(t).Code)
+	w = verifyEmail(t, app2, "strict@example.com", app2.notifier.WaitOTPs(t, 1)[0].Code)
 	if w.Code != http.StatusOK {
 		t.Fatalf("verify status = %d, body=%s", w.Code, w.Body.String())
 	}

@@ -20,7 +20,9 @@ import (
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/cart"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/catalog"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/config"
+	"github.com/LoganX64/NextJS-Pizza/backend/internal/contact"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/database"
+	"github.com/LoganX64/NextJS-Pizza/backend/internal/notifications"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/notify"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/orders"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/payments"
@@ -78,6 +80,8 @@ type Server struct {
 	limiter         *ratelimit.Limiter
 	auth            *auth.Service
 	notifier        notify.Notifier
+	dispatcher      *notify.Dispatcher
+	notifications   *notifications.Service
 	cleanupInterval time.Duration
 }
 
@@ -129,10 +133,17 @@ func New(cfg *config.Config, logger *slog.Logger, db *pgxpool.Pool, rdb *redis.C
 		settings.cleanupInterval = defaultCleanupInterval
 	}
 	if settings.notifier == nil {
-		settings.notifier = notify.NewLogNotifier(logger)
+		settings.notifier = notify.FromConfig(cfg, logger)
 	}
+	dispatcher := notify.NewDispatcher(settings.notifier, logger, 0)
+	cleanupDispatcher := true
+	defer func() {
+		if cleanupDispatcher {
+			dispatcher.Close()
+		}
+	}()
 
-	authSvc, err := auth.NewService(cfg, logger, db, limiter, settings.notifier)
+	authSvc, err := auth.NewService(cfg, logger, db, limiter, dispatcher)
 	if err != nil {
 		return nil, fmt.Errorf("httpserver: auth: %w", err)
 	}
@@ -145,7 +156,8 @@ func New(cfg *config.Config, logger *slog.Logger, db *pgxpool.Pool, rdb *redis.C
 		engine:          engine,
 		limiter:         limiter,
 		auth:            authSvc,
-		notifier:        settings.notifier,
+		notifier:        dispatcher,
+		dispatcher:      dispatcher,
 		cleanupInterval: settings.cleanupInterval,
 	}
 
@@ -185,11 +197,15 @@ func New(cfg *config.Config, logger *slog.Logger, db *pgxpool.Pool, rdb *redis.C
 		s.registerCartRoutes(cart.NewHandler(cartSvc))
 
 		orderOpts := make([]orders.Option, 0, 1)
-		paymentOpts := make([]payments.Option, 0, 1)
+		paymentOpts := make([]payments.Option, 0, 2)
 		if settings.paymentGateway != nil {
 			orderOpts = append(orderOpts, orders.WithGateway(settings.paymentGateway))
 			paymentOpts = append(paymentOpts, payments.WithGateway(settings.paymentGateway))
 		}
+		notificationSvc := notifications.NewService(db, logger, dispatcher.Inner(), dispatcher)
+		s.notifications = notificationSvc
+		orderOpts = append(orderOpts, orders.WithEventSink(notificationSvc))
+		paymentOpts = append(paymentOpts, payments.WithEventSink(notificationSvc), payments.WithRefundNotifier(notificationSvc))
 
 		ordersSvc, err := orders.NewService(cfg, logger, db, cartSvc, orderOpts...)
 		if err != nil {
@@ -202,6 +218,12 @@ func New(cfg *config.Config, logger *slog.Logger, db *pgxpool.Pool, rdb *redis.C
 			return nil, fmt.Errorf("httpserver: payments: %w", err)
 		}
 		s.registerPaymentsRoutes(payments.NewHandler(paymentsSvc))
+
+		contactSvc, err := contact.NewService(logger, db, dispatcher)
+		if err != nil {
+			return nil, fmt.Errorf("httpserver: contact: %w", err)
+		}
+		s.registerContactRoutes(contact.NewHandler(contactSvc))
 	}
 
 	engine.NoRoute(func(c *gin.Context) {
@@ -211,6 +233,7 @@ func New(cfg *config.Config, logger *slog.Logger, db *pgxpool.Pool, rdb *redis.C
 		response.Error(c, http.StatusMethodNotAllowed, response.CodeMethodNotAllowed, "method not allowed")
 	})
 
+	cleanupDispatcher = false
 	return s, nil
 }
 
@@ -363,6 +386,34 @@ func (s *Server) Limiter() *ratelimit.Limiter {
 // Auth exposes the auth service for housekeeping and tests.
 func (s *Server) Auth() *auth.Service {
 	return s.auth
+}
+
+// Notifier exposes the async notification dispatcher.
+func (s *Server) Notifier() notify.Notifier {
+	if s == nil {
+		return nil
+	}
+	return s.notifier
+}
+
+// Notifications exposes the event-driven notification service when a database
+// is configured.
+func (s *Server) Notifications() *notifications.Service {
+	if s == nil {
+		return nil
+	}
+	return s.notifications
+}
+
+// Close drains the notification worker and releases background resources. It is
+// safe to call multiple times.
+func (s *Server) Close() {
+	if s == nil {
+		return
+	}
+	if s.dispatcher != nil {
+		s.dispatcher.Close()
+	}
 }
 
 // StartHousekeeping launches the auth housekeeping loop. It runs an immediate

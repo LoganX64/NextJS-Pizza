@@ -24,6 +24,28 @@ func (q *Queries) CountContactMessages(ctx context.Context) (int64, error) {
 	return column_1, err
 }
 
+const countContactMessagesFiltered = `-- name: CountContactMessagesFiltered :one
+SELECT COUNT(*)::BIGINT FROM contact_messages
+WHERE ($1::text IS NULL OR status = $1::text)
+  AND ($2::text IS NULL OR
+       strpos(lower(name), lower($2::text)) > 0 OR
+       strpos(lower(email::text), lower($2::text)) > 0 OR
+       strpos(lower(subject), lower($2::text)) > 0 OR
+       strpos(lower(message), lower($2::text)) > 0)
+`
+
+type CountContactMessagesFilteredParams struct {
+	Status pgtype.Text `json:"status"`
+	Q      pgtype.Text `json:"q"`
+}
+
+func (q *Queries) CountContactMessagesFiltered(ctx context.Context, arg CountContactMessagesFilteredParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countContactMessagesFiltered, arg.Status, arg.Q)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const countContactMessagesByStatus = `-- name: CountContactMessagesByStatus :one
 SELECT COUNT(*)::BIGINT FROM contact_messages
 WHERE status = $1
@@ -125,6 +147,59 @@ type ListContactMessagesParams struct {
 
 func (q *Queries) ListContactMessages(ctx context.Context, arg ListContactMessagesParams) ([]ContactMessage, error) {
 	rows, err := q.db.Query(ctx, listContactMessages, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ContactMessage{}
+	for rows.Next() {
+		var i ContactMessage
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Name,
+			&i.Email,
+			&i.Subject,
+			&i.Message,
+			&i.Status,
+			&i.AdminNote,
+			&i.RepliedByUserID,
+			&i.RepliedAt,
+			&i.Ip,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listContactMessagesFiltered = `-- name: ListContactMessagesFiltered :many
+SELECT id, user_id, name, email, subject, message, status, admin_note, replied_by_user_id, replied_at, ip, created_at, updated_at FROM contact_messages
+WHERE ($1::text IS NULL OR status = $1::text)
+  AND ($2::text IS NULL OR
+       strpos(lower(name), lower($2::text)) > 0 OR
+       strpos(lower(email::text), lower($2::text)) > 0 OR
+       strpos(lower(subject), lower($2::text)) > 0 OR
+       strpos(lower(message), lower($2::text)) > 0)
+ORDER BY created_at DESC, id DESC
+LIMIT $3 OFFSET $4
+`
+
+type ListContactMessagesFilteredParams struct {
+	Status pgtype.Text `json:"status"`
+	Q      pgtype.Text `json:"q"`
+	Limit  int32       `json:"limit"`
+	Offset int32       `json:"offset"`
+}
+
+func (q *Queries) ListContactMessagesFiltered(ctx context.Context, arg ListContactMessagesFilteredParams) ([]ContactMessage, error) {
+	rows, err := q.db.Query(ctx, listContactMessagesFiltered, arg.Status, arg.Q, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}

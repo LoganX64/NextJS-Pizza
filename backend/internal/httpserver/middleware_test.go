@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -22,9 +23,26 @@ import (
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/testutil"
 )
 
+type testSyncBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *testSyncBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *testSyncBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
+}
+
 type testApp struct {
 	server *httpserver.Server
-	logs   *bytes.Buffer
+	logs   *testSyncBuffer
 	cfg    *config.Config
 }
 
@@ -34,12 +52,13 @@ func newTestApp(t *testing.T, mutate func(*config.Config)) *testApp {
 	if mutate != nil {
 		mutate(cfg)
 	}
-	var buf bytes.Buffer
+	var buf testSyncBuffer
 	logger := slog.New(slog.NewJSONHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	server, err := httpserver.New(cfg, logger, nil, nil)
 	if err != nil {
 		t.Fatalf("httpserver.New: %v", err)
 	}
+	t.Cleanup(server.Close)
 	return &testApp{server: server, logs: &buf, cfg: cfg}
 }
 
@@ -62,7 +81,7 @@ func decodeError(t *testing.T, w *httptest.ResponseRecorder) response.ErrorRespo
 	return body
 }
 
-func logEntries(t *testing.T, buf *bytes.Buffer) []map[string]any {
+func logEntries(t *testing.T, buf *testSyncBuffer) []map[string]any {
 	t.Helper()
 	var entries []map[string]any
 	for _, line := range strings.Split(strings.TrimSpace(buf.String()), "\n") {

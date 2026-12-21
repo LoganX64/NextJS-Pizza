@@ -66,6 +66,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	defer app.Close()
 
 	// Create the signal context before serving so housekeeping runs from
 	// startup and stops on shutdown, after the HTTP server has drained.

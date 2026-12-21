@@ -77,7 +77,7 @@ func TestM3ForgotPasswordAndResetFlow(t *testing.T) {
 	if msg.Message != auth.MessageForgotPassword {
 		t.Errorf("forgot-password message = %q", msg.Message)
 	}
-	if got := len(app.notifier.Resets()); got != before+1 {
+	if got := len(app.notifier.WaitResets(t, before+1)); got != before+1 {
 		t.Fatalf("reset notifier delta = %d, want 1", got-before)
 	}
 	reset := app.notifier.LastReset(t)
@@ -184,7 +184,7 @@ func TestM3ResetPasswordExpiredToken(t *testing.T) {
 	if w := app.do(t, http.MethodPost, "/api/v1/auth/forgot-password", map[string]any{"email": "expired-reset@example.com"}); w.Code != http.StatusAccepted {
 		t.Fatalf("forgot status = %d, body=%s", w.Code, w.Body.String())
 	}
-	expiredToken := parseTokenFromLink(t, app.notifier.LastReset(t).Link)
+	expiredToken := parseTokenFromLink(t, app.notifier.WaitResets(t, 1)[0].Link)
 	mustExec(t, app.pool, `UPDATE auth_action_tokens SET expires_at = now() - interval '1 minute' WHERE token_hash = $1`, sha256Hex(expiredToken))
 	w := app.do(t, http.MethodPost, "/api/v1/auth/reset-password", map[string]any{"token": expiredToken, "newPassword": "NewPizza5678"})
 	m3ExpectError(t, w, http.StatusBadRequest, response.CodeValidationError)
@@ -569,7 +569,7 @@ func TestM3AuthLoggingDoesNotLeakSecrets(t *testing.T) {
 	if w.Code != http.StatusAccepted {
 		t.Fatalf("forgot status = %d, body=%s", w.Code, w.Body.String())
 	}
-	resetLink := app.notifier.LastReset(t).Link
+	resetLink := app.notifier.WaitResets(t, 1)[0].Link
 	resetToken := parseTokenFromLink(t, resetLink)
 
 	w = app.do(t, http.MethodPost, "/api/v1/auth/reset-password", map[string]any{"token": resetToken, "newPassword": newPassword})

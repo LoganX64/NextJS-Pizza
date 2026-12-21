@@ -179,8 +179,9 @@ func m4AccRegister(t *testing.T, app *m3App, payload map[string]any, opts ...m3O
 	return app.do(t, http.MethodPost, "/api/v1/auth/register", payload, opts...)
 }
 
-func m4AccVerifyLastOTP(t *testing.T, app *m3App, email string) m3AuthData {
+func m4AccVerifyLastOTP(t *testing.T, app *m3App, email string, wantOTPs int) m3AuthData {
 	t.Helper()
+	app.notifier.WaitOTPs(t, wantOTPs)
 	code := app.notifier.LastOTP(t).Code
 	w := verifyEmail(t, app, email, code)
 	if w.Code != http.StatusOK {
@@ -703,6 +704,7 @@ func TestM4AccountAvatarPresets(t *testing.T) {
 				if tc.avatarKey != nil {
 					payload["avatarKey"] = *tc.avatarKey
 				}
+				otpBefore := len(app.notifier.OTPs())
 				w := m4AccRegister(t, app, payload)
 				if w.Code != http.StatusCreated {
 					t.Fatalf("register status = %d, want 201 (body=%q)", w.Code, w.Body.String())
@@ -721,7 +723,7 @@ func TestM4AccountAvatarPresets(t *testing.T) {
 					t.Errorf("registered gender = %q, want %q", m4AccStrVal(reg.User.Gender), m4AccStrVal(tc.wantGender))
 				}
 
-				session := m4AccVerifyLastOTP(t, app, tc.email)
+				session := m4AccVerifyLastOTP(t, app, tc.email, otpBefore+1)
 				userID := m3UserID(t, app.pool, tc.email)
 				gu, row := m4AccFetchPersisted(t, app, userID, session.AccessToken)
 				if gu.AvatarKey != tc.wantAvatar {
@@ -761,11 +763,12 @@ func TestM4AccountAvatarPresets(t *testing.T) {
 	t.Run("D37 gender changes never replace avatar", func(t *testing.T) {
 		payload := m4AccBaseRegisterPayload("d37@example.com", "Pizza1234")
 		payload["gender"] = "male"
+		d37OTPs := len(app.notifier.OTPs())
 		w := m4AccRegister(t, app, payload)
 		if w.Code != http.StatusCreated {
 			t.Fatalf("register status = %d, want 201 (body=%q)", w.Code, w.Body.String())
 		}
-		session := m4AccVerifyLastOTP(t, app, "d37@example.com")
+		session := m4AccVerifyLastOTP(t, app, "d37@example.com", d37OTPs+1)
 		userID := m3UserID(t, app.pool, "d37@example.com")
 		token := session.AccessToken
 
@@ -852,7 +855,7 @@ func TestM4AccountAvatarPresets(t *testing.T) {
 		if reg.User.AvatarKey != "custom-key" {
 			t.Errorf("registered avatarKey = %q, want custom-key", reg.User.AvatarKey)
 		}
-		session := m4AccVerifyLastOTP(t, customApp, "custom-avatar@example.com")
+		session := m4AccVerifyLastOTP(t, customApp, "custom-avatar@example.com", 1)
 		userID := m3UserID(t, customApp.pool, "custom-avatar@example.com")
 
 		w = m4AccPatchMe(t, customApp, session.AccessToken, map[string]any{"avatarKey": "neutral-default"})
@@ -1122,6 +1125,7 @@ func TestM4AccountDeleteFlow(t *testing.T) {
 
 	// The original email is immediately reusable.
 	m3FlushRateLimits(t, app)
+	reRegOTPs := len(app.notifier.OTPs())
 	wReg := m3Register(t, app, email, newPassword)
 	if wReg.Code != http.StatusCreated {
 		t.Fatalf("re-register after delete status = %d, want 201 (body=%q)", wReg.Code, wReg.Body.String())
@@ -1168,7 +1172,7 @@ func TestM4AccountDeleteFlow(t *testing.T) {
 
 	// Verify the new account and exercise deletion with its own session.
 	m3FlushRateLimits(t, app)
-	newSession := m4AccVerifyLastOTP(t, app, email)
+	newSession := m4AccVerifyLastOTP(t, app, email, reRegOTPs+1)
 
 	wWrong := app.do(t, http.MethodDelete, "/api/v1/users/me", map[string]any{"password": password}, withBearer(newSession.AccessToken))
 	env := m4AccExpectValidationField(t, wWrong, "password")

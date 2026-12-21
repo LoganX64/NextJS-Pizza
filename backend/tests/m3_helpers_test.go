@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -40,26 +41,186 @@ type capturedReset struct {
 	ExpiresIn time.Duration
 }
 
-// captureNotifier records transactional emails synchronously for assertions.
+type capturedMessage struct {
+	Template  string
+	To        string
+	FullName  string
+	Subject   string
+	Text      string
+	HTML      string
+	Order     notify.OrderEmailData
+	Refund    notify.RefundEmailData
+	Contact   notify.ContactEmailData
+	OrderSet  bool
+	RefundSet bool
+}
+
+// syncBuffer is a goroutine-safe bytes.Buffer for capturing slog output while
+// the async notification worker is running.
+type syncBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *syncBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *syncBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
+}
+
+// captureNotifier records emails delivered by the async notification worker.
 type captureNotifier struct {
-	mu     sync.Mutex
-	otps   []capturedOTP
-	resets []capturedReset
+	mu       sync.Mutex
+	otps     []capturedOTP
+	resets   []capturedReset
+	messages []capturedMessage
+	failures map[string]error
 }
 
 var _ notify.Notifier = (*captureNotifier)(nil)
 
+// Fail makes subsequent sends for template return err without recording.
+func (n *captureNotifier) Fail(template string, err error) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	if n.failures == nil {
+		n.failures = make(map[string]error)
+	}
+	n.failures[template] = err
+}
+
+func (n *captureNotifier) failureLocked(template string) error {
+	if n.failures == nil {
+		return nil
+	}
+	return n.failures[template]
+}
+
 func (n *captureNotifier) SendVerificationOTP(_ context.Context, to, fullName, code string, expiresIn time.Duration) error {
 	n.mu.Lock()
 	defer n.mu.Unlock()
+	if err := n.failureLocked(notify.TemplateVerificationOTP); err != nil {
+		return err
+	}
 	n.otps = append(n.otps, capturedOTP{To: to, FullName: fullName, Code: code, ExpiresIn: expiresIn})
+	n.messages = append(n.messages, capturedMessage{
+		Template: notify.TemplateVerificationOTP,
+		To:       to,
+		FullName: fullName,
+	})
 	return nil
 }
 
 func (n *captureNotifier) SendPasswordReset(_ context.Context, to, fullName, link string, expiresIn time.Duration) error {
 	n.mu.Lock()
 	defer n.mu.Unlock()
+	if err := n.failureLocked(notify.TemplatePasswordReset); err != nil {
+		return err
+	}
 	n.resets = append(n.resets, capturedReset{To: to, FullName: fullName, Link: link, ExpiresIn: expiresIn})
+	n.messages = append(n.messages, capturedMessage{
+		Template: notify.TemplatePasswordReset,
+		To:       to,
+		FullName: fullName,
+		Text:     link,
+	})
+	return nil
+}
+
+func (n *captureNotifier) SendOrderPlaced(_ context.Context, to, fullName string, data notify.OrderEmailData) error {
+	return n.recordMessage(capturedMessage{
+		Template: notify.TemplateOrderPlaced,
+		To:       to,
+		FullName: fullName,
+		Order:    data,
+		OrderSet: true,
+	})
+}
+
+func (n *captureNotifier) SendOrderOutForDelivery(_ context.Context, to, fullName string, data notify.OrderEmailData) error {
+	return n.recordMessage(capturedMessage{
+		Template: notify.TemplateOrderOutForDelivery,
+		To:       to,
+		FullName: fullName,
+		Order:    data,
+		OrderSet: true,
+	})
+}
+
+func (n *captureNotifier) SendOrderDelivered(_ context.Context, to, fullName string, data notify.OrderEmailData) error {
+	return n.recordMessage(capturedMessage{
+		Template: notify.TemplateOrderDelivered,
+		To:       to,
+		FullName: fullName,
+		Order:    data,
+		OrderSet: true,
+	})
+}
+
+func (n *captureNotifier) SendOrderCancelled(_ context.Context, to, fullName string, data notify.OrderEmailData) error {
+	return n.recordMessage(capturedMessage{
+		Template: notify.TemplateOrderCancelled,
+		To:       to,
+		FullName: fullName,
+		Order:    data,
+		OrderSet: true,
+	})
+}
+
+func (n *captureNotifier) SendRefundProcessed(_ context.Context, to, fullName string, data notify.RefundEmailData) error {
+	return n.recordMessage(capturedMessage{
+		Template:  notify.TemplateRefundProcessed,
+		To:        to,
+		FullName:  fullName,
+		Refund:    data,
+		RefundSet: true,
+	})
+}
+
+func (n *captureNotifier) SendContactAck(_ context.Context, to, name string, data notify.ContactEmailData) error {
+	return n.recordMessage(capturedMessage{
+		Template: notify.TemplateContactAck,
+		To:       to,
+		FullName: name,
+		Contact:  data,
+	})
+}
+
+func (n *captureNotifier) SendContactReply(_ context.Context, to, name string, data notify.ContactEmailData) error {
+	return n.recordMessage(capturedMessage{
+		Template: notify.TemplateContactReply,
+		To:       to,
+		FullName: name,
+		Contact:  data,
+	})
+}
+
+func (n *captureNotifier) SendOptionalUpdate(_ context.Context, to, fullName string, notificationsEnabled bool, subject, body string) error {
+	if !notificationsEnabled {
+		return nil
+	}
+	return n.recordMessage(capturedMessage{
+		Template: notify.TemplateOptionalUpdate,
+		To:       to,
+		FullName: fullName,
+		Subject:  subject,
+		Text:     body,
+	})
+}
+
+func (n *captureNotifier) recordMessage(msg capturedMessage) error {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	if err := n.failureLocked(msg.Template); err != nil {
+		return err
+	}
+	n.messages = append(n.messages, msg)
 	return nil
 }
 
@@ -67,6 +228,14 @@ func (n *captureNotifier) OTPs() []capturedOTP {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	return append([]capturedOTP(nil), n.otps...)
+}
+
+func (n *captureNotifier) WaitOTPs(t *testing.T, want int) []capturedOTP {
+	t.Helper()
+	waitForCapture(t, fmt.Sprintf("%d verification OTPs", want), func() bool {
+		return len(n.OTPs()) >= want
+	})
+	return n.OTPs()
 }
 
 func (n *captureNotifier) LastOTP(t *testing.T) capturedOTP {
@@ -85,6 +254,14 @@ func (n *captureNotifier) Resets() []capturedReset {
 	return append([]capturedReset(nil), n.resets...)
 }
 
+func (n *captureNotifier) WaitResets(t *testing.T, want int) []capturedReset {
+	t.Helper()
+	waitForCapture(t, fmt.Sprintf("%d password resets", want), func() bool {
+		return len(n.Resets()) >= want
+	})
+	return n.Resets()
+}
+
 func (n *captureNotifier) LastReset(t *testing.T) capturedReset {
 	t.Helper()
 	n.mu.Lock()
@@ -95,13 +272,61 @@ func (n *captureNotifier) LastReset(t *testing.T) capturedReset {
 	return n.resets[len(n.resets)-1]
 }
 
+func (n *captureNotifier) Messages() []capturedMessage {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return append([]capturedMessage(nil), n.messages...)
+}
+
+func (n *captureNotifier) MessagesByTemplate(template string) []capturedMessage {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	var out []capturedMessage
+	for _, msg := range n.messages {
+		if msg.Template == template {
+			out = append(out, msg)
+		}
+	}
+	return out
+}
+
+func (n *captureNotifier) WaitMessages(t *testing.T, want int) []capturedMessage {
+	t.Helper()
+	waitForCapture(t, fmt.Sprintf("%d messages", want), func() bool {
+		return len(n.Messages()) >= want
+	})
+	return n.Messages()
+}
+
+func (n *captureNotifier) WaitTemplate(t *testing.T, template string, want int) []capturedMessage {
+	t.Helper()
+	waitForCapture(t, fmt.Sprintf("%d %s messages", want, template), func() bool {
+		return len(n.MessagesByTemplate(template)) >= want
+	})
+	return n.MessagesByTemplate(template)
+}
+
+func waitForCapture(t *testing.T, label string, cond func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(3 * time.Second)
+	for {
+		if cond() {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out waiting for %s", label)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}
+
 type m3App struct {
 	server   *httpserver.Server
 	cfg      *config.Config
 	pool     *pgxpool.Pool
 	rdb      *redis.Client
 	notifier *captureNotifier
-	logs     *bytes.Buffer
+	logs     *syncBuffer
 }
 
 func newM3App(t *testing.T, mutate func(*config.Config), opts ...httpserver.Option) *m3App {
@@ -115,7 +340,7 @@ func newM3App(t *testing.T, mutate func(*config.Config), opts ...httpserver.Opti
 	rdb := testutil.NewTestRedis(t, cfg)
 	testutil.FlushRedis(t, rdb)
 
-	var buf bytes.Buffer
+	var buf syncBuffer
 	logger := slog.New(slog.NewJSONHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	notifier := &captureNotifier{}
 	allOpts := append([]httpserver.Option{httpserver.WithNotifier(notifier)}, opts...)
@@ -123,6 +348,7 @@ func newM3App(t *testing.T, mutate func(*config.Config), opts ...httpserver.Opti
 	if err != nil {
 		t.Fatalf("httpserver.New: %v", err)
 	}
+	t.Cleanup(server.Close)
 	return &m3App{
 		server:   server,
 		cfg:      cfg,
@@ -296,7 +522,7 @@ func registerAndGetOTP(t *testing.T, app *m3App, email, password string) (uuid.U
 	if hasRefreshCookie(w) {
 		t.Fatalf("register must not set a refresh cookie")
 	}
-	otps := app.notifier.OTPs()
+	otps := app.notifier.WaitOTPs(t, before+1)
 	if len(otps) != before+1 {
 		t.Fatalf("register notifier OTP count delta = %d, want 1", len(otps)-before)
 	}

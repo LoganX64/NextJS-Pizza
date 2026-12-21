@@ -87,7 +87,7 @@ func TestM3RegisterSuccessAndValidation(t *testing.T) {
 		t.Errorf("user.id = %v, want string", user["id"])
 	}
 
-	otps := app.notifier.OTPs()
+	otps := app.notifier.WaitOTPs(t, 1)
 	if len(otps) != 1 {
 		t.Fatalf("captured OTP calls = %d, want 1", len(otps))
 	}
@@ -401,7 +401,7 @@ func TestM3VerifyEmailAttemptsExpiryAndErrors(t *testing.T) {
 	if w.Code != http.StatusAccepted {
 		t.Fatalf("resend status = %d, body=%s", w.Code, w.Body.String())
 	}
-	otps := app.notifier.OTPs()
+	otps := app.notifier.WaitOTPs(t, before+1)
 	if len(otps) != before+1 {
 		t.Fatalf("resend OTP delta = %d, want 1", len(otps)-before)
 	}
@@ -443,7 +443,7 @@ func TestM3ResendVerification(t *testing.T) {
 	if w := m3Register(t, app, "resend@example.com", "Pizza1234"); w.Code != http.StatusCreated {
 		t.Fatalf("register status = %d, body=%s", w.Code, w.Body.String())
 	}
-	firstCode := app.notifier.LastOTP(t).Code
+	firstCode := app.notifier.WaitOTPs(t, 1)[0].Code
 
 	// Immediate resend is rate-limited by the 60-second cooldown.
 	w := app.do(t, http.MethodPost, "/api/v1/auth/resend-verification", map[string]any{"email": "resend@example.com"})
@@ -457,7 +457,7 @@ func TestM3ResendVerification(t *testing.T) {
 	if w := m3Register(t, app, "verified@example.com", "Pizza1234"); w.Code != http.StatusCreated {
 		t.Fatalf("register verified status = %d", w.Code)
 	}
-	verifiedCode := app.notifier.LastOTP(t).Code
+	verifiedCode := app.notifier.WaitOTPs(t, 2)[1].Code
 	if w := verifyEmail(t, app, "verified@example.com", verifiedCode); w.Code != http.StatusOK {
 		t.Fatalf("verify status = %d, body=%s", w.Code, w.Body.String())
 	}
@@ -469,7 +469,7 @@ func TestM3ResendVerification(t *testing.T) {
 	m3FlushRateLimits(t, app)
 	mustExec(t, app.pool, `UPDATE users SET is_blocked = true WHERE email = 'blocked-resend@example.com'`)
 
-	before := len(app.notifier.OTPs())
+	before := len(app.notifier.WaitOTPs(t, 3))
 	for _, email := range []string{"unknown-resend@example.com", "verified@example.com", "blocked-resend@example.com"} {
 		w := app.do(t, http.MethodPost, "/api/v1/auth/resend-verification", map[string]any{"email": email})
 		if w.Code != http.StatusAccepted {
@@ -494,7 +494,7 @@ func TestM3ResendVerification(t *testing.T) {
 	if w.Code != http.StatusAccepted {
 		t.Fatalf("resend status = %d, body=%s", w.Code, w.Body.String())
 	}
-	if got := len(app.notifier.OTPs()); got != before+1 {
+	if got := len(app.notifier.WaitOTPs(t, before+1)); got != before+1 {
 		t.Fatalf("resend OTP delta = %d, want 1", got-before)
 	}
 	secondCode := app.notifier.LastOTP(t).Code
@@ -536,7 +536,7 @@ func TestM3ResendHourlyCapAndCooldownTiming(t *testing.T) {
 	time.Sleep(40 * time.Millisecond)
 	w := app.do(t, http.MethodPost, "/api/v1/auth/resend-verification", map[string]any{"email": "cap@example.com"})
 	m3ExpectError(t, w, http.StatusTooManyRequests, response.CodeRateLimited)
-	if got := len(app.notifier.OTPs()); got != 6 {
+	if got := len(app.notifier.WaitOTPs(t, 6)); got != 6 {
 		t.Errorf("OTP emails = %d, want 6 (1 register + 5 resends)", got)
 	}
 }

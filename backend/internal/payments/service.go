@@ -47,17 +47,24 @@ func loadKolkataLocation() *time.Location {
 	return time.FixedZone("IST", 5*3600+30*60)
 }
 
+// RefundNotifier receives processed-refund notifications after commit. It is
+// best-effort and must not block the request path.
+type RefundNotifier interface {
+	NotifyRefundProcessed(ctx context.Context, orderID, refundID uuid.UUID)
+}
+
 // Service implements the mock payment lifecycle: intent creation, client
 // verification, signed webhooks, payment reads, admin refunds, manual payment
 // status reconciliation and the admin payment/refund ledgers.
 type Service struct {
-	cfg    *config.Config
-	logger *slog.Logger
-	pool   *pgxpool.Pool
-	q      *sqlc.Queries
-	gw     gateway.Gateway
-	now    func() time.Time
-	events orders.EventSink
+	cfg            *config.Config
+	logger         *slog.Logger
+	pool           *pgxpool.Pool
+	q              *sqlc.Queries
+	gw             gateway.Gateway
+	now            func() time.Time
+	events         orders.EventSink
+	refundNotifier RefundNotifier
 }
 
 // Option customizes optional payment service dependencies (gateway, clock and
@@ -88,6 +95,15 @@ func WithEventSink(sink orders.EventSink) Option {
 	return func(s *Service) {
 		if sink != nil {
 			s.events = sink
+		}
+	}
+}
+
+// WithRefundNotifier overrides the best-effort processed-refund notifier.
+func WithRefundNotifier(notifier RefundNotifier) Option {
+	return func(s *Service) {
+		if notifier != nil {
+			s.refundNotifier = notifier
 		}
 	}
 }
@@ -705,6 +721,7 @@ func (s *Service) handleRefundProcessed(ctx context.Context, event gateway.Webho
 	if err := tx.Commit(ctx); err != nil {
 		return s.internalError(ctx, "webhook_refund_commit", err)
 	}
+	s.notifyRefundProcessed(ctx, refundRow.OrderID, refundRow.ID)
 	return nil
 }
 
@@ -795,6 +812,7 @@ func (s *Service) CreateAdminRefund(ctx context.Context, adminID uuid.UUID, orde
 	if err := tx.Commit(ctx); err != nil {
 		return Refund{}, s.internalError(ctx, "admin_refund_commit", err)
 	}
+	s.notifyRefundProcessed(ctx, order.ID, result.Refund.ID)
 	return refundFromRow(result.Refund), nil
 }
 
@@ -1202,6 +1220,13 @@ func (s *Service) emitEvent(ctx context.Context, event orders.OrderEvent) {
 		return
 	}
 	s.events.EmitOrderEvent(ctx, event)
+}
+
+func (s *Service) notifyRefundProcessed(ctx context.Context, orderID, refundID uuid.UUID) {
+	if s.refundNotifier == nil {
+		return
+	}
+	s.refundNotifier.NotifyRefundProcessed(ctx, orderID, refundID)
 }
 
 // internalError logs only the operation scope and error type and returns the

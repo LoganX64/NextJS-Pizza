@@ -1,7 +1,6 @@
 package tests
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -26,7 +25,7 @@ type integrationApp struct {
 	cfg    *config.Config
 	pool   *pgxpool.Pool
 	rdb    *redis.Client
-	logs   *bytes.Buffer
+	logs   *syncBuffer
 }
 
 func newIntegrationApp(t *testing.T, mutate func(*config.Config)) *integrationApp {
@@ -40,12 +39,13 @@ func newIntegrationApp(t *testing.T, mutate func(*config.Config)) *integrationAp
 	rdb := testutil.NewTestRedis(t, cfg)
 	testutil.FlushRedis(t, rdb)
 
-	var buf bytes.Buffer
+	var buf syncBuffer
 	logger := slog.New(slog.NewJSONHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	server, err := httpserver.New(cfg, logger, pool, rdb)
 	if err != nil {
 		t.Fatalf("httpserver.New: %v", err)
 	}
+	t.Cleanup(server.Close)
 	return &integrationApp{server: server, cfg: cfg, pool: pool, rdb: rdb, logs: &buf}
 }
 
@@ -182,6 +182,7 @@ func TestReadyzReturns503WhenDatabaseIsDown(t *testing.T) {
 	if err != nil {
 		t.Fatalf("httpserver.New: %v", err)
 	}
+	t.Cleanup(server.Close)
 	req := httptest.NewRequest(http.MethodGet, "/readyz", nil)
 	req.RemoteAddr = "192.0.2.1:4321"
 	w := httptest.NewRecorder()
@@ -218,6 +219,7 @@ func TestReadyzIgnoresRedisOutage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("httpserver.New: %v", err)
 	}
+	t.Cleanup(server.Close)
 	req := httptest.NewRequest(http.MethodGet, "/readyz", nil)
 	req.RemoteAddr = "192.0.2.1:4321"
 	w := httptest.NewRecorder()
