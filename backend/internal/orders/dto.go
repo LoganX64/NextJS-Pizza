@@ -423,6 +423,12 @@ func paymentDTOFromRow(row sqlc.Payment) Payment {
 	}
 }
 
+// OrderSummaryFromRow converts a persisted order row and its items into the
+// list-summary DTO shared by customer and admin order lists.
+func OrderSummaryFromRow(row sqlc.Order, items []sqlc.OrderItem) OrderSummary {
+	return orderSummaryFromRow(row, items)
+}
+
 func orderSummaryFromRow(row sqlc.Order, items []sqlc.OrderItem) OrderSummary {
 	preview := make([]string, 0, 2)
 	for i, item := range items {

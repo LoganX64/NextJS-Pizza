@@ -16,6 +16,7 @@ import (
 
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/account"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/address"
+	"github.com/LoganX64/NextJS-Pizza/backend/internal/admin"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/auth"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/cart"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/catalog"
@@ -113,6 +114,7 @@ func New(cfg *config.Config, logger *slog.Logger, db *pgxpool.Pool, rdb *redis.C
 
 	engine.Use(
 		RequestID(),
+		ClientIPContext(),
 		AccessLog(logger),
 		Recovery(logger),
 		SecurityHeaders(cfg.AppEnv == config.EnvProduction),
@@ -224,6 +226,17 @@ func New(cfg *config.Config, logger *slog.Logger, db *pgxpool.Pool, rdb *redis.C
 			return nil, fmt.Errorf("httpserver: contact: %w", err)
 		}
 		s.registerContactRoutes(contact.NewHandler(contactSvc))
+
+		adminOpts := make([]admin.Option, 0, 2)
+		if settings.paymentGateway != nil {
+			adminOpts = append(adminOpts, admin.WithGateway(settings.paymentGateway))
+		}
+		adminOpts = append(adminOpts, admin.WithEventSink(notificationSvc))
+		adminSvc, err := admin.NewService(cfg, logger, db, adminOpts...)
+		if err != nil {
+			return nil, fmt.Errorf("httpserver: admin: %w", err)
+		}
+		s.registerAdminRoutes(admin.NewHandler(adminSvc))
 	}
 
 	engine.NoRoute(func(c *gin.Context) {
