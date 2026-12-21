@@ -402,6 +402,11 @@ func orderStatusHistoryFromRow(row sqlc.OrderStatusHistory) OrderStatusHistory {
 	}
 }
 
+// PaymentFromRow converts a persisted payment row into its API DTO.
+func PaymentFromRow(row sqlc.Payment) Payment {
+	return paymentDTOFromRow(row)
+}
+
 func paymentDTOFromRow(row sqlc.Payment) Payment {
 	return Payment{
 		ID:                row.ID.String(),

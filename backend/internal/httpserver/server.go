@@ -23,6 +23,8 @@ import (
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/database"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/notify"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/orders"
+	"github.com/LoganX64/NextJS-Pizza/backend/internal/payments"
+	"github.com/LoganX64/NextJS-Pizza/backend/internal/payments/gateway"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/pricing"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/ratelimit"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/response"
@@ -40,12 +42,21 @@ type Option func(*options)
 type options struct {
 	notifier        notify.Notifier
 	cleanupInterval time.Duration
+	paymentGateway  gateway.Gateway
 }
 
 // WithNotifier overrides the email notifier used by the auth service.
 func WithNotifier(n notify.Notifier) Option {
 	return func(o *options) {
 		o.notifier = n
+	}
+}
+
+// WithPaymentGateway overrides the payment provider gateway used by the orders
+// refund flow and the payments service.
+func WithPaymentGateway(gw gateway.Gateway) Option {
+	return func(o *options) {
+		o.paymentGateway = gw
 	}
 }
 
@@ -173,11 +184,24 @@ func New(cfg *config.Config, logger *slog.Logger, db *pgxpool.Pool, rdb *redis.C
 		}
 		s.registerCartRoutes(cart.NewHandler(cartSvc))
 
-		ordersSvc, err := orders.NewService(cfg, logger, db, cartSvc)
+		orderOpts := make([]orders.Option, 0, 1)
+		paymentOpts := make([]payments.Option, 0, 1)
+		if settings.paymentGateway != nil {
+			orderOpts = append(orderOpts, orders.WithGateway(settings.paymentGateway))
+			paymentOpts = append(paymentOpts, payments.WithGateway(settings.paymentGateway))
+		}
+
+		ordersSvc, err := orders.NewService(cfg, logger, db, cartSvc, orderOpts...)
 		if err != nil {
 			return nil, fmt.Errorf("httpserver: orders: %w", err)
 		}
 		s.registerOrdersRoutes(orders.NewHandler(ordersSvc))
+
+		paymentsSvc, err := payments.NewService(cfg, logger, db, paymentOpts...)
+		if err != nil {
+			return nil, fmt.Errorf("httpserver: payments: %w", err)
+		}
+		s.registerPaymentsRoutes(payments.NewHandler(paymentsSvc))
 	}
 
 	engine.NoRoute(func(c *gin.Context) {

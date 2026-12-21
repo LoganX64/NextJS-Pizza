@@ -12,6 +12,58 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const clearExpiredPaymentIdempotencyKeys = `-- name: ClearExpiredPaymentIdempotencyKeys :exec
+UPDATE payments
+SET idempotency_key = NULL
+WHERE order_id = $1
+  AND idempotency_key IS NOT NULL
+  AND created_at < now() - INTERVAL '24 hours'
+`
+
+func (q *Queries) ClearExpiredPaymentIdempotencyKeys(ctx context.Context, orderID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, clearExpiredPaymentIdempotencyKeys, orderID)
+	return err
+}
+
+const countAdminPayments = `-- name: CountAdminPayments :one
+SELECT COUNT(*)::BIGINT FROM payments
+WHERE ($1::text IS NULL OR status = $1::text)
+  AND ($2::text IS NULL OR provider = $2::text)
+  AND ($3::timestamptz IS NULL OR created_at >= $3::timestamptz)
+  AND ($4::timestamptz IS NULL OR created_at < $4::timestamptz)
+`
+
+type CountAdminPaymentsParams struct {
+	Status   pgtype.Text        `json:"status"`
+	Provider pgtype.Text        `json:"provider"`
+	FromTs   pgtype.Timestamptz `json:"from_ts"`
+	ToTs     pgtype.Timestamptz `json:"to_ts"`
+}
+
+func (q *Queries) CountAdminPayments(ctx context.Context, arg CountAdminPaymentsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countAdminPayments,
+		arg.Status,
+		arg.Provider,
+		arg.FromTs,
+		arg.ToTs,
+	)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const countAdminRefunds = `-- name: CountAdminRefunds :one
+SELECT COUNT(*)::BIGINT FROM refunds
+WHERE ($1::text IS NULL OR status = $1::text)
+`
+
+func (q *Queries) CountAdminRefunds(ctx context.Context, status pgtype.Text) (int64, error) {
+	row := q.db.QueryRow(ctx, countAdminRefunds, status)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const createPayment = `-- name: CreatePayment :one
 INSERT INTO payments (
     id, order_id, provider, provider_order_id, provider_payment_id,
@@ -247,6 +299,39 @@ func (q *Queries) GetPaymentByID(ctx context.Context, id uuid.UUID) (Payment, er
 	return i, err
 }
 
+const getPaymentByIdempotencyKey = `-- name: GetPaymentByIdempotencyKey :one
+SELECT id, order_id, provider, provider_order_id, provider_payment_id, provider_signature, amount_paise, currency, status, method, failure_reason, raw_response, idempotency_key, created_at, updated_at FROM payments
+WHERE order_id = $1 AND idempotency_key = $2
+`
+
+type GetPaymentByIdempotencyKeyParams struct {
+	OrderID        uuid.UUID   `json:"order_id"`
+	IdempotencyKey pgtype.Text `json:"idempotency_key"`
+}
+
+func (q *Queries) GetPaymentByIdempotencyKey(ctx context.Context, arg GetPaymentByIdempotencyKeyParams) (Payment, error) {
+	row := q.db.QueryRow(ctx, getPaymentByIdempotencyKey, arg.OrderID, arg.IdempotencyKey)
+	var i Payment
+	err := row.Scan(
+		&i.ID,
+		&i.OrderID,
+		&i.Provider,
+		&i.ProviderOrderID,
+		&i.ProviderPaymentID,
+		&i.ProviderSignature,
+		&i.AmountPaise,
+		&i.Currency,
+		&i.Status,
+		&i.Method,
+		&i.FailureReason,
+		&i.RawResponse,
+		&i.IdempotencyKey,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getPaymentByProviderOrderID = `-- name: GetPaymentByProviderOrderID :one
 SELECT id, order_id, provider, provider_order_id, provider_payment_id, provider_signature, amount_paise, currency, status, method, failure_reason, raw_response, idempotency_key, created_at, updated_at FROM payments
 WHERE provider = $1 AND provider_order_id = $2
@@ -278,6 +363,260 @@ func (q *Queries) GetPaymentByProviderOrderID(ctx context.Context, arg GetPaymen
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const getPaymentByProviderPaymentID = `-- name: GetPaymentByProviderPaymentID :one
+SELECT id, order_id, provider, provider_order_id, provider_payment_id, provider_signature, amount_paise, currency, status, method, failure_reason, raw_response, idempotency_key, created_at, updated_at FROM payments
+WHERE provider = $1 AND provider_payment_id = $2
+`
+
+type GetPaymentByProviderPaymentIDParams struct {
+	Provider          string      `json:"provider"`
+	ProviderPaymentID pgtype.Text `json:"provider_payment_id"`
+}
+
+func (q *Queries) GetPaymentByProviderPaymentID(ctx context.Context, arg GetPaymentByProviderPaymentIDParams) (Payment, error) {
+	row := q.db.QueryRow(ctx, getPaymentByProviderPaymentID, arg.Provider, arg.ProviderPaymentID)
+	var i Payment
+	err := row.Scan(
+		&i.ID,
+		&i.OrderID,
+		&i.Provider,
+		&i.ProviderOrderID,
+		&i.ProviderPaymentID,
+		&i.ProviderSignature,
+		&i.AmountPaise,
+		&i.Currency,
+		&i.Status,
+		&i.Method,
+		&i.FailureReason,
+		&i.RawResponse,
+		&i.IdempotencyKey,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getPaymentForUpdate = `-- name: GetPaymentForUpdate :one
+SELECT id, order_id, provider, provider_order_id, provider_payment_id, provider_signature, amount_paise, currency, status, method, failure_reason, raw_response, idempotency_key, created_at, updated_at FROM payments
+WHERE id = $1
+FOR UPDATE
+`
+
+func (q *Queries) GetPaymentForUpdate(ctx context.Context, id uuid.UUID) (Payment, error) {
+	row := q.db.QueryRow(ctx, getPaymentForUpdate, id)
+	var i Payment
+	err := row.Scan(
+		&i.ID,
+		&i.OrderID,
+		&i.Provider,
+		&i.ProviderOrderID,
+		&i.ProviderPaymentID,
+		&i.ProviderSignature,
+		&i.AmountPaise,
+		&i.Currency,
+		&i.Status,
+		&i.Method,
+		&i.FailureReason,
+		&i.RawResponse,
+		&i.IdempotencyKey,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getRefundByProviderRefundID = `-- name: GetRefundByProviderRefundID :one
+SELECT id, payment_id, order_id, amount_paise, reason, provider_refund_id, status, created_by_user_id, created_at, processed_at FROM refunds
+WHERE provider_refund_id = $1
+`
+
+func (q *Queries) GetRefundByProviderRefundID(ctx context.Context, providerRefundID pgtype.Text) (Refund, error) {
+	row := q.db.QueryRow(ctx, getRefundByProviderRefundID, providerRefundID)
+	var i Refund
+	err := row.Scan(
+		&i.ID,
+		&i.PaymentID,
+		&i.OrderID,
+		&i.AmountPaise,
+		&i.Reason,
+		&i.ProviderRefundID,
+		&i.Status,
+		&i.CreatedByUserID,
+		&i.CreatedAt,
+		&i.ProcessedAt,
+	)
+	return i, err
+}
+
+const getRefundablePaymentByOrder = `-- name: GetRefundablePaymentByOrder :one
+SELECT id, order_id, provider, provider_order_id, provider_payment_id, provider_signature, amount_paise, currency, status, method, failure_reason, raw_response, idempotency_key, created_at, updated_at FROM payments
+WHERE order_id = $1
+  AND status IN ('captured', 'partially_refunded')
+ORDER BY created_at DESC, id DESC
+LIMIT 1
+`
+
+func (q *Queries) GetRefundablePaymentByOrder(ctx context.Context, orderID uuid.UUID) (Payment, error) {
+	row := q.db.QueryRow(ctx, getRefundablePaymentByOrder, orderID)
+	var i Payment
+	err := row.Scan(
+		&i.ID,
+		&i.OrderID,
+		&i.Provider,
+		&i.ProviderOrderID,
+		&i.ProviderPaymentID,
+		&i.ProviderSignature,
+		&i.AmountPaise,
+		&i.Currency,
+		&i.Status,
+		&i.Method,
+		&i.FailureReason,
+		&i.RawResponse,
+		&i.IdempotencyKey,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getReusablePaymentForOrder = `-- name: GetReusablePaymentForOrder :one
+SELECT id, order_id, provider, provider_order_id, provider_payment_id, provider_signature, amount_paise, currency, status, method, failure_reason, raw_response, idempotency_key, created_at, updated_at FROM payments
+WHERE order_id = $1
+  AND status = 'created'
+  AND provider_order_id IS NULL
+ORDER BY created_at ASC, id ASC
+LIMIT 1
+`
+
+func (q *Queries) GetReusablePaymentForOrder(ctx context.Context, orderID uuid.UUID) (Payment, error) {
+	row := q.db.QueryRow(ctx, getReusablePaymentForOrder, orderID)
+	var i Payment
+	err := row.Scan(
+		&i.ID,
+		&i.OrderID,
+		&i.Provider,
+		&i.ProviderOrderID,
+		&i.ProviderPaymentID,
+		&i.ProviderSignature,
+		&i.AmountPaise,
+		&i.Currency,
+		&i.Status,
+		&i.Method,
+		&i.FailureReason,
+		&i.RawResponse,
+		&i.IdempotencyKey,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const listAdminPayments = `-- name: ListAdminPayments :many
+SELECT id, order_id, provider, provider_order_id, provider_payment_id, provider_signature, amount_paise, currency, status, method, failure_reason, raw_response, idempotency_key, created_at, updated_at FROM payments
+WHERE ($1::text IS NULL OR status = $1::text)
+  AND ($2::text IS NULL OR provider = $2::text)
+  AND ($3::timestamptz IS NULL OR created_at >= $3::timestamptz)
+  AND ($4::timestamptz IS NULL OR created_at < $4::timestamptz)
+ORDER BY created_at DESC, id DESC
+LIMIT $6 OFFSET $5
+`
+
+type ListAdminPaymentsParams struct {
+	Status   pgtype.Text        `json:"status"`
+	Provider pgtype.Text        `json:"provider"`
+	FromTs   pgtype.Timestamptz `json:"from_ts"`
+	ToTs     pgtype.Timestamptz `json:"to_ts"`
+	Offset   int32              `json:"offset"`
+	Limit    int32              `json:"limit"`
+}
+
+func (q *Queries) ListAdminPayments(ctx context.Context, arg ListAdminPaymentsParams) ([]Payment, error) {
+	rows, err := q.db.Query(ctx, listAdminPayments,
+		arg.Status,
+		arg.Provider,
+		arg.FromTs,
+		arg.ToTs,
+		arg.Offset,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Payment{}
+	for rows.Next() {
+		var i Payment
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrderID,
+			&i.Provider,
+			&i.ProviderOrderID,
+			&i.ProviderPaymentID,
+			&i.ProviderSignature,
+			&i.AmountPaise,
+			&i.Currency,
+			&i.Status,
+			&i.Method,
+			&i.FailureReason,
+			&i.RawResponse,
+			&i.IdempotencyKey,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAdminRefunds = `-- name: ListAdminRefunds :many
+SELECT id, payment_id, order_id, amount_paise, reason, provider_refund_id, status, created_by_user_id, created_at, processed_at FROM refunds
+WHERE ($1::text IS NULL OR status = $1::text)
+ORDER BY created_at DESC, id DESC
+LIMIT $3 OFFSET $2
+`
+
+type ListAdminRefundsParams struct {
+	Status pgtype.Text `json:"status"`
+	Offset int32       `json:"offset"`
+	Limit  int32       `json:"limit"`
+}
+
+func (q *Queries) ListAdminRefunds(ctx context.Context, arg ListAdminRefundsParams) ([]Refund, error) {
+	rows, err := q.db.Query(ctx, listAdminRefunds, arg.Status, arg.Offset, arg.Limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Refund{}
+	for rows.Next() {
+		var i Refund
+		if err := rows.Scan(
+			&i.ID,
+			&i.PaymentID,
+			&i.OrderID,
+			&i.AmountPaise,
+			&i.Reason,
+			&i.ProviderRefundID,
+			&i.Status,
+			&i.CreatedByUserID,
+			&i.CreatedAt,
+			&i.ProcessedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listPaymentsByOrder = `-- name: ListPaymentsByOrder :many
@@ -396,6 +735,76 @@ func (q *Queries) ListRefundsByPayment(ctx context.Context, paymentID uuid.UUID)
 	return items, nil
 }
 
+const markPaymentFailed = `-- name: MarkPaymentFailed :one
+UPDATE payments
+SET status = 'failed',
+    failure_reason = $2,
+    raw_response = $3,
+    updated_at = now()
+WHERE id = $1
+RETURNING id, order_id, provider, provider_order_id, provider_payment_id, provider_signature, amount_paise, currency, status, method, failure_reason, raw_response, idempotency_key, created_at, updated_at
+`
+
+type MarkPaymentFailedParams struct {
+	ID            uuid.UUID   `json:"id"`
+	FailureReason pgtype.Text `json:"failure_reason"`
+	RawResponse   []byte      `json:"raw_response"`
+}
+
+func (q *Queries) MarkPaymentFailed(ctx context.Context, arg MarkPaymentFailedParams) (Payment, error) {
+	row := q.db.QueryRow(ctx, markPaymentFailed, arg.ID, arg.FailureReason, arg.RawResponse)
+	var i Payment
+	err := row.Scan(
+		&i.ID,
+		&i.OrderID,
+		&i.Provider,
+		&i.ProviderOrderID,
+		&i.ProviderPaymentID,
+		&i.ProviderSignature,
+		&i.AmountPaise,
+		&i.Currency,
+		&i.Status,
+		&i.Method,
+		&i.FailureReason,
+		&i.RawResponse,
+		&i.IdempotencyKey,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const markRefundProcessed = `-- name: MarkRefundProcessed :one
+UPDATE refunds
+SET status = 'processed',
+    processed_at = $2
+WHERE id = $1
+RETURNING id, payment_id, order_id, amount_paise, reason, provider_refund_id, status, created_by_user_id, created_at, processed_at
+`
+
+type MarkRefundProcessedParams struct {
+	ID          uuid.UUID          `json:"id"`
+	ProcessedAt pgtype.Timestamptz `json:"processed_at"`
+}
+
+func (q *Queries) MarkRefundProcessed(ctx context.Context, arg MarkRefundProcessedParams) (Refund, error) {
+	row := q.db.QueryRow(ctx, markRefundProcessed, arg.ID, arg.ProcessedAt)
+	var i Refund
+	err := row.Scan(
+		&i.ID,
+		&i.PaymentID,
+		&i.OrderID,
+		&i.AmountPaise,
+		&i.Reason,
+		&i.ProviderRefundID,
+		&i.Status,
+		&i.CreatedByUserID,
+		&i.CreatedAt,
+		&i.ProcessedAt,
+	)
+	return i, err
+}
+
 const sumProcessedRefundsByOrder = `-- name: SumProcessedRefundsByOrder :one
 SELECT COALESCE(SUM(amount_paise), 0)::BIGINT FROM refunds
 WHERE order_id = $1 AND status = 'processed'
@@ -406,6 +815,63 @@ func (q *Queries) SumProcessedRefundsByOrder(ctx context.Context, orderID uuid.U
 	var column_1 int64
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const sumProcessedRefundsByPayment = `-- name: SumProcessedRefundsByPayment :one
+SELECT COALESCE(SUM(amount_paise), 0)::BIGINT FROM refunds
+WHERE payment_id = $1 AND status = 'processed'
+`
+
+func (q *Queries) SumProcessedRefundsByPayment(ctx context.Context, paymentID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, sumProcessedRefundsByPayment, paymentID)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const updatePaymentIntent = `-- name: UpdatePaymentIntent :one
+UPDATE payments
+SET provider_order_id = $2,
+    idempotency_key = $3,
+    raw_response = $4,
+    updated_at = now()
+WHERE id = $1
+RETURNING id, order_id, provider, provider_order_id, provider_payment_id, provider_signature, amount_paise, currency, status, method, failure_reason, raw_response, idempotency_key, created_at, updated_at
+`
+
+type UpdatePaymentIntentParams struct {
+	ID              uuid.UUID   `json:"id"`
+	ProviderOrderID pgtype.Text `json:"provider_order_id"`
+	IdempotencyKey  pgtype.Text `json:"idempotency_key"`
+	RawResponse     []byte      `json:"raw_response"`
+}
+
+func (q *Queries) UpdatePaymentIntent(ctx context.Context, arg UpdatePaymentIntentParams) (Payment, error) {
+	row := q.db.QueryRow(ctx, updatePaymentIntent,
+		arg.ID,
+		arg.ProviderOrderID,
+		arg.IdempotencyKey,
+		arg.RawResponse,
+	)
+	var i Payment
+	err := row.Scan(
+		&i.ID,
+		&i.OrderID,
+		&i.Provider,
+		&i.ProviderOrderID,
+		&i.ProviderPaymentID,
+		&i.ProviderSignature,
+		&i.AmountPaise,
+		&i.Currency,
+		&i.Status,
+		&i.Method,
+		&i.FailureReason,
+		&i.RawResponse,
+		&i.IdempotencyKey,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const updatePaymentStatus = `-- name: UpdatePaymentStatus :one

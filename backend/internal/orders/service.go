@@ -17,10 +17,13 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/LoganX64/NextJS-Pizza/backend/db/sqlc"
+	"github.com/LoganX64/NextJS-Pizza/backend/internal/audit"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/cart"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/catalog"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/config"
+	"github.com/LoganX64/NextJS-Pizza/backend/internal/payments/gateway"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/pricing"
+	"github.com/LoganX64/NextJS-Pizza/backend/internal/refunds"
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/response"
 )
 
@@ -42,6 +45,7 @@ type Service struct {
 	cartSvc *cart.Service
 	now     func() time.Time
 	events  EventSink
+	gateway gateway.Gateway
 }
 
 // Option customizes optional order service dependencies (clock and event
@@ -64,6 +68,15 @@ func WithEventSink(sink EventSink) Option {
 	return func(s *Service) {
 		if sink != nil {
 			s.events = sink
+		}
+	}
+}
+
+// WithGateway overrides the payment gateway used for refunds.
+func WithGateway(gw gateway.Gateway) Option {
+	return func(s *Service) {
+		if gw != nil {
+			s.gateway = gw
 		}
 	}
 }
@@ -98,7 +111,24 @@ func NewService(cfg *config.Config, logger *slog.Logger, pool *pgxpool.Pool, car
 	if s.events == nil {
 		s.events = newLogEventSink(logger)
 	}
+	if s.gateway == nil {
+		s.gateway = gateway.FromConfig(cfg)
+	}
 	return s, nil
+}
+
+// LoadOrder loads an order's items and status history through q and assembles
+// the full order DTO.
+func LoadOrder(ctx context.Context, q *sqlc.Queries, row sqlc.Order) (Order, error) {
+	items, err := q.ListOrderItemsByOrder(ctx, row.ID)
+	if err != nil {
+		return Order{}, err
+	}
+	history, err := q.ListOrderStatusHistoryByOrder(ctx, row.ID)
+	if err != nil {
+		return Order{}, err
+	}
+	return orderDTOFromRows(row, items, history)
 }
 
 // OrderNumberFor formats the daily order number PZYYYYMMDD-NNN using the
@@ -599,6 +629,33 @@ func (s *Service) Cancel(ctx context.Context, userID uuid.UUID, ref string, rawR
 		return Order{}, invalidStateError()
 	}
 
+	var refundResult *refunds.IssueResult
+	if from == StatusPlaced || from == StatusConfirmed {
+		result, refundErr := refunds.IssueInTx(ctx, tx, s.gateway, s.now().UTC(), refunds.IssueParams{
+			OrderID:         locked.ID,
+			AmountPaise:     nil,
+			Reason:          reason,
+			CreatedByUserID: &userID,
+		})
+		if refundErr != nil {
+			var providerErr *refunds.ProviderError
+			if errors.As(refundErr, &providerErr) {
+				if commitErr := tx.Commit(ctx); commitErr != nil {
+					return Order{}, s.internalError(ctx, "cancel_refund_provider", errors.Join(providerErr.Err, commitErr))
+				}
+				return Order{}, s.internalError(ctx, "cancel_refund_provider", providerErr.Err)
+			}
+			if errors.Is(refundErr, refunds.ErrNoCapturedPayment) ||
+				errors.Is(refundErr, refunds.ErrNothingToRefund) ||
+				errors.Is(refundErr, refunds.ErrAmountExceedsRemaining) ||
+				errors.Is(refundErr, refunds.ErrInvalidAmount) {
+				return Order{}, invalidStateError()
+			}
+			return Order{}, s.internalError(ctx, "cancel_refund", refundErr)
+		}
+		refundResult = &result
+	}
+
 	transition, err := TransitionOrder(ctx, tx, locked.ID, StatusCancelled, &userID, reason)
 	if err != nil {
 		var invalid *InvalidTransitionError
@@ -619,38 +676,25 @@ func (s *Service) Cancel(ctx context.Context, userID uuid.UUID, ref string, rawR
 		return Order{}, s.internalError(ctx, "cancel_set_reason", err)
 	}
 
-	if from == StatusPlaced || from == StatusConfirmed {
-		payment, found, paymentErr := s.cancellationPayment(ctx, qtx, locked.ID)
-		if paymentErr != nil {
-			return Order{}, s.internalError(ctx, "cancel_lookup_payment", paymentErr)
+	if refundResult != nil {
+		metadata := map[string]any{
+			"source":             "customer_cancel",
+			"refundId":           refundResult.Refund.ID.String(),
+			"paymentId":          refundResult.Payment.ID.String(),
+			"amountPaise":        refundResult.Refund.AmountPaise,
+			"orderPaymentStatus": refundResult.OrderPaymentStatus,
 		}
-		if found {
-			if _, err := qtx.CreateRefund(ctx, sqlc.CreateRefundParams{
-				ID:               newUUID(),
-				PaymentID:        payment.ID,
-				OrderID:          locked.ID,
-				AmountPaise:      payment.AmountPaise,
-				Reason:           textValue(reason),
-				ProviderRefundID: text("mock_refund_" + uuid.NewString()),
-				Status:           "processed",
-				CreatedByUserID:  uuid.NullUUID{UUID: userID, Valid: true},
-				ProcessedAt:      timestamptz(s.now().UTC()),
-			}); err != nil {
-				return Order{}, s.internalError(ctx, "cancel_create_refund", err)
-			}
-			if _, err := qtx.UpdatePaymentStatusOnly(ctx, sqlc.UpdatePaymentStatusOnlyParams{
-				ID:     payment.ID,
-				Status: "refunded",
-			}); err != nil {
-				return Order{}, s.internalError(ctx, "cancel_refund_payment", err)
-			}
+		if reason != nil {
+			metadata["reason"] = *reason
 		}
-		current, err = qtx.UpdateOrderPaymentStatus(ctx, sqlc.UpdateOrderPaymentStatusParams{
-			ID:            locked.ID,
-			PaymentStatus: "refunded",
-		})
-		if err != nil {
-			return Order{}, s.internalError(ctx, "cancel_refund_order", err)
+		if err := audit.Write(ctx, qtx, audit.Entry{
+			ActorUserID: &userID,
+			Action:      audit.ActionOrderRefund,
+			EntityType:  "order",
+			EntityID:    locked.ID.String(),
+			Metadata:    metadata,
+		}); err != nil {
+			return Order{}, s.internalError(ctx, "cancel_audit_refund", err)
 		}
 	}
 
@@ -910,24 +954,6 @@ func (s *Service) findOrderByRef(ctx context.Context, q *sqlc.Queries, ref strin
 		return sqlc.Order{}, err
 	}
 	return row, nil
-}
-
-func (s *Service) cancellationPayment(ctx context.Context, q *sqlc.Queries, orderID uuid.UUID) (sqlc.Payment, bool, error) {
-	payment, err := q.GetCapturedPaymentByOrder(ctx, orderID)
-	if err == nil {
-		return payment, true, nil
-	}
-	if !errors.Is(err, pgx.ErrNoRows) {
-		return sqlc.Payment{}, false, err
-	}
-	payment, err = q.GetLatestPaymentByOrder(ctx, orderID)
-	if err == nil {
-		return payment, true, nil
-	}
-	if errors.Is(err, pgx.ErrNoRows) {
-		return sqlc.Payment{}, false, nil
-	}
-	return sqlc.Payment{}, false, err
 }
 
 func restaurantLocation(name string) *time.Location {

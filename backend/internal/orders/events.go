@@ -46,6 +46,12 @@ func newLogEventSink(logger *slog.Logger) EventSink {
 	return &logEventSink{logger: logger}
 }
 
+// NewLogEventSink returns the default metadata-only EventSink. A nil logger
+// falls back to slog.Default.
+func NewLogEventSink(logger *slog.Logger) EventSink {
+	return newLogEventSink(logger)
+}
+
 func (s *logEventSink) EmitOrderEvent(ctx context.Context, event OrderEvent) {
 	logger := slog.Default()
 	if s != nil && s.logger != nil {
