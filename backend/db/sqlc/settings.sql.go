@@ -9,6 +9,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const bumpCatalogVersion = `-- name: BumpCatalogVersion :one
@@ -140,4 +141,150 @@ func (q *Queries) ListOpeningHours(ctx context.Context, restaurantID uuid.UUID) 
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateRestaurantSettings = `-- name: UpdateRestaurantSettings :one
+UPDATE restaurants
+SET name = $2,
+    tagline = $3,
+    description = $4,
+    phone = $5,
+    email = $6,
+    address_line1 = $7,
+    address_line2 = $8,
+    city = $9,
+    state = $10,
+    postal_code = $11,
+    country = $12,
+    latitude = $13,
+    longitude = $14,
+    timezone = $15,
+    delivery_fee_paise = $16,
+    free_delivery_threshold_paise = $17,
+    min_order_paise = $18,
+    estimated_delivery_minutes = $19,
+    is_accepting_orders = $20,
+    tax_inclusive = $21,
+    social_links = $22,
+    catalog_version = catalog_version + 1,
+    updated_at = now()
+WHERE id = $1
+RETURNING id, slug, name, tagline, description, phone, email, address_line1, address_line2, city, state, postal_code, country, latitude, longitude, currency, timezone, delivery_fee_paise, free_delivery_threshold_paise, min_order_paise, estimated_delivery_minutes, is_accepting_orders, tax_inclusive, social_links, catalog_version, created_at, updated_at
+`
+
+type UpdateRestaurantSettingsParams struct {
+	ID                         uuid.UUID      `json:"id"`
+	Name                       string         `json:"name"`
+	Tagline                    string         `json:"tagline"`
+	Description                string         `json:"description"`
+	Phone                      string         `json:"phone"`
+	Email                      string         `json:"email"`
+	AddressLine1               string         `json:"address_line1"`
+	AddressLine2               pgtype.Text    `json:"address_line2"`
+	City                       string         `json:"city"`
+	State                      string         `json:"state"`
+	PostalCode                 string         `json:"postal_code"`
+	Country                    string         `json:"country"`
+	Latitude                   pgtype.Numeric `json:"latitude"`
+	Longitude                  pgtype.Numeric `json:"longitude"`
+	Timezone                   string         `json:"timezone"`
+	DeliveryFeePaise           int64          `json:"delivery_fee_paise"`
+	FreeDeliveryThresholdPaise pgtype.Int8    `json:"free_delivery_threshold_paise"`
+	MinOrderPaise              int64          `json:"min_order_paise"`
+	EstimatedDeliveryMinutes   int32          `json:"estimated_delivery_minutes"`
+	IsAcceptingOrders          bool           `json:"is_accepting_orders"`
+	TaxInclusive               bool           `json:"tax_inclusive"`
+	SocialLinks                []byte         `json:"social_links"`
+}
+
+func (q *Queries) UpdateRestaurantSettings(ctx context.Context, arg UpdateRestaurantSettingsParams) (Restaurant, error) {
+	row := q.db.QueryRow(ctx, updateRestaurantSettings,
+		arg.ID,
+		arg.Name,
+		arg.Tagline,
+		arg.Description,
+		arg.Phone,
+		arg.Email,
+		arg.AddressLine1,
+		arg.AddressLine2,
+		arg.City,
+		arg.State,
+		arg.PostalCode,
+		arg.Country,
+		arg.Latitude,
+		arg.Longitude,
+		arg.Timezone,
+		arg.DeliveryFeePaise,
+		arg.FreeDeliveryThresholdPaise,
+		arg.MinOrderPaise,
+		arg.EstimatedDeliveryMinutes,
+		arg.IsAcceptingOrders,
+		arg.TaxInclusive,
+		arg.SocialLinks,
+	)
+	var i Restaurant
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Name,
+		&i.Tagline,
+		&i.Description,
+		&i.Phone,
+		&i.Email,
+		&i.AddressLine1,
+		&i.AddressLine2,
+		&i.City,
+		&i.State,
+		&i.PostalCode,
+		&i.Country,
+		&i.Latitude,
+		&i.Longitude,
+		&i.Currency,
+		&i.Timezone,
+		&i.DeliveryFeePaise,
+		&i.FreeDeliveryThresholdPaise,
+		&i.MinOrderPaise,
+		&i.EstimatedDeliveryMinutes,
+		&i.IsAcceptingOrders,
+		&i.TaxInclusive,
+		&i.SocialLinks,
+		&i.CatalogVersion,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const upsertOpeningHour = `-- name: UpsertOpeningHour :exec
+INSERT INTO opening_hours (
+    id, restaurant_id, day_of_week, is_closed, opens_at, closes_at
+) VALUES (
+    $1, $2, $3, $4, $5, $6
+)
+ON CONFLICT (restaurant_id, day_of_week) DO UPDATE
+SET is_closed = EXCLUDED.is_closed,
+    opens_at = EXCLUDED.opens_at,
+    closes_at = EXCLUDED.closes_at,
+    updated_at = now()
+`
+
+type UpsertOpeningHourParams struct {
+	ID           uuid.UUID   `json:"id"`
+	RestaurantID uuid.UUID   `json:"restaurant_id"`
+	DayOfWeek    int16       `json:"day_of_week"`
+	IsClosed     bool        `json:"is_closed"`
+	OpensAt      pgtype.Time `json:"opens_at"`
+	ClosesAt     pgtype.Time `json:"closes_at"`
+}
+
+func (q *Queries) UpsertOpeningHour(ctx context.Context, arg UpsertOpeningHourParams) error {
+	_, err := q.db.Exec(ctx, upsertOpeningHour,
+		arg.ID,
+		arg.RestaurantID,
+		arg.DayOfWeek,
+		arg.IsClosed,
+		arg.OpensAt,
+		arg.ClosesAt,
+	)
+	return err
 }

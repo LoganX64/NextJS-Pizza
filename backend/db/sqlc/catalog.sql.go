@@ -30,6 +30,56 @@ func (q *Queries) AddProductCategory(ctx context.Context, arg AddProductCategory
 	return err
 }
 
+const addProductTopping = `-- name: AddProductTopping :exec
+INSERT INTO product_toppings (product_id, topping_id)
+VALUES ($1, $2)
+ON CONFLICT (product_id, topping_id) DO NOTHING
+`
+
+type AddProductToppingParams struct {
+	ProductID uuid.UUID `json:"product_id"`
+	ToppingID uuid.UUID `json:"topping_id"`
+}
+
+func (q *Queries) AddProductTopping(ctx context.Context, arg AddProductToppingParams) error {
+	_, err := q.db.Exec(ctx, addProductTopping, arg.ProductID, arg.ToppingID)
+	return err
+}
+
+const countAdminProducts = `-- name: CountAdminProducts :one
+SELECT COUNT(*)::BIGINT FROM products p
+WHERE ($1::boolean OR p.deleted_at IS NULL)
+  AND ($2::text IS NULL OR p.category_type = $2::text)
+  AND ($3::text IS NULL
+       OR ($3::text = 'veg' AND p.is_veg IS TRUE)
+       OR ($3::text = 'non-veg' AND p.is_veg IS FALSE))
+  AND ($4::boolean IS NULL OR p.is_available = $4::boolean)
+  AND ($5::text IS NULL
+       OR strpos(lower(p.name), lower($5::text)) > 0
+       OR strpos(lower(p.description), lower($5::text)) > 0)
+`
+
+type CountAdminProductsParams struct {
+	IncludeDeleted bool        `json:"include_deleted"`
+	CategoryType   pgtype.Text `json:"category_type"`
+	Diet           pgtype.Text `json:"diet"`
+	IsAvailable    pgtype.Bool `json:"is_available"`
+	Q              pgtype.Text `json:"q"`
+}
+
+func (q *Queries) CountAdminProducts(ctx context.Context, arg CountAdminProductsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countAdminProducts,
+		arg.IncludeDeleted,
+		arg.CategoryType,
+		arg.Diet,
+		arg.IsAvailable,
+		arg.Q,
+	)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const createCategory = `-- name: CreateCategory :one
 INSERT INTO categories (
     id, slug, name, image_url, sort_order, is_active, kind
@@ -74,6 +124,129 @@ func (q *Queries) CreateCategory(ctx context.Context, arg CreateCategoryParams) 
 	return i, err
 }
 
+const createProduct = `-- name: CreateProduct :one
+INSERT INTO products (
+    id, slug, name, description, image_url, category_type, base_price_paise,
+    is_veg, shape, is_available, is_popular, popular_rank, popular_tag,
+    is_recommended, recommendation_rank, sort_order
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7,
+    $8, $9, $10, $11, $12, $13,
+    $14, $15, $16
+)
+RETURNING id, slug, name, description, image_url, category_type, base_price_paise, is_veg, shape, is_available, is_popular, popular_rank, popular_tag, is_recommended, recommendation_rank, sort_order, deleted_at, created_at, updated_at
+`
+
+type CreateProductParams struct {
+	ID                 uuid.UUID   `json:"id"`
+	Slug               string      `json:"slug"`
+	Name               string      `json:"name"`
+	Description        string      `json:"description"`
+	ImageUrl           string      `json:"image_url"`
+	CategoryType       string      `json:"category_type"`
+	BasePricePaise     int64       `json:"base_price_paise"`
+	IsVeg              pgtype.Bool `json:"is_veg"`
+	Shape              pgtype.Text `json:"shape"`
+	IsAvailable        bool        `json:"is_available"`
+	IsPopular          bool        `json:"is_popular"`
+	PopularRank        pgtype.Int4 `json:"popular_rank"`
+	PopularTag         pgtype.Text `json:"popular_tag"`
+	IsRecommended      bool        `json:"is_recommended"`
+	RecommendationRank pgtype.Int4 `json:"recommendation_rank"`
+	SortOrder          int32       `json:"sort_order"`
+}
+
+func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (Product, error) {
+	row := q.db.QueryRow(ctx, createProduct,
+		arg.ID,
+		arg.Slug,
+		arg.Name,
+		arg.Description,
+		arg.ImageUrl,
+		arg.CategoryType,
+		arg.BasePricePaise,
+		arg.IsVeg,
+		arg.Shape,
+		arg.IsAvailable,
+		arg.IsPopular,
+		arg.PopularRank,
+		arg.PopularTag,
+		arg.IsRecommended,
+		arg.RecommendationRank,
+		arg.SortOrder,
+	)
+	var i Product
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Name,
+		&i.Description,
+		&i.ImageUrl,
+		&i.CategoryType,
+		&i.BasePricePaise,
+		&i.IsVeg,
+		&i.Shape,
+		&i.IsAvailable,
+		&i.IsPopular,
+		&i.PopularRank,
+		&i.PopularTag,
+		&i.IsRecommended,
+		&i.RecommendationRank,
+		&i.SortOrder,
+		&i.DeletedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const createTopping = `-- name: CreateTopping :one
+INSERT INTO toppings (
+    id, slug, name, image_url, price_paise, is_veg, is_available, sort_order
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8
+)
+RETURNING id, slug, name, image_url, price_paise, is_veg, is_available, sort_order, created_at, updated_at
+`
+
+type CreateToppingParams struct {
+	ID          uuid.UUID   `json:"id"`
+	Slug        string      `json:"slug"`
+	Name        string      `json:"name"`
+	ImageUrl    pgtype.Text `json:"image_url"`
+	PricePaise  int64       `json:"price_paise"`
+	IsVeg       pgtype.Bool `json:"is_veg"`
+	IsAvailable bool        `json:"is_available"`
+	SortOrder   int32       `json:"sort_order"`
+}
+
+func (q *Queries) CreateTopping(ctx context.Context, arg CreateToppingParams) (Topping, error) {
+	row := q.db.QueryRow(ctx, createTopping,
+		arg.ID,
+		arg.Slug,
+		arg.Name,
+		arg.ImageUrl,
+		arg.PricePaise,
+		arg.IsVeg,
+		arg.IsAvailable,
+		arg.SortOrder,
+	)
+	var i Topping
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Name,
+		&i.ImageUrl,
+		&i.PricePaise,
+		&i.IsVeg,
+		&i.IsAvailable,
+		&i.SortOrder,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const deactivateCategory = `-- name: DeactivateCategory :execrows
 UPDATE categories
 SET is_active = false,
@@ -97,6 +270,119 @@ WHERE category_id = $1
 func (q *Queries) DeleteProductCategoriesForCategory(ctx context.Context, categoryID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteProductCategoriesForCategory, categoryID)
 	return err
+}
+
+const deleteProductCategoriesForProduct = `-- name: DeleteProductCategoriesForProduct :exec
+DELETE FROM product_categories
+WHERE product_id = $1
+`
+
+func (q *Queries) DeleteProductCategoriesForProduct(ctx context.Context, productID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteProductCategoriesForProduct, productID)
+	return err
+}
+
+const deleteProductToppingsForProduct = `-- name: DeleteProductToppingsForProduct :exec
+DELETE FROM product_toppings
+WHERE product_id = $1
+`
+
+func (q *Queries) DeleteProductToppingsForProduct(ctx context.Context, productID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteProductToppingsForProduct, productID)
+	return err
+}
+
+const disableTopping = `-- name: DisableTopping :execrows
+UPDATE toppings
+SET is_available = false,
+    updated_at = now()
+WHERE id = $1
+`
+
+func (q *Queries) DisableTopping(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, disableTopping, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const getAdminCategory = `-- name: GetAdminCategory :one
+SELECT c.id, c.slug, c.name, c.image_url, c.sort_order, c.is_active, c.kind, c.created_at, c.updated_at,
+    (CASE c.slug
+        WHEN 'all' THEN (SELECT COUNT(*)::BIGINT FROM products p WHERE p.deleted_at IS NULL)
+        WHEN 'veg' THEN (SELECT COUNT(*)::BIGINT FROM products p WHERE p.deleted_at IS NULL AND p.category_type = 'pizza' AND p.is_veg IS TRUE)
+        WHEN 'non-veg' THEN (SELECT COUNT(*)::BIGINT FROM products p WHERE p.deleted_at IS NULL AND p.category_type = 'pizza' AND p.is_veg IS FALSE)
+        WHEN 'beverages' THEN (SELECT COUNT(*)::BIGINT FROM products p WHERE p.deleted_at IS NULL AND p.category_type = 'beverage')
+        WHEN 'desserts' THEN (SELECT COUNT(*)::BIGINT FROM products p WHERE p.deleted_at IS NULL AND p.category_type = 'dessert')
+        ELSE (SELECT COUNT(*)::BIGINT FROM product_categories pc JOIN products p ON p.id = pc.product_id
+              WHERE pc.category_id = c.id AND p.deleted_at IS NULL)
+    END)::BIGINT AS product_count
+FROM categories c
+WHERE c.id = $1
+`
+
+type GetAdminCategoryRow struct {
+	ID           uuid.UUID          `json:"id"`
+	Slug         string             `json:"slug"`
+	Name         string             `json:"name"`
+	ImageUrl     pgtype.Text        `json:"image_url"`
+	SortOrder    int32              `json:"sort_order"`
+	IsActive     bool               `json:"is_active"`
+	Kind         string             `json:"kind"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
+	ProductCount int64              `json:"product_count"`
+}
+
+func (q *Queries) GetAdminCategory(ctx context.Context, id uuid.UUID) (GetAdminCategoryRow, error) {
+	row := q.db.QueryRow(ctx, getAdminCategory, id)
+	var i GetAdminCategoryRow
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Name,
+		&i.ImageUrl,
+		&i.SortOrder,
+		&i.IsActive,
+		&i.Kind,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ProductCount,
+	)
+	return i, err
+}
+
+const getAdminProductByID = `-- name: GetAdminProductByID :one
+SELECT id, slug, name, description, image_url, category_type, base_price_paise, is_veg, shape, is_available, is_popular, popular_rank, popular_tag, is_recommended, recommendation_rank, sort_order, deleted_at, created_at, updated_at FROM products
+WHERE id = $1
+`
+
+func (q *Queries) GetAdminProductByID(ctx context.Context, id uuid.UUID) (Product, error) {
+	row := q.db.QueryRow(ctx, getAdminProductByID, id)
+	var i Product
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Name,
+		&i.Description,
+		&i.ImageUrl,
+		&i.CategoryType,
+		&i.BasePricePaise,
+		&i.IsVeg,
+		&i.Shape,
+		&i.IsAvailable,
+		&i.IsPopular,
+		&i.PopularRank,
+		&i.PopularTag,
+		&i.IsRecommended,
+		&i.RecommendationRank,
+		&i.SortOrder,
+		&i.DeletedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const getCategoryByID = `-- name: GetCategoryByID :one
@@ -378,6 +664,138 @@ func (q *Queries) ListActiveSizes(ctx context.Context) ([]Size, error) {
 			&i.PriceDeltaPaise,
 			&i.SortOrder,
 			&i.IsActive,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAdminCategories = `-- name: ListAdminCategories :many
+SELECT c.id, c.slug, c.name, c.image_url, c.sort_order, c.is_active, c.kind, c.created_at, c.updated_at,
+    (CASE c.slug
+        WHEN 'all' THEN (SELECT COUNT(*)::BIGINT FROM products p WHERE p.deleted_at IS NULL)
+        WHEN 'veg' THEN (SELECT COUNT(*)::BIGINT FROM products p WHERE p.deleted_at IS NULL AND p.category_type = 'pizza' AND p.is_veg IS TRUE)
+        WHEN 'non-veg' THEN (SELECT COUNT(*)::BIGINT FROM products p WHERE p.deleted_at IS NULL AND p.category_type = 'pizza' AND p.is_veg IS FALSE)
+        WHEN 'beverages' THEN (SELECT COUNT(*)::BIGINT FROM products p WHERE p.deleted_at IS NULL AND p.category_type = 'beverage')
+        WHEN 'desserts' THEN (SELECT COUNT(*)::BIGINT FROM products p WHERE p.deleted_at IS NULL AND p.category_type = 'dessert')
+        ELSE (SELECT COUNT(*)::BIGINT FROM product_categories pc JOIN products p ON p.id = pc.product_id
+              WHERE pc.category_id = c.id AND p.deleted_at IS NULL)
+    END)::BIGINT AS product_count
+FROM categories c
+ORDER BY c.sort_order ASC, c.name ASC, c.id ASC
+`
+
+type ListAdminCategoriesRow struct {
+	ID           uuid.UUID          `json:"id"`
+	Slug         string             `json:"slug"`
+	Name         string             `json:"name"`
+	ImageUrl     pgtype.Text        `json:"image_url"`
+	SortOrder    int32              `json:"sort_order"`
+	IsActive     bool               `json:"is_active"`
+	Kind         string             `json:"kind"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
+	ProductCount int64              `json:"product_count"`
+}
+
+func (q *Queries) ListAdminCategories(ctx context.Context) ([]ListAdminCategoriesRow, error) {
+	rows, err := q.db.Query(ctx, listAdminCategories)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAdminCategoriesRow{}
+	for rows.Next() {
+		var i ListAdminCategoriesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Slug,
+			&i.Name,
+			&i.ImageUrl,
+			&i.SortOrder,
+			&i.IsActive,
+			&i.Kind,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.ProductCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAdminProducts = `-- name: ListAdminProducts :many
+SELECT id, slug, name, description, image_url, category_type, base_price_paise, is_veg, shape, is_available, is_popular, popular_rank, popular_tag, is_recommended, recommendation_rank, sort_order, deleted_at, created_at, updated_at FROM products p
+WHERE ($1::boolean OR p.deleted_at IS NULL)
+  AND ($2::text IS NULL OR p.category_type = $2::text)
+  AND ($3::text IS NULL
+       OR ($3::text = 'veg' AND p.is_veg IS TRUE)
+       OR ($3::text = 'non-veg' AND p.is_veg IS FALSE))
+  AND ($4::boolean IS NULL OR p.is_available = $4::boolean)
+  AND ($5::text IS NULL
+       OR strpos(lower(p.name), lower($5::text)) > 0
+       OR strpos(lower(p.description), lower($5::text)) > 0)
+ORDER BY p.sort_order ASC, p.name ASC, p.id ASC
+LIMIT $7 OFFSET $6
+`
+
+type ListAdminProductsParams struct {
+	IncludeDeleted bool        `json:"include_deleted"`
+	CategoryType   pgtype.Text `json:"category_type"`
+	Diet           pgtype.Text `json:"diet"`
+	IsAvailable    pgtype.Bool `json:"is_available"`
+	Q              pgtype.Text `json:"q"`
+	Offset         int32       `json:"offset"`
+	Limit          int32       `json:"limit"`
+}
+
+func (q *Queries) ListAdminProducts(ctx context.Context, arg ListAdminProductsParams) ([]Product, error) {
+	rows, err := q.db.Query(ctx, listAdminProducts,
+		arg.IncludeDeleted,
+		arg.CategoryType,
+		arg.Diet,
+		arg.IsAvailable,
+		arg.Q,
+		arg.Offset,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Product{}
+	for rows.Next() {
+		var i Product
+		if err := rows.Scan(
+			&i.ID,
+			&i.Slug,
+			&i.Name,
+			&i.Description,
+			&i.ImageUrl,
+			&i.CategoryType,
+			&i.BasePricePaise,
+			&i.IsVeg,
+			&i.Shape,
+			&i.IsAvailable,
+			&i.IsPopular,
+			&i.PopularRank,
+			&i.PopularTag,
+			&i.IsRecommended,
+			&i.RecommendationRank,
+			&i.SortOrder,
+			&i.DeletedAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -870,6 +1288,61 @@ func (q *Queries) ListProductsByCuratedCategory(ctx context.Context, categoryID 
 	return items, nil
 }
 
+const setProductAvailability = `-- name: SetProductAvailability :one
+UPDATE products
+SET is_available = $2,
+    updated_at = now()
+WHERE id = $1 AND deleted_at IS NULL
+RETURNING id, slug, name, description, image_url, category_type, base_price_paise, is_veg, shape, is_available, is_popular, popular_rank, popular_tag, is_recommended, recommendation_rank, sort_order, deleted_at, created_at, updated_at
+`
+
+type SetProductAvailabilityParams struct {
+	ID          uuid.UUID `json:"id"`
+	IsAvailable bool      `json:"is_available"`
+}
+
+func (q *Queries) SetProductAvailability(ctx context.Context, arg SetProductAvailabilityParams) (Product, error) {
+	row := q.db.QueryRow(ctx, setProductAvailability, arg.ID, arg.IsAvailable)
+	var i Product
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Name,
+		&i.Description,
+		&i.ImageUrl,
+		&i.CategoryType,
+		&i.BasePricePaise,
+		&i.IsVeg,
+		&i.Shape,
+		&i.IsAvailable,
+		&i.IsPopular,
+		&i.PopularRank,
+		&i.PopularTag,
+		&i.IsRecommended,
+		&i.RecommendationRank,
+		&i.SortOrder,
+		&i.DeletedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const softDeleteProduct = `-- name: SoftDeleteProduct :execrows
+UPDATE products
+SET deleted_at = now(),
+    updated_at = now()
+WHERE id = $1 AND deleted_at IS NULL
+`
+
+func (q *Queries) SoftDeleteProduct(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, softDeleteProduct, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const updateCategory = `-- name: UpdateCategory :one
 UPDATE categories
 SET slug = $2,
@@ -909,6 +1382,225 @@ func (q *Queries) UpdateCategory(ctx context.Context, arg UpdateCategoryParams) 
 		&i.SortOrder,
 		&i.IsActive,
 		&i.Kind,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const updateCrustOption = `-- name: UpdateCrustOption :one
+UPDATE crusts
+SET label = $2,
+    price_delta_paise = $3,
+    sort_order = $4,
+    is_active = $5,
+    updated_at = now()
+WHERE slug = $1
+RETURNING id, slug, label, price_delta_paise, sort_order, is_active, created_at, updated_at
+`
+
+type UpdateCrustOptionParams struct {
+	Slug            string `json:"slug"`
+	Label           string `json:"label"`
+	PriceDeltaPaise int64  `json:"price_delta_paise"`
+	SortOrder       int32  `json:"sort_order"`
+	IsActive        bool   `json:"is_active"`
+}
+
+func (q *Queries) UpdateCrustOption(ctx context.Context, arg UpdateCrustOptionParams) (Crust, error) {
+	row := q.db.QueryRow(ctx, updateCrustOption,
+		arg.Slug,
+		arg.Label,
+		arg.PriceDeltaPaise,
+		arg.SortOrder,
+		arg.IsActive,
+	)
+	var i Crust
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Label,
+		&i.PriceDeltaPaise,
+		&i.SortOrder,
+		&i.IsActive,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const updateProduct = `-- name: UpdateProduct :one
+UPDATE products
+SET slug = $2,
+    name = $3,
+    description = $4,
+    image_url = $5,
+    category_type = $6,
+    base_price_paise = $7,
+    is_veg = $8,
+    shape = $9,
+    is_available = $10,
+    is_popular = $11,
+    popular_rank = $12,
+    popular_tag = $13,
+    is_recommended = $14,
+    recommendation_rank = $15,
+    sort_order = $16,
+    updated_at = now()
+WHERE id = $1 AND deleted_at IS NULL
+RETURNING id, slug, name, description, image_url, category_type, base_price_paise, is_veg, shape, is_available, is_popular, popular_rank, popular_tag, is_recommended, recommendation_rank, sort_order, deleted_at, created_at, updated_at
+`
+
+type UpdateProductParams struct {
+	ID                 uuid.UUID   `json:"id"`
+	Slug               string      `json:"slug"`
+	Name               string      `json:"name"`
+	Description        string      `json:"description"`
+	ImageUrl           string      `json:"image_url"`
+	CategoryType       string      `json:"category_type"`
+	BasePricePaise     int64       `json:"base_price_paise"`
+	IsVeg              pgtype.Bool `json:"is_veg"`
+	Shape              pgtype.Text `json:"shape"`
+	IsAvailable        bool        `json:"is_available"`
+	IsPopular          bool        `json:"is_popular"`
+	PopularRank        pgtype.Int4 `json:"popular_rank"`
+	PopularTag         pgtype.Text `json:"popular_tag"`
+	IsRecommended      bool        `json:"is_recommended"`
+	RecommendationRank pgtype.Int4 `json:"recommendation_rank"`
+	SortOrder          int32       `json:"sort_order"`
+}
+
+func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (Product, error) {
+	row := q.db.QueryRow(ctx, updateProduct,
+		arg.ID,
+		arg.Slug,
+		arg.Name,
+		arg.Description,
+		arg.ImageUrl,
+		arg.CategoryType,
+		arg.BasePricePaise,
+		arg.IsVeg,
+		arg.Shape,
+		arg.IsAvailable,
+		arg.IsPopular,
+		arg.PopularRank,
+		arg.PopularTag,
+		arg.IsRecommended,
+		arg.RecommendationRank,
+		arg.SortOrder,
+	)
+	var i Product
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Name,
+		&i.Description,
+		&i.ImageUrl,
+		&i.CategoryType,
+		&i.BasePricePaise,
+		&i.IsVeg,
+		&i.Shape,
+		&i.IsAvailable,
+		&i.IsPopular,
+		&i.PopularRank,
+		&i.PopularTag,
+		&i.IsRecommended,
+		&i.RecommendationRank,
+		&i.SortOrder,
+		&i.DeletedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const updateSizeOption = `-- name: UpdateSizeOption :one
+UPDATE sizes
+SET label = $2,
+    price_delta_paise = $3,
+    sort_order = $4,
+    is_active = $5,
+    updated_at = now()
+WHERE slug = $1
+RETURNING id, slug, label, price_delta_paise, sort_order, is_active, created_at, updated_at
+`
+
+type UpdateSizeOptionParams struct {
+	Slug            string `json:"slug"`
+	Label           string `json:"label"`
+	PriceDeltaPaise int64  `json:"price_delta_paise"`
+	SortOrder       int32  `json:"sort_order"`
+	IsActive        bool   `json:"is_active"`
+}
+
+func (q *Queries) UpdateSizeOption(ctx context.Context, arg UpdateSizeOptionParams) (Size, error) {
+	row := q.db.QueryRow(ctx, updateSizeOption,
+		arg.Slug,
+		arg.Label,
+		arg.PriceDeltaPaise,
+		arg.SortOrder,
+		arg.IsActive,
+	)
+	var i Size
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Label,
+		&i.PriceDeltaPaise,
+		&i.SortOrder,
+		&i.IsActive,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const updateTopping = `-- name: UpdateTopping :one
+UPDATE toppings
+SET slug = $2,
+    name = $3,
+    image_url = $4,
+    price_paise = $5,
+    is_veg = $6,
+    is_available = $7,
+    sort_order = $8,
+    updated_at = now()
+WHERE id = $1
+RETURNING id, slug, name, image_url, price_paise, is_veg, is_available, sort_order, created_at, updated_at
+`
+
+type UpdateToppingParams struct {
+	ID          uuid.UUID   `json:"id"`
+	Slug        string      `json:"slug"`
+	Name        string      `json:"name"`
+	ImageUrl    pgtype.Text `json:"image_url"`
+	PricePaise  int64       `json:"price_paise"`
+	IsVeg       pgtype.Bool `json:"is_veg"`
+	IsAvailable bool        `json:"is_available"`
+	SortOrder   int32       `json:"sort_order"`
+}
+
+func (q *Queries) UpdateTopping(ctx context.Context, arg UpdateToppingParams) (Topping, error) {
+	row := q.db.QueryRow(ctx, updateTopping,
+		arg.ID,
+		arg.Slug,
+		arg.Name,
+		arg.ImageUrl,
+		arg.PricePaise,
+		arg.IsVeg,
+		arg.IsAvailable,
+		arg.SortOrder,
+	)
+	var i Topping
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Name,
+		&i.ImageUrl,
+		&i.PricePaise,
+		&i.IsVeg,
+		&i.IsAvailable,
+		&i.SortOrder,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)

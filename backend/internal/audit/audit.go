@@ -21,6 +21,21 @@ const (
 	ActionUserUpdate               = "user.update"
 	ActionContactStatusUpdate      = "contact.status.update"
 	ActionContactReply             = "contact.reply"
+	ActionCategoryCreate           = "category.create"
+	ActionCategoryUpdate           = "category.update"
+	ActionCategoryDelete           = "category.delete"
+	ActionCategoryProductsUpdate   = "category.products.update"
+	ActionProductCreate            = "product.create"
+	ActionProductUpdate            = "product.update"
+	ActionProductDelete            = "product.delete"
+	ActionProductAvailability      = "product.availability.update"
+	ActionProductToppingsUpdate    = "product.toppings.update"
+	ActionToppingCreate            = "topping.create"
+	ActionToppingUpdate            = "topping.update"
+	ActionToppingDelete            = "topping.delete"
+	ActionPricingOptionsUpdate     = "pricing_options.update"
+	ActionSettingsUpdate           = "settings.update"
+	ActionOpeningHoursUpdate       = "opening_hours.update"
 )
 
 type clientIPContextKey struct{}

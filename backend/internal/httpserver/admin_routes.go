@@ -25,6 +25,29 @@ func (s *Server) registerAdminRoutes(h *admin.Handler) {
 	adminGroup.GET("/users", h.ListUsers)
 	adminGroup.GET("/users/:id", h.GetUser)
 	adminGroup.PATCH("/users/:id", h.UpdateUser)
+
+	// M11: admin catalog & settings (#63-#80, #89-#91).
+	adminGroup.GET("/categories", h.ListCategories)
+	adminGroup.POST("/categories", h.CreateCategory)
+	adminGroup.PATCH("/categories/:id", h.UpdateCategory)
+	adminGroup.DELETE("/categories/:id", h.DeleteCategory)
+	adminGroup.PUT("/categories/:id/products", h.SetCategoryProducts)
+	adminGroup.GET("/products", h.ListProducts)
+	adminGroup.POST("/products", h.CreateProduct)
+	adminGroup.GET("/products/:id", h.GetProduct)
+	adminGroup.PATCH("/products/:id", h.UpdateProduct)
+	adminGroup.DELETE("/products/:id", h.DeleteProduct)
+	adminGroup.PATCH("/products/:id/availability", h.UpdateProductAvailability)
+	adminGroup.PUT("/products/:id/toppings", h.SetProductToppings)
+	adminGroup.GET("/toppings", h.ListToppings)
+	adminGroup.POST("/toppings", h.CreateTopping)
+	adminGroup.PATCH("/toppings/:id", h.UpdateTopping)
+	adminGroup.DELETE("/toppings/:id", h.DeleteTopping)
+	adminGroup.GET("/pricing-options", h.GetPricingOptions)
+	adminGroup.PUT("/pricing-options", h.UpdatePricingOptions)
+	adminGroup.GET("/settings", h.GetSettings)
+	adminGroup.PATCH("/settings", h.UpdateSettings)
+	adminGroup.PUT("/settings/opening-hours", h.UpdateOpeningHours)
 }
 
 // ClientIPContext stores gin's resolved client IP in the request context so

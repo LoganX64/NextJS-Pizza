@@ -61,6 +61,34 @@ func invalidStateError(message string) *HTTPError {
 	}
 }
 
+func notFoundError(message string) *HTTPError {
+	return &HTTPError{
+		Status:  http.StatusNotFound,
+		Code:    response.CodeNotFound,
+		Message: message,
+	}
+}
+
+func conflictError(message string) *HTTPError {
+	return &HTTPError{
+		Status:  http.StatusConflict,
+		Code:    response.CodeConflict,
+		Message: message,
+	}
+}
+
+func categoryNotFoundError() *HTTPError {
+	return notFoundError("category not found")
+}
+
+func productNotFoundError() *HTTPError {
+	return notFoundError("product not found")
+}
+
+func toppingNotFoundError() *HTTPError {
+	return notFoundError("topping not found")
+}
+
 func internalServerError() *HTTPError {
 	return &HTTPError{
 		Status:  http.StatusInternalServerError,
