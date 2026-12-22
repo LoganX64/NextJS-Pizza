@@ -78,7 +78,7 @@ func TestServeGracefulShutdownDrainsInFlightRequest(t *testing.T) {
 	close(release)
 	select {
 	case resp := <-respCh:
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 		body, _ := io.ReadAll(resp.Body)
 		if resp.StatusCode != http.StatusOK || string(body) != "drained" {
 			t.Fatalf("in-flight response = %d %q, want 200 drained", resp.StatusCode, body)
@@ -106,7 +106,7 @@ func TestServeGracefulShutdownDrainsInFlightRequest(t *testing.T) {
 
 	// The listener is closed after shutdown.
 	if conn, err := net.DialTimeout("tcp", ln.Addr().String(), 200*time.Millisecond); err == nil {
-		conn.Close()
+		_ = conn.Close()
 		t.Fatal("listener unexpectedly accepts connections after shutdown")
 	}
 }

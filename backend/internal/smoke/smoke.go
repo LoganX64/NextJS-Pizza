@@ -585,7 +585,7 @@ func (r *Runner) do(ctx context.Context, method, path, token string, payload any
 	if err != nil {
 		return r.errorf("%s %s: request failed: %v", method, path, err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseLen))
 	if err != nil {
 		return r.errorf("%s %s: read response: %v", method, path, err)
