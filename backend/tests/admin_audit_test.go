@@ -32,7 +32,7 @@ func TestM10AdminRBACAllRoutes(t *testing.T) {
 		{"users list", http.MethodGet, m10UsersPath, nil},
 		{"user detail", http.MethodGet, m10UsersPath + "/" + userID, nil},
 		{"user patch", http.MethodPatch, m10UsersPath + "/" + userID, map[string]any{"isBlocked": true}},
-		// M8 finance views stay under the admin group (T10.7).
+		// Finance views stay under the admin group.
 		{"admin payments", http.MethodGet, m10AdminPayments, nil},
 		{"admin refunds", http.MethodGet, m10AdminRefunds, nil},
 		{"admin refund create", http.MethodPost, m10OrdersPath + "/" + orderID + "/refunds", map[string]any{}},

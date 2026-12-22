@@ -26,7 +26,7 @@ import (
 	"github.com/LoganX64/NextJS-Pizza/backend/seeds"
 )
 
-// --- DTOs mirroring the M8 OpenAPI payment/refund schemas -------------------
+// --- DTOs mirroring the OpenAPI payment/refund schemas -------------------
 
 type m8Intent struct {
 	PaymentID       string `json:"paymentId"`

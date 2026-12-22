@@ -1,4 +1,4 @@
-// Package catalog implements the public catalog read APIs (M5): menu
+// Package catalog implements the public catalog read APIs: menu
 // categories, products, product detail, popular items, recommendations,
 // toppings, pricing options and the site configuration.
 package catalog

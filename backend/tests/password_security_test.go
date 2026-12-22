@@ -480,7 +480,7 @@ func TestM3RBACMiddlewareAndProtectedRoutes(t *testing.T) {
 	m3ExpectError(t, w, http.StatusUnauthorized, response.CodeUnauthenticated)
 
 	// Protected placeholder routes reject anonymous callers with 401 and
-	// authenticated callers get 404 until M6/M7 register the real handlers.
+	// authenticated callers get 404 until the real handlers are registered.
 	probes := []struct{ method, path string }{
 		{http.MethodGet, "/api/v1/cart"},
 		{http.MethodPost, "/api/v1/cart"},
@@ -517,7 +517,7 @@ func TestM3RBACMiddlewareAndProtectedRoutes(t *testing.T) {
 	// The real GET /orders/{idOrNumber} handler returns 404 for unknown orders.
 	w = app.do(t, http.MethodGet, "/api/v1/orders/123", nil, withBearer(customer.AccessToken))
 	m3ExpectError(t, w, http.StatusNotFound, response.CodeNotFound)
-	// The real GET /api/v1/cart handler exists now. In this unseeded M3 fixture
+	// The real GET /api/v1/cart handler exists now. In this unseeded fixture
 	// it cannot load restaurant configuration, but it must pass auth and not
 	// fall through to a 401/404 route response.
 	if w := app.do(t, http.MethodGet, "/api/v1/cart", nil, withBearer(customer.AccessToken)); w.Code == http.StatusUnauthorized || w.Code == http.StatusNotFound {

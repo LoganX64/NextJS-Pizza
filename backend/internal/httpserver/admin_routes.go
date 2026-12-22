@@ -10,7 +10,7 @@ import (
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/audit"
 )
 
-// registerAdminRoutes mounts the M10 back-office endpoints behind
+// registerAdminRoutes mounts the back-office endpoints behind
 // RequireAuth + RequireRole("admin").
 func (s *Server) registerAdminRoutes(h *admin.Handler) {
 	v1 := s.engine.Group("/api/v1")
@@ -26,7 +26,7 @@ func (s *Server) registerAdminRoutes(h *admin.Handler) {
 	adminGroup.GET("/users/:id", h.GetUser)
 	adminGroup.PATCH("/users/:id", h.UpdateUser)
 
-	// M11: admin catalog & settings (#63-#80, #89-#91).
+	// Admin catalog & settings (#63-#80, #89-#91).
 	adminGroup.GET("/categories", h.ListCategories)
 	adminGroup.POST("/categories", h.CreateCategory)
 	adminGroup.PATCH("/categories/:id", h.UpdateCategory)

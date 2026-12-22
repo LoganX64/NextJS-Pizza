@@ -169,7 +169,7 @@ func TestM5SiteConfigIsOpenNowClosedWindow(t *testing.T) {
 
 func TestM5SiteConfigPublicNoAuth(t *testing.T) {
 	app := newM5App(t)
-	// No Authorization header on any of these requests anywhere in M5; assert
+	// No Authorization header on any of these requests; assert
 	// explicitly here that an anonymous request succeeds and carries no 401.
 	w := app.do(t, http.MethodGet, "/api/v1/site/config", nil)
 	if w.Code != http.StatusOK {

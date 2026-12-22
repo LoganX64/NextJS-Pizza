@@ -9,7 +9,7 @@ import (
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/response"
 )
 
-// --- Catalog handlers (M11 #63-#80) ------------------------------------------
+// --- Catalog handlers (#63-#80) ------------------------------------------
 
 // ListCategories handles GET /api/v1/admin/categories.
 func (h *Handler) ListCategories(c *gin.Context) {
@@ -315,7 +315,7 @@ func (h *Handler) UpdatePricingOptions(c *gin.Context) {
 	response.OK(c, options)
 }
 
-// --- Settings handlers (M11 #89-#91) -----------------------------------------
+// --- Settings handlers (#89-#91) -----------------------------------------
 
 // GetSettings handles GET /api/v1/admin/settings.
 func (h *Handler) GetSettings(c *gin.Context) {

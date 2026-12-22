@@ -204,7 +204,7 @@ The typed API scaffold type-checks with `npx tsc --noEmit`; see [`backend/docs/f
 - **Admin UI:** admin endpoints and Swagger/ReDoc exist; a separate admin frontend is out of scope (D13).
 - **Reviews/ratings:** not implemented.
 - **Multi-restaurant:** single restaurant with one catalog/settings record.
-- **Social OAuth (T12.7, optional):** `POST /api/v1/auth/oauth/{provider}` is documented in the contract but not implemented (404); UI keeps social login "coming soon".
+- **Social OAuth (optional):** `POST /api/v1/auth/oauth/{provider}` is documented in the contract but not implemented (404); UI keeps social login "coming soon".
 - **Real payment gateways / COD:** mock provider only; every order is paid upfront online.
 - **Uploads:** retired — no upload endpoints or storage drivers; image fields are static paths or external URLs only.
 - **Storefront page wiring:** `client-ui/` pages/components remain on static/localStorage data; follow [`backend/docs/frontend-wiring.md`](backend/docs/frontend-wiring.md) in follow-up PRs, then remove `src/data/menu.ts`, `src/data/orders.ts` and the guest cart helper.

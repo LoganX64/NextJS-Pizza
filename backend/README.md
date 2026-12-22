@@ -35,7 +35,7 @@ Interactive docs are served by the API: `/docs` (Swagger UI) and `/redoc` are un
 | Back office content | ✅ Complete — admin catalog/products/toppings/options/settings/opening-hours APIs, no uploads |
 | Delivery | ✅ Complete (code/docs) — embedded Swagger UI/ReDoc, metrics, authz matrix, smoke CLI, CI hardening, deployment + frontend handoff docs; staging deploy/smoke run and remote CI/race verification pending |
 
-**Deferred (post-MVP):** coupons/promos (`couponCode` accepted and ignored), admin UI (admin API + Swagger/ReDoc only), reviews, multi-restaurant support, real payment gateway/COD, uploaded media (`imageUrl` strings only), and optional T12.7 social OAuth (`POST /api/v1/auth/oauth/{provider}` is documented but not implemented). Full storefront page wiring is a follow-up to [`docs/frontend-wiring.md`](docs/frontend-wiring.md) (D94).
+**Deferred (post-MVP):** coupons/promos (`couponCode` accepted and ignored), admin UI (admin API + Swagger/ReDoc only), reviews, multi-restaurant support, real payment gateway/COD, uploaded media (`imageUrl` strings only), and optional social OAuth (`POST /api/v1/auth/oauth/{provider}` is documented but not implemented). Full storefront page wiring is a follow-up to [`docs/frontend-wiring.md`](docs/frontend-wiring.md) (D94).
 
 ## Validate the contract
 

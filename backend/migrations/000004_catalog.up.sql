@@ -1,4 +1,4 @@
--- M2 T2.3: catalog, pricing options and customization tables.
+-- Catalog, pricing options and customization tables.
 
 CREATE TABLE categories (
     id UUID PRIMARY KEY,

@@ -1,5 +1,5 @@
 // Package seed implements the idempotent catalog and bootstrap-admin seeder
-// behind cmd/seed (plan.md T2.7, decisions D22-D27, D93).
+// behind cmd/seed (plan.md, decisions D22-D27, D93).
 package seed
 
 import (

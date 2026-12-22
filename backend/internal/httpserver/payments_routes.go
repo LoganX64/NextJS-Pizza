@@ -2,7 +2,7 @@ package httpserver
 
 import "github.com/LoganX64/NextJS-Pizza/backend/internal/payments"
 
-// registerPaymentsRoutes mounts the M8 payment, webhook, refund and admin
+// registerPaymentsRoutes mounts the payment, webhook, refund and admin
 // ledger endpoints. The provider webhook is public and signature-verified;
 // customer payment routes sit behind RequireAuth; admin routes require the
 // admin role.

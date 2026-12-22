@@ -1,4 +1,4 @@
--- M2 T2.4: authenticated cart, orders, payments and refunds.
+-- Authenticated cart, orders, payments and refunds.
 
 CREATE TABLE carts (
     id UUID PRIMARY KEY,

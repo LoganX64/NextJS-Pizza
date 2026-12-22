@@ -1,5 +1,5 @@
--- M2 T2.1: auth and user tables.
--- Emails are case-insensitive (citext); menu search uses pg_trgm (T2.3).
+-- Auth and user tables.
+-- Emails are case-insensitive (citext); menu search uses pg_trgm.
 
 CREATE EXTENSION IF NOT EXISTS citext;
 CREATE EXTENSION IF NOT EXISTS pg_trgm;

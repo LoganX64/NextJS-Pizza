@@ -51,7 +51,7 @@ func loadKolkataLocation() *time.Location {
 	return loc
 }
 
-// Service implements the M10 back-office read models and mutations.
+// Service implements the back-office read models and mutations.
 type Service struct {
 	cfg    *config.Config
 	logger *slog.Logger

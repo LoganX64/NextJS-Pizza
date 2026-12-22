@@ -1,6 +1,6 @@
 // Command seed idempotently seeds the catalog, opening hours, pricing options
 // and configured bootstrap accounts. Demo orders are added only when
-// SEED_DEMO_DATA=true in non-production environments (plan.md T2.7).
+// SEED_DEMO_DATA=true in non-production environments (see plan.md).
 package main
 
 import (

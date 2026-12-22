@@ -1,4 +1,4 @@
--- M2 T2.2: addresses and restaurant/settings tables.
+-- Addresses and restaurant/settings tables.
 
 CREATE TABLE addresses (
     id UUID PRIMARY KEY,

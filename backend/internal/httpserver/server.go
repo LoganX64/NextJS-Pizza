@@ -288,7 +288,7 @@ func (s *Server) registerAuthRoutes() {
 	protectedAuth.DELETE("/sessions/:sessionId", h.RevokeSession)
 }
 
-// registerCustomerRoutes mounts the M4 account and address book endpoints
+// registerCustomerRoutes mounts the account and address book endpoints
 // behind RequireAuth. Preset avatar uploads and email changes do not exist.
 func (s *Server) registerCustomerRoutes(accountHandler *account.Handler, addressHandler *address.Handler) {
 	v1 := s.engine.Group("/api/v1")
@@ -310,7 +310,7 @@ func (s *Server) registerCustomerRoutes(accountHandler *account.Handler, address
 	addresses.PUT("/:id/default", addressHandler.SetDefault)
 }
 
-// registerCatalogRoutes mounts the public M5 catalog read endpoints. They
+// registerCatalogRoutes mounts the public catalog read endpoints. They
 // are intentionally unauthenticated and carry ETag/cache headers (D46).
 func (s *Server) registerCatalogRoutes(h *catalog.Handler) {
 	v1 := s.engine.Group("/api/v1")
@@ -328,7 +328,7 @@ func (s *Server) registerCatalogRoutes(h *catalog.Handler) {
 	menu.GET("/options", h.ListOptions)
 }
 
-// registerPricingRoutes mounts the public M6 pricing endpoints. The quote
+// registerPricingRoutes mounts the public pricing endpoints. The quote
 // endpoint is intentionally unauthenticated: browsing and cart previews happen
 // before sign-in and prices are always recomputed server-side.
 func (s *Server) registerPricingRoutes(h *pricing.Handler) {

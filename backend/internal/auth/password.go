@@ -13,7 +13,7 @@ import (
 	"golang.org/x/crypto/argon2"
 )
 
-// Argon2id parameters required by plan.md T3.1: 19 MiB, 2 iterations, 1 thread,
+// Argon2id parameters required by plan.md: 19 MiB, 2 iterations, 1 thread,
 // 16-byte salt, 32-byte derived key.
 const (
 	argonMemory      uint32 = 19 * 1024

@@ -24,7 +24,7 @@ import (
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/response"
 )
 
-// --- DTOs mirroring the M7 OpenAPI order schemas ----------------------------
+// --- DTOs mirroring the OpenAPI order schemas ----------------------------
 
 type m7Topping struct {
 	ID         *string `json:"id"`

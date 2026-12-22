@@ -15,7 +15,7 @@ import (
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/response"
 )
 
-// --- M11 admin endpoint paths ----------------------------------------------
+// --- Admin endpoint paths ----------------------------------------------
 
 const (
 	m11CategoriesPath     = "/api/v1/admin/categories"

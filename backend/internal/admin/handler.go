@@ -18,7 +18,7 @@ import (
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/response"
 )
 
-// Handler exposes the M10 admin operations endpoints.
+// Handler exposes the admin operations endpoints.
 type Handler struct {
 	svc    *Service
 	logger *slog.Logger

@@ -1,3 +1,3 @@
--- Baseline migration (M1).
--- The application schema is introduced in Phase M2 as later numbered migrations.
+-- Baseline migration.
+-- The application schema is introduced by later numbered migrations.
 SELECT 1;

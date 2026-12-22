@@ -1,5 +1,5 @@
 // Package smoke implements the post-deploy smoke test runner behind
-// cmd/smoke (plan.md T12.5, decision D93). It exercises the public catalog,
+// cmd/smoke (plan.md, decision D93). It exercises the public catalog,
 // admin reads, and a full mock-paid order flow against a running API.
 package smoke
 

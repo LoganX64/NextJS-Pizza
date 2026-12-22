@@ -17,7 +17,7 @@ import (
 	"github.com/LoganX64/NextJS-Pizza/backend/internal/response"
 )
 
-// T12.2 authorization matrix. Protected operations are derived from the
+// Authorization matrix. Protected operations are derived from the
 // embedded OpenAPI contract, checked against the live Gin route table, and then
 // exercised route-by-route. Any new protected operation that is not added to
 // the matrix fails the test.
@@ -349,7 +349,7 @@ func TestM12AuthorizationMatrixAndRouteDrift(t *testing.T) {
 
 	// --- Route table drift check -----------------------------------------
 	unimplemented := map[m12MatrixCaseKey]bool{
-		{Method: http.MethodPost, Template: "/api/v1/auth/oauth/{provider}"}: true, // T12.7 optional, documented only
+		{Method: http.MethodPost, Template: "/api/v1/auth/oauth/{provider}"}: true, // optional, documented only
 	}
 	expectedRoutes := map[m12MatrixCaseKey]bool{}
 	for _, op := range allOps {

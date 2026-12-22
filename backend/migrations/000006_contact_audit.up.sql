@@ -1,4 +1,4 @@
--- M2 T2.5: contact inbox and admin audit trail.
+-- Contact inbox and admin audit trail.
 
 CREATE TABLE contact_messages (
     id UUID PRIMARY KEY,

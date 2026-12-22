@@ -549,7 +549,7 @@ func TestM11AdminProductCreateValidationAndPersistence(t *testing.T) {
 	})
 
 	t.Run("create square pizza and curated memberships", func(t *testing.T) {
-		w := m11Do(t, app, token, http.MethodPost, m11CategoriesPath, m11CategoryCreateBody("m11-curated", "M11 Curated"))
+		w := m11Do(t, app, token, http.MethodPost, m11CategoriesPath, m11CategoryCreateBody("m11-curated", "Curated"))
 		cat, _ := m11DecodeCategory(t, "create curated", w, http.StatusCreated)
 
 		body := m11ProductCreateBody("m11-square-pizza", []string{classicID, cat.ID})

@@ -1,2 +1,2 @@
--- Rollback for the M1 baseline migration.
+-- Rollback for the baseline migration.
 SELECT 1;
