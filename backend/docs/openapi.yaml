@@ -2712,6 +2712,10 @@ paths:
       operationId: getHealth
       summary: Liveness probe
       security: []
+      x-request-example:
+        method: GET
+        path: /healthz
+        curl: curl -X GET 'http://localhost:8080/healthz'
       responses:
         '200':
           description: Process is alive.
@@ -2725,6 +2729,10 @@ paths:
       operationId: getReady
       summary: Readiness probe (database + migrations)
       security: []
+      x-request-example:
+        method: GET
+        path: /readyz
+        curl: curl -X GET 'http://localhost:8080/readyz'
       responses:
         '200':
           description: API is ready.
@@ -2749,6 +2757,10 @@ paths:
         `isOpenNow` is derived from the weekly schedule in `restaurant.timezone` and is informational only:
         whether orders are accepted is controlled solely by `isAcceptingOrders`.
       security: []
+      x-request-example:
+        method: GET
+        path: /api/v1/site/config
+        curl: curl -X GET 'http://localhost:8080/api/v1/site/config'
       responses:
         '200':
           description: Public site configuration.
@@ -2785,6 +2797,18 @@ paths:
               email: you@example.com
               password: Pizza1234
               phone: '+919800098998'
+      x-request-example:
+        method: POST
+        path: /api/v1/auth/register
+        headers:
+          Content-Type: application/json
+        body:
+          fullName: Jitin K
+          email: you@example.com
+          password: Pizza1234
+          phone: '+919800098998'
+        curl: 'curl -X POST ''http://localhost:8080/api/v1/auth/register'' -H ''Content-Type: application/json'' -d ''{"fullName":"Jitin
+          K","email":"you@example.com","password":"Pizza1234","phone":"+919800098998"}'''
       responses:
         '201':
           description: Account created; verification code sent. No session yet.
@@ -2821,6 +2845,16 @@ paths:
               email: you@example.com
               password: Pizza1234
               rememberMe: true
+      x-request-example:
+        method: POST
+        path: /api/v1/auth/login
+        headers:
+          Content-Type: application/json
+        body:
+          email: you@example.com
+          password: Pizza1234
+          rememberMe: true
+        curl: 'curl -X POST ''http://localhost:8080/api/v1/auth/login'' -H ''Content-Type: application/json'' -d ''{"email":"you@example.com","password":"Pizza1234","rememberMe":true}'''
       responses:
         '200':
           description: Signed in. Refresh cookie is set; the JSON body includes `refreshToken` only for native clients.
@@ -2860,6 +2894,18 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RefreshRequest'
+            example:
+              refreshToken: <native-refresh-token>
+      x-request-example:
+        method: POST
+        path: /api/v1/auth/refresh
+        headers:
+          Content-Type: application/json
+          Cookie: refresh_token=<refresh-token>
+        body:
+          refreshToken: <native-refresh-token>
+        curl: 'curl -X POST ''http://localhost:8080/api/v1/auth/refresh'' -H ''Content-Type: application/json'' -H ''Cookie: refresh_token=<refresh-token>''
+          -d ''{"refreshToken":"<native-refresh-token>"}'''
       responses:
         '200':
           description: New token pair. The old refresh token is revoked.
@@ -2878,6 +2924,14 @@ paths:
       summary: Revoke the current refresh-token family
       security:
         - bearerAuth: []
+      x-request-example:
+        method: POST
+        path: /api/v1/auth/logout
+        headers:
+          Authorization: Bearer <accessToken>
+          Cookie: refresh_token=<refresh-token>
+        curl: 'curl -X POST ''http://localhost:8080/api/v1/auth/logout'' -H ''Authorization: Bearer <accessToken>'' -H ''Cookie:
+          refresh_token=<refresh-token>'''
       responses:
         '204':
           $ref: '#/components/responses/NoContent'
@@ -2891,6 +2945,12 @@ paths:
       description: Alias of `GET /users/me` used by auth clients.
       security:
         - bearerAuth: []
+      x-request-example:
+        method: GET
+        path: /api/v1/auth/me
+        headers:
+          Authorization: Bearer <accessToken>
+        curl: 'curl -X GET ''http://localhost:8080/api/v1/auth/me'' -H ''Authorization: Bearer <accessToken>'''
       responses:
         '200':
           description: Authenticated user.
@@ -2913,6 +2973,16 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ForgotPasswordRequest'
+            example:
+              email: you@example.com
+      x-request-example:
+        method: POST
+        path: /api/v1/auth/forgot-password
+        headers:
+          Content-Type: application/json
+        body:
+          email: you@example.com
+        curl: 'curl -X POST ''http://localhost:8080/api/v1/auth/forgot-password'' -H ''Content-Type: application/json'' -d ''{"email":"you@example.com"}'''
       responses:
         '202':
           description: Request accepted.
@@ -2936,6 +3006,18 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ResetPasswordRequest'
+            example:
+              token: <password-reset-token>
+              newPassword: NewPizza1234
+      x-request-example:
+        method: POST
+        path: /api/v1/auth/reset-password
+        headers:
+          Content-Type: application/json
+        body:
+          token: <password-reset-token>
+          newPassword: NewPizza1234
+        curl: 'curl -X POST ''http://localhost:8080/api/v1/auth/reset-password'' -H ''Content-Type: application/json'' -d ''{"token":"<password-reset-token>","newPassword":"NewPizza1234"}'''
       responses:
         '204':
           $ref: '#/components/responses/NoContent'
@@ -2962,6 +3044,15 @@ paths:
             example:
               email: you@example.com
               code: '482913'
+      x-request-example:
+        method: POST
+        path: /api/v1/auth/verify-email
+        headers:
+          Content-Type: application/json
+        body:
+          email: you@example.com
+          code: '482913'
+        curl: 'curl -X POST ''http://localhost:8080/api/v1/auth/verify-email'' -H ''Content-Type: application/json'' -d ''{"email":"you@example.com","code":"482913"}'''
       responses:
         '200':
           description: Email verified and signed in. Refresh cookie is set.
@@ -2995,6 +3086,14 @@ paths:
               $ref: '#/components/schemas/ResendVerificationRequest'
             example:
               email: you@example.com
+      x-request-example:
+        method: POST
+        path: /api/v1/auth/resend-verification
+        headers:
+          Content-Type: application/json
+        body:
+          email: you@example.com
+        curl: 'curl -X POST ''http://localhost:8080/api/v1/auth/resend-verification'' -H ''Content-Type: application/json'' -d ''{"email":"you@example.com"}'''
       responses:
         '202':
           description: If the account exists and is unverified, a new code is queued.
@@ -3019,6 +3118,20 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ChangePasswordRequest'
+            example:
+              currentPassword: Pizza1234
+              newPassword: NewPizza1234
+      x-request-example:
+        method: POST
+        path: /api/v1/auth/change-password
+        headers:
+          Authorization: Bearer <accessToken>
+          Content-Type: application/json
+        body:
+          currentPassword: Pizza1234
+          newPassword: NewPizza1234
+        curl: 'curl -X POST ''http://localhost:8080/api/v1/auth/change-password'' -H ''Authorization: Bearer <accessToken>'' -H
+          ''Content-Type: application/json'' -d ''{"currentPassword":"Pizza1234","newPassword":"NewPizza1234"}'''
       responses:
         '204':
           $ref: '#/components/responses/NoContent'
@@ -3033,6 +3146,12 @@ paths:
       summary: List active refresh-token sessions
       security:
         - bearerAuth: []
+      x-request-example:
+        method: GET
+        path: /api/v1/auth/sessions
+        headers:
+          Authorization: Bearer <accessToken>
+        curl: 'curl -X GET ''http://localhost:8080/api/v1/auth/sessions'' -H ''Authorization: Bearer <accessToken>'''
       responses:
         '200':
           description: Active sessions.
@@ -3051,6 +3170,13 @@ paths:
         - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/SessionIdParam'
+      x-request-example:
+        method: DELETE
+        path: /api/v1/auth/sessions/3fa85f64-5717-4562-b3fc-2c963f66afa6
+        headers:
+          Authorization: Bearer <accessToken>
+        curl: 'curl -X DELETE ''http://localhost:8080/api/v1/auth/sessions/3fa85f64-5717-4562-b3fc-2c963f66afa6'' -H ''Authorization:
+          Bearer <accessToken>'''
       responses:
         '204':
           $ref: '#/components/responses/NoContent'
@@ -3078,6 +3204,18 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/OAuthRequest'
+            example:
+              idToken: <provider-id-token>
+              nonce: <provider-nonce>
+      x-request-example:
+        method: POST
+        path: /api/v1/auth/oauth/mock
+        headers:
+          Content-Type: application/json
+        body:
+          idToken: <provider-id-token>
+          nonce: <provider-nonce>
+        curl: 'curl -X POST ''http://localhost:8080/api/v1/auth/oauth/mock'' -H ''Content-Type: application/json'' -d ''{"idToken":"<provider-id-token>","nonce":"<provider-nonce>"}'''
       responses:
         '200':
           description: Signed in via provider.
@@ -3100,6 +3238,12 @@ paths:
       summary: Get the current profile
       security:
         - bearerAuth: []
+      x-request-example:
+        method: GET
+        path: /api/v1/users/me
+        headers:
+          Authorization: Bearer <accessToken>
+        curl: 'curl -X GET ''http://localhost:8080/api/v1/users/me'' -H ''Authorization: Bearer <accessToken>'''
       responses:
         '200':
           description: Current user profile.
@@ -3121,6 +3265,24 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/UpdateUserRequest'
+            example:
+              fullName: Asha Sharma
+              phone: '+919876543210'
+              gender: female
+              avatarKey: female-default
+      x-request-example:
+        method: PATCH
+        path: /api/v1/users/me
+        headers:
+          Authorization: Bearer <accessToken>
+          Content-Type: application/json
+        body:
+          fullName: Asha Sharma
+          phone: '+919876543210'
+          gender: female
+          avatarKey: female-default
+        curl: 'curl -X PATCH ''http://localhost:8080/api/v1/users/me'' -H ''Authorization: Bearer <accessToken>'' -H ''Content-Type:
+          application/json'' -d ''{"fullName":"Asha Sharma","phone":"+919876543210","gender":"female","avatarKey":"female-default"}'''
       responses:
         '200':
           description: Updated profile.
@@ -3144,6 +3306,18 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/DeleteAccountRequest'
+            example:
+              password: Pizza1234
+      x-request-example:
+        method: DELETE
+        path: /api/v1/users/me
+        headers:
+          Authorization: Bearer <accessToken>
+          Content-Type: application/json
+        body:
+          password: Pizza1234
+        curl: 'curl -X DELETE ''http://localhost:8080/api/v1/users/me'' -H ''Authorization: Bearer <accessToken>'' -H ''Content-Type:
+          application/json'' -d ''{"password":"Pizza1234"}'''
       responses:
         '204':
           $ref: '#/components/responses/NoContent'
@@ -3167,6 +3341,20 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PreferencesRequest'
+            example:
+              notificationsEnabled: false
+              language: hindi
+      x-request-example:
+        method: PATCH
+        path: /api/v1/users/me/preferences
+        headers:
+          Authorization: Bearer <accessToken>
+          Content-Type: application/json
+        body:
+          notificationsEnabled: false
+          language: hindi
+        curl: 'curl -X PATCH ''http://localhost:8080/api/v1/users/me/preferences'' -H ''Authorization: Bearer <accessToken>'' -H
+          ''Content-Type: application/json'' -d ''{"notificationsEnabled":false,"language":"hindi"}'''
       responses:
         '200':
           description: Updated profile with preferences.
@@ -3185,6 +3373,12 @@ paths:
       summary: List delivery addresses
       security:
         - bearerAuth: []
+      x-request-example:
+        method: GET
+        path: /api/v1/addresses
+        headers:
+          Authorization: Bearer <accessToken>
+        curl: 'curl -X GET ''http://localhost:8080/api/v1/addresses'' -H ''Authorization: Bearer <accessToken>'''
       responses:
         '200':
           description: Address book, default first.
@@ -3218,6 +3412,26 @@ paths:
               postalCode: '110001'
               country: IN
               isDefault: true
+      x-request-example:
+        method: POST
+        path: /api/v1/addresses
+        headers:
+          Authorization: Bearer <accessToken>
+          Content-Type: application/json
+        body:
+          label: Home
+          recipientName: Jitin K
+          phone: '+919800098998'
+          line1: 12 Silco Street, Sector 21
+          line2: null
+          city: New Delhi
+          state: Delhi
+          postalCode: '110001'
+          country: IN
+          isDefault: true
+        curl: 'curl -X POST ''http://localhost:8080/api/v1/addresses'' -H ''Authorization: Bearer <accessToken>'' -H ''Content-Type:
+          application/json'' -d ''{"label":"Home","recipientName":"Jitin K","phone":"+919800098998","line1":"12 Silco Street, Sector
+          21","line2":null,"city":"New Delhi","state":"Delhi","postalCode":"110001","country":"IN","isDefault":true}'''
       responses:
         '201':
           description: Address created.
@@ -3246,6 +3460,13 @@ paths:
         - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/AddressIdParam'
+      x-request-example:
+        method: GET
+        path: /api/v1/addresses/3fa85f64-5717-4562-b3fc-2c963f66afa6
+        headers:
+          Authorization: Bearer <accessToken>
+        curl: 'curl -X GET ''http://localhost:8080/api/v1/addresses/3fa85f64-5717-4562-b3fc-2c963f66afa6'' -H ''Authorization: Bearer
+          <accessToken>'''
       responses:
         '200':
           description: Address.
@@ -3272,6 +3493,20 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AddressUpdateRequest'
+            example:
+              line1: 42 Connaught Place
+              isDefault: true
+      x-request-example:
+        method: PATCH
+        path: /api/v1/addresses/3fa85f64-5717-4562-b3fc-2c963f66afa6
+        headers:
+          Authorization: Bearer <accessToken>
+          Content-Type: application/json
+        body:
+          line1: 42 Connaught Place
+          isDefault: true
+        curl: 'curl -X PATCH ''http://localhost:8080/api/v1/addresses/3fa85f64-5717-4562-b3fc-2c963f66afa6'' -H ''Authorization:
+          Bearer <accessToken>'' -H ''Content-Type: application/json'' -d ''{"line1":"42 Connaught Place","isDefault":true}'''
       responses:
         '200':
           description: Updated address.
@@ -3299,6 +3534,13 @@ paths:
         - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/AddressIdParam'
+      x-request-example:
+        method: DELETE
+        path: /api/v1/addresses/3fa85f64-5717-4562-b3fc-2c963f66afa6
+        headers:
+          Authorization: Bearer <accessToken>
+        curl: 'curl -X DELETE ''http://localhost:8080/api/v1/addresses/3fa85f64-5717-4562-b3fc-2c963f66afa6'' -H ''Authorization:
+          Bearer <accessToken>'''
       responses:
         '204':
           $ref: '#/components/responses/NoContent'
@@ -3315,6 +3557,13 @@ paths:
         - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/AddressIdParam'
+      x-request-example:
+        method: PUT
+        path: /api/v1/addresses/3fa85f64-5717-4562-b3fc-2c963f66afa6/default
+        headers:
+          Authorization: Bearer <accessToken>
+        curl: 'curl -X PUT ''http://localhost:8080/api/v1/addresses/3fa85f64-5717-4562-b3fc-2c963f66afa6/default'' -H ''Authorization:
+          Bearer <accessToken>'''
       responses:
         '200':
           description: Address marked as default.
@@ -3332,6 +3581,10 @@ paths:
       operationId: listCategories
       summary: List active menu categories/tabs
       security: []
+      x-request-example:
+        method: GET
+        path: /api/v1/menu/categories
+        curl: curl -X GET 'http://localhost:8080/api/v1/menu/categories'
       responses:
         '200':
           description: Categories in display order.
@@ -3363,6 +3616,10 @@ paths:
         - $ref: '#/components/parameters/AvailableOnlyParam'
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/ProductLimitParam'
+      x-request-example:
+        method: GET
+        path: /api/v1/menu/products?category=all&sort=popular&page=1&limit=10
+        curl: curl -X GET 'http://localhost:8080/api/v1/menu/products?category=all&sort=popular&page=1&limit=10'
       responses:
         '200':
           description: Paginated product list.
@@ -3391,6 +3648,10 @@ paths:
       security: []
       parameters:
         - $ref: '#/components/parameters/ProductSlugParam'
+      x-request-example:
+        method: GET
+        path: /api/v1/menu/products/margherita
+        curl: curl -X GET 'http://localhost:8080/api/v1/menu/products/margherita'
       responses:
         '200':
           description: Product detail and customization options.
@@ -3421,6 +3682,10 @@ paths:
             type: string
             enum: [all, veg, non-veg]
             default: all
+      x-request-example:
+        method: GET
+        path: /api/v1/menu/popular?diet=veg
+        curl: curl -X GET 'http://localhost:8080/api/v1/menu/popular?diet=veg'
       responses:
         '200':
           description: Ranked popular items with tags.
@@ -3462,6 +3727,10 @@ paths:
             minimum: 1
             maximum: 12
             default: 6
+      x-request-example:
+        method: GET
+        path: /api/v1/menu/recommendations?exclude=pepsi&limit=6
+        curl: curl -X GET 'http://localhost:8080/api/v1/menu/recommendations?exclude=pepsi&limit=6'
       responses:
         '200':
           description: Recommended products.
@@ -3484,6 +3753,10 @@ paths:
       operationId: listToppings
       summary: List available toppings
       security: []
+      x-request-example:
+        method: GET
+        path: /api/v1/menu/toppings
+        curl: curl -X GET 'http://localhost:8080/api/v1/menu/toppings'
       responses:
         '200':
           description: Available toppings.
@@ -3504,6 +3777,10 @@ paths:
       operationId: listMenuOptions
       summary: List global pizza size and crust pricing options
       security: []
+      x-request-example:
+        method: GET
+        path: /api/v1/menu/options
+        curl: curl -X GET 'http://localhost:8080/api/v1/menu/options'
       responses:
         '200':
           description: Pricing options.
@@ -3531,6 +3808,30 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/QuoteRequest'
+            example:
+              items:
+              - productId: margherita
+                size: medium
+                crust: thin
+                toppingIds: []
+                quantity: 1
+              - productId: pepsi
+                quantity: 2
+      x-request-example:
+        method: POST
+        path: /api/v1/pricing/quote
+        headers:
+          Content-Type: application/json
+        body:
+          items:
+          - productId: margherita
+            size: medium
+            crust: thin
+            toppingIds: []
+            quantity: 1
+          - productId: pepsi
+            quantity: 2
+        curl: 'curl -X POST ''http://localhost:8080/api/v1/pricing/quote'' -H ''Content-Type: application/json'' -d ''{"items":[{"productId":"margherita","size":"medium","crust":"thin","toppingIds":[],"quantity":1},{"productId":"pepsi","quantity":2}]}'''
       responses:
         '200':
           description: Authoritative quote.
@@ -3549,6 +3850,12 @@ paths:
       summary: Get the current server cart
       security:
         - bearerAuth: []
+      x-request-example:
+        method: GET
+        path: /api/v1/cart
+        headers:
+          Authorization: Bearer <accessToken>
+        curl: 'curl -X GET ''http://localhost:8080/api/v1/cart'' -H ''Authorization: Bearer <accessToken>'''
       responses:
         '200':
           description: Current cart with recomputed prices.
@@ -3564,6 +3871,12 @@ paths:
       summary: Clear the current cart
       security:
         - bearerAuth: []
+      x-request-example:
+        method: DELETE
+        path: /api/v1/cart
+        headers:
+          Authorization: Bearer <accessToken>
+        curl: 'curl -X DELETE ''http://localhost:8080/api/v1/cart'' -H ''Authorization: Bearer <accessToken>'''
       responses:
         '204':
           $ref: '#/components/responses/NoContent'
@@ -3588,6 +3901,20 @@ paths:
               crust: thin
               toppingIds: []
               quantity: 1
+      x-request-example:
+        method: POST
+        path: /api/v1/cart/items
+        headers:
+          Authorization: Bearer <accessToken>
+          Content-Type: application/json
+        body:
+          productId: margherita
+          size: medium
+          crust: thin
+          toppingIds: []
+          quantity: 1
+        curl: 'curl -X POST ''http://localhost:8080/api/v1/cart/items'' -H ''Authorization: Bearer <accessToken>'' -H ''Content-Type:
+          application/json'' -d ''{"productId":"margherita","size":"medium","crust":"thin","toppingIds":[],"quantity":1}'''
       responses:
         '200':
           description: Cart after adding the line.
@@ -3616,6 +3943,18 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CartUpdateRequest'
+            example:
+              quantity: 2
+      x-request-example:
+        method: PATCH
+        path: /api/v1/cart/items/3fa85f64-5717-4562-b3fc-2c963f66afa6
+        headers:
+          Authorization: Bearer <accessToken>
+          Content-Type: application/json
+        body:
+          quantity: 2
+        curl: 'curl -X PATCH ''http://localhost:8080/api/v1/cart/items/3fa85f64-5717-4562-b3fc-2c963f66afa6'' -H ''Authorization:
+          Bearer <accessToken>'' -H ''Content-Type: application/json'' -d ''{"quantity":2}'''
       responses:
         '200':
           description: Updated cart.
@@ -3637,6 +3976,13 @@ paths:
         - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/CartItemIdParam'
+      x-request-example:
+        method: DELETE
+        path: /api/v1/cart/items/3fa85f64-5717-4562-b3fc-2c963f66afa6
+        headers:
+          Authorization: Bearer <accessToken>
+        curl: 'curl -X DELETE ''http://localhost:8080/api/v1/cart/items/3fa85f64-5717-4562-b3fc-2c963f66afa6'' -H ''Authorization:
+          Bearer <accessToken>'''
       responses:
         '200':
           description: Cart after removal.
@@ -3674,6 +4020,49 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/OrderRequest'
+            example:
+              items:
+              - productId: margherita
+                size: medium
+                crust: thin
+                toppingIds: []
+                quantity: 1
+              deliveryAddress:
+                recipientName: Asha Sharma
+                phone: '+919876543210'
+                line1: 42 Connaught Place
+                city: New Delhi
+                state: Delhi
+                postalCode: '110001'
+              paymentMethod: online
+              specialInstructions: Ring the bell once.
+      x-request-example:
+        method: POST
+        path: /api/v1/orders
+        headers:
+          Authorization: Bearer <accessToken>
+          Content-Type: application/json
+          Idempotency-Key: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+        body:
+          items:
+          - productId: margherita
+            size: medium
+            crust: thin
+            toppingIds: []
+            quantity: 1
+          deliveryAddress:
+            recipientName: Asha Sharma
+            phone: '+919876543210'
+            line1: 42 Connaught Place
+            city: New Delhi
+            state: Delhi
+            postalCode: '110001'
+          paymentMethod: online
+          specialInstructions: Ring the bell once.
+        curl: 'curl -X POST ''http://localhost:8080/api/v1/orders'' -H ''Authorization: Bearer <accessToken>'' -H ''Content-Type:
+          application/json'' -H ''Idempotency-Key: 3fa85f64-5717-4562-b3fc-2c963f66afa6'' -d ''{"items":[{"productId":"margherita","size":"medium","crust":"thin","toppingIds":[],"quantity":1}],"deliveryAddress":{"recipientName":"Asha
+          Sharma","phone":"+919876543210","line1":"42 Connaught Place","city":"New Delhi","state":"Delhi","postalCode":"110001"},"paymentMethod":"online","specialInstructions":"Ring
+          the bell once."}'''
       responses:
         '201':
           description: Order created in `pending_payment`. `payment` contains the created payment record; pay via the mock payment intent and verification endpoints to capture payment and place the order.
@@ -3705,6 +4094,12 @@ paths:
         - $ref: '#/components/parameters/OrderStatusParam'
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/LimitParam'
+      x-request-example:
+        method: GET
+        path: /api/v1/orders?status=active&page=1&limit=20
+        headers:
+          Authorization: Bearer <accessToken>
+        curl: 'curl -X GET ''http://localhost:8080/api/v1/orders?status=active&page=1&limit=20'' -H ''Authorization: Bearer <accessToken>'''
       responses:
         '200':
           description: Paginated order summaries.
@@ -3721,6 +4116,12 @@ paths:
       summary: Current in-progress order (or null)
       security:
         - bearerAuth: []
+      x-request-example:
+        method: GET
+        path: /api/v1/orders/active
+        headers:
+          Authorization: Bearer <accessToken>
+        curl: 'curl -X GET ''http://localhost:8080/api/v1/orders/active'' -H ''Authorization: Bearer <accessToken>'''
       responses:
         '200':
           description: Active order with tracking steps, or null.
@@ -3739,6 +4140,12 @@ paths:
         - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/IdOrNumberParam'
+      x-request-example:
+        method: GET
+        path: /api/v1/orders/PZ20261222-001
+        headers:
+          Authorization: Bearer <accessToken>
+        curl: 'curl -X GET ''http://localhost:8080/api/v1/orders/PZ20261222-001'' -H ''Authorization: Bearer <accessToken>'''
       responses:
         '200':
           description: Full order detail.
@@ -3761,6 +4168,12 @@ paths:
         - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/IdOrNumberParam'
+      x-request-example:
+        method: GET
+        path: /api/v1/orders/PZ20261222-001/tracking
+        headers:
+          Authorization: Bearer <accessToken>
+        curl: 'curl -X GET ''http://localhost:8080/api/v1/orders/PZ20261222-001/tracking'' -H ''Authorization: Bearer <accessToken>'''
       responses:
         '200':
           description: Tracking timeline and ETA.
@@ -3794,6 +4207,18 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CancelOrderRequest'
+            example:
+              reason: Ordered by mistake
+      x-request-example:
+        method: POST
+        path: /api/v1/orders/PZ20261222-001/cancel
+        headers:
+          Authorization: Bearer <accessToken>
+          Content-Type: application/json
+        body:
+          reason: Ordered by mistake
+        curl: 'curl -X POST ''http://localhost:8080/api/v1/orders/PZ20261222-001/cancel'' -H ''Authorization: Bearer <accessToken>''
+          -H ''Content-Type: application/json'' -d ''{"reason":"Ordered by mistake"}'''
       responses:
         '200':
           description: Cancelled order.
@@ -3830,6 +4255,12 @@ paths:
         - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/IdOrNumberParam'
+      x-request-example:
+        method: POST
+        path: /api/v1/orders/PZ20261222-001/reorder
+        headers:
+          Authorization: Bearer <accessToken>
+        curl: 'curl -X POST ''http://localhost:8080/api/v1/orders/PZ20261222-001/reorder'' -H ''Authorization: Bearer <accessToken>'''
       responses:
         '200':
           description: Cart rebuilt from available items; skipped items are reported in `warnings`.
@@ -3858,6 +4289,12 @@ paths:
         - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/IdOrNumberParam'
+      x-request-example:
+        method: GET
+        path: /api/v1/orders/PZ20261222-001/payments
+        headers:
+          Authorization: Bearer <accessToken>
+        curl: 'curl -X GET ''http://localhost:8080/api/v1/orders/PZ20261222-001/payments'' -H ''Authorization: Bearer <accessToken>'''
       responses:
         '200':
           description: Payments for the order.
@@ -3891,6 +4328,19 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreatePaymentRequest'
+            example:
+              provider: mock
+      x-request-example:
+        method: POST
+        path: /api/v1/orders/PZ20261222-001/payments
+        headers:
+          Authorization: Bearer <accessToken>
+          Content-Type: application/json
+          Idempotency-Key: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+        body:
+          provider: mock
+        curl: 'curl -X POST ''http://localhost:8080/api/v1/orders/PZ20261222-001/payments'' -H ''Authorization: Bearer <accessToken>''
+          -H ''Content-Type: application/json'' -H ''Idempotency-Key: 3fa85f64-5717-4562-b3fc-2c963f66afa6'' -d ''{"provider":"mock"}'''
       responses:
         '201':
           description: Mock payment intent created.
@@ -3931,6 +4381,22 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PaymentVerifyRequest'
+            example:
+              providerOrderId: mock_order_3fa85f64-5717-4562-b3fc-2c963f66afa6
+              providerPaymentId: mock_pay_3fa85f64-5717-4562-b3fc-2c963f66afa6
+              signature: mock
+      x-request-example:
+        method: POST
+        path: /api/v1/orders/PZ20261222-001/payments/verify
+        headers:
+          Authorization: Bearer <accessToken>
+          Content-Type: application/json
+        body:
+          providerOrderId: mock_order_3fa85f64-5717-4562-b3fc-2c963f66afa6
+          providerPaymentId: mock_pay_3fa85f64-5717-4562-b3fc-2c963f66afa6
+          signature: mock
+        curl: 'curl -X POST ''http://localhost:8080/api/v1/orders/PZ20261222-001/payments/verify'' -H ''Authorization: Bearer <accessToken>''
+          -H ''Content-Type: application/json'' -d ''{"providerOrderId":"mock_order_3fa85f64-5717-4562-b3fc-2c963f66afa6","providerPaymentId":"mock_pay_3fa85f64-5717-4562-b3fc-2c963f66afa6","signature":"mock"}'''
       responses:
         '200':
           description: Payment captured; order moved to placed.
@@ -3970,6 +4436,30 @@ paths:
             schema:
               type: object
               additionalProperties: true
+            example:
+              id: evt_3fa85f64-5717-4562-b3fc-2c963f66afa6
+              type: payment.captured
+              data:
+                providerOrderId: mock_order_3fa85f64-5717-4562-b3fc-2c963f66afa6
+                providerPaymentId: mock_pay_3fa85f64-5717-4562-b3fc-2c963f66afa6
+                amountPaise: 34900
+                currency: INR
+      x-request-example:
+        method: POST
+        path: /api/v1/payments/webhook/mock
+        headers:
+          Content-Type: application/json
+          X-Webhook-Signature: <hex-hmac-sha256-of-raw-body>
+        body:
+          id: evt_3fa85f64-5717-4562-b3fc-2c963f66afa6
+          type: payment.captured
+          data:
+            providerOrderId: mock_order_3fa85f64-5717-4562-b3fc-2c963f66afa6
+            providerPaymentId: mock_pay_3fa85f64-5717-4562-b3fc-2c963f66afa6
+            amountPaise: 34900
+            currency: INR
+        curl: 'curl -X POST ''http://localhost:8080/api/v1/payments/webhook/mock'' -H ''Content-Type: application/json'' -H ''X-Webhook-Signature:
+          <hex-hmac-sha256-of-raw-body>'' -d ''{"id":"evt_3fa85f64-5717-4562-b3fc-2c963f66afa6","type":"payment.captured","data":{"providerOrderId":"mock_order_3fa85f64-5717-4562-b3fc-2c963f66afa6","providerPaymentId":"mock_pay_3fa85f64-5717-4562-b3fc-2c963f66afa6","amountPaise":34900,"currency":"INR"}}'''
       responses:
         '200':
           description: Event accepted (including duplicates/ignored events).
@@ -4005,6 +4495,18 @@ paths:
               email: you@example.com
               subject: General enquiry
               message: Do you deliver to Sector 21?
+      x-request-example:
+        method: POST
+        path: /api/v1/contact
+        headers:
+          Content-Type: application/json
+        body:
+          name: Jitin K
+          email: you@example.com
+          subject: General enquiry
+          message: Do you deliver to Sector 21?
+        curl: 'curl -X POST ''http://localhost:8080/api/v1/contact'' -H ''Content-Type: application/json'' -d ''{"name":"Jitin K","email":"you@example.com","subject":"General
+          enquiry","message":"Do you deliver to Sector 21?"}'''
       responses:
         '201':
           description: Message stored and acknowledgement email enqueued for best-effort async delivery.
@@ -4035,6 +4537,12 @@ paths:
         - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/RangeParam'
+      x-request-example:
+        method: GET
+        path: /api/v1/admin/dashboard/stats?range=7d
+        headers:
+          Authorization: Bearer <adminAccessToken>
+        curl: 'curl -X GET ''http://localhost:8080/api/v1/admin/dashboard/stats?range=7d'' -H ''Authorization: Bearer <adminAccessToken>'''
       responses:
         '200':
           description: Dashboard metrics.
@@ -4069,6 +4577,12 @@ paths:
         - $ref: '#/components/parameters/DateToParam'
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/LimitParam'
+      x-request-example:
+        method: GET
+        path: /api/v1/admin/orders?status=all&page=1&limit=20
+        headers:
+          Authorization: Bearer <adminAccessToken>
+        curl: 'curl -X GET ''http://localhost:8080/api/v1/admin/orders?status=all&page=1&limit=20'' -H ''Authorization: Bearer <adminAccessToken>'''
       responses:
         '200':
           description: Paginated paid orders with customer summaries.
@@ -4096,6 +4610,13 @@ paths:
         - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/AdminOrderIdParam'
+      x-request-example:
+        method: GET
+        path: /api/v1/admin/orders/3fa85f64-5717-4562-b3fc-2c963f66afa6
+        headers:
+          Authorization: Bearer <adminAccessToken>
+        curl: 'curl -X GET ''http://localhost:8080/api/v1/admin/orders/3fa85f64-5717-4562-b3fc-2c963f66afa6'' -H ''Authorization:
+          Bearer <adminAccessToken>'''
       responses:
         '200':
           description: Order detail with customer contact and payments.
@@ -4134,6 +4655,20 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/OrderStatusUpdateRequest'
+            example:
+              status: confirmed
+              note: Confirmed by phone
+      x-request-example:
+        method: PATCH
+        path: /api/v1/admin/orders/3fa85f64-5717-4562-b3fc-2c963f66afa6/status
+        headers:
+          Authorization: Bearer <adminAccessToken>
+          Content-Type: application/json
+        body:
+          status: confirmed
+          note: Confirmed by phone
+        curl: 'curl -X PATCH ''http://localhost:8080/api/v1/admin/orders/3fa85f64-5717-4562-b3fc-2c963f66afa6/status'' -H ''Authorization:
+          Bearer <adminAccessToken>'' -H ''Content-Type: application/json'' -d ''{"status":"confirmed","note":"Confirmed by phone"}'''
       responses:
         '200':
           description: Updated order.
@@ -4172,6 +4707,21 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PaymentStatusUpdateRequest'
+            example:
+              paymentStatus: paid
+              note: Reconciled with bank statement
+      x-request-example:
+        method: PATCH
+        path: /api/v1/admin/orders/3fa85f64-5717-4562-b3fc-2c963f66afa6/payment-status
+        headers:
+          Authorization: Bearer <adminAccessToken>
+          Content-Type: application/json
+        body:
+          paymentStatus: paid
+          note: Reconciled with bank statement
+        curl: 'curl -X PATCH ''http://localhost:8080/api/v1/admin/orders/3fa85f64-5717-4562-b3fc-2c963f66afa6/payment-status'' -H
+          ''Authorization: Bearer <adminAccessToken>'' -H ''Content-Type: application/json'' -d ''{"paymentStatus":"paid","note":"Reconciled
+          with bank statement"}'''
       responses:
         '200':
           description: Updated order.
@@ -4209,6 +4759,21 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RefundRequest'
+            example:
+              amountPaise: 10000
+              reason: Partial goodwill refund
+      x-request-example:
+        method: POST
+        path: /api/v1/admin/orders/3fa85f64-5717-4562-b3fc-2c963f66afa6/refunds
+        headers:
+          Authorization: Bearer <adminAccessToken>
+          Content-Type: application/json
+        body:
+          amountPaise: 10000
+          reason: Partial goodwill refund
+        curl: 'curl -X POST ''http://localhost:8080/api/v1/admin/orders/3fa85f64-5717-4562-b3fc-2c963f66afa6/refunds'' -H ''Authorization:
+          Bearer <adminAccessToken>'' -H ''Content-Type: application/json'' -d ''{"amountPaise":10000,"reason":"Partial goodwill
+          refund"}'''
       responses:
         '201':
           description: Refund created and processed.
@@ -4251,6 +4816,13 @@ paths:
         - $ref: '#/components/parameters/DateToParam'
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/LimitParam'
+      x-request-example:
+        method: GET
+        path: /api/v1/admin/payments?status=paid&page=1&limit=20
+        headers:
+          Authorization: Bearer <adminAccessToken>
+        curl: 'curl -X GET ''http://localhost:8080/api/v1/admin/payments?status=paid&page=1&limit=20'' -H ''Authorization: Bearer
+          <adminAccessToken>'''
       responses:
         '200':
           description: Payments matching filters.
@@ -4279,6 +4851,13 @@ paths:
             enum: [pending, processed, failed]
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/LimitParam'
+      x-request-example:
+        method: GET
+        path: /api/v1/admin/refunds?status=processed&page=1&limit=20
+        headers:
+          Authorization: Bearer <adminAccessToken>
+        curl: 'curl -X GET ''http://localhost:8080/api/v1/admin/refunds?status=processed&page=1&limit=20'' -H ''Authorization: Bearer
+          <adminAccessToken>'''
       responses:
         '200':
           description: Refunds matching filters.
@@ -4328,6 +4907,12 @@ paths:
         - $ref: '#/components/parameters/DateToParam'
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/LimitParam'
+      x-request-example:
+        method: GET
+        path: /api/v1/admin/audit-logs?page=1&limit=20
+        headers:
+          Authorization: Bearer <adminAccessToken>
+        curl: 'curl -X GET ''http://localhost:8080/api/v1/admin/audit-logs?page=1&limit=20'' -H ''Authorization: Bearer <adminAccessToken>'''
       responses:
         '200':
           description: Paginated audit rows.
@@ -4349,6 +4934,12 @@ paths:
       x-required-role: admin
       security:
         - bearerAuth: []
+      x-request-example:
+        method: GET
+        path: /api/v1/admin/categories
+        headers:
+          Authorization: Bearer <adminAccessToken>
+        curl: 'curl -X GET ''http://localhost:8080/api/v1/admin/categories'' -H ''Authorization: Bearer <adminAccessToken>'''
       responses:
         '200':
           description: Categories with product counts.
@@ -4377,6 +4968,28 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CategoryInput'
+            example:
+              slug: chef-specials
+              name: Chef Specials
+              imageUrl: /Pizza/margherita.png
+              sortOrder: 10
+              kind: curated
+              isActive: true
+      x-request-example:
+        method: POST
+        path: /api/v1/admin/categories
+        headers:
+          Authorization: Bearer <adminAccessToken>
+          Content-Type: application/json
+        body:
+          slug: chef-specials
+          name: Chef Specials
+          imageUrl: /Pizza/margherita.png
+          sortOrder: 10
+          kind: curated
+          isActive: true
+        curl: 'curl -X POST ''http://localhost:8080/api/v1/admin/categories'' -H ''Authorization: Bearer <adminAccessToken>'' -H
+          ''Content-Type: application/json'' -d ''{"slug":"chef-specials","name":"Chef Specials","imageUrl":"/Pizza/margherita.png","sortOrder":10,"kind":"curated","isActive":true}'''
       responses:
         '201':
           description: Category created.
@@ -4412,6 +5025,20 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CategoryUpdateRequest'
+            example:
+              name: Chef Specials Updated
+              sortOrder: 12
+      x-request-example:
+        method: PATCH
+        path: /api/v1/admin/categories/3fa85f64-5717-4562-b3fc-2c963f66afa6
+        headers:
+          Authorization: Bearer <adminAccessToken>
+          Content-Type: application/json
+        body:
+          name: Chef Specials Updated
+          sortOrder: 12
+        curl: 'curl -X PATCH ''http://localhost:8080/api/v1/admin/categories/3fa85f64-5717-4562-b3fc-2c963f66afa6'' -H ''Authorization:
+          Bearer <adminAccessToken>'' -H ''Content-Type: application/json'' -d ''{"name":"Chef Specials Updated","sortOrder":12}'''
       responses:
         '200':
           description: Updated category.
@@ -4441,6 +5068,13 @@ paths:
         - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/AdminCategoryIdParam'
+      x-request-example:
+        method: DELETE
+        path: /api/v1/admin/categories/3fa85f64-5717-4562-b3fc-2c963f66afa6
+        headers:
+          Authorization: Bearer <adminAccessToken>
+        curl: 'curl -X DELETE ''http://localhost:8080/api/v1/admin/categories/3fa85f64-5717-4562-b3fc-2c963f66afa6'' -H ''Authorization:
+          Bearer <adminAccessToken>'''
       responses:
         '204':
           $ref: '#/components/responses/NoContent'
@@ -4470,6 +5104,20 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CategoryProductsRequest'
+            example:
+              productIds:
+              - 3fa85f64-5717-4562-b3fc-2c963f66afa6
+      x-request-example:
+        method: PUT
+        path: /api/v1/admin/categories/3fa85f64-5717-4562-b3fc-2c963f66afa6/products
+        headers:
+          Authorization: Bearer <adminAccessToken>
+          Content-Type: application/json
+        body:
+          productIds:
+          - 3fa85f64-5717-4562-b3fc-2c963f66afa6
+        curl: 'curl -X PUT ''http://localhost:8080/api/v1/admin/categories/3fa85f64-5717-4562-b3fc-2c963f66afa6/products'' -H ''Authorization:
+          Bearer <adminAccessToken>'' -H ''Content-Type: application/json'' -d ''{"productIds":["3fa85f64-5717-4562-b3fc-2c963f66afa6"]}'''
       responses:
         '200':
           description: Updated category.
@@ -4517,6 +5165,12 @@ paths:
             default: false
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/LimitParam'
+      x-request-example:
+        method: GET
+        path: /api/v1/admin/products?page=1&limit=20
+        headers:
+          Authorization: Bearer <adminAccessToken>
+        curl: 'curl -X GET ''http://localhost:8080/api/v1/admin/products?page=1&limit=20'' -H ''Authorization: Bearer <adminAccessToken>'''
       responses:
         '200':
           description: Paginated products.
@@ -4546,6 +5200,45 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ProductInput'
+            example:
+              slug: farmhouse-supreme
+              name: Farmhouse Supreme
+              description: Loaded with garden vegetables and mozzarella.
+              imageUrl: /Pizza/margherita.png
+              categoryType: pizza
+              basePricePaise: 34900
+              isVeg: true
+              shape: round
+              isAvailable: true
+              isPopular: false
+              isRecommended: false
+              sortOrder: 0
+              categoryIds:
+              - 3fa85f64-5717-4562-b3fc-2c963f66afa6
+      x-request-example:
+        method: POST
+        path: /api/v1/admin/products
+        headers:
+          Authorization: Bearer <adminAccessToken>
+          Content-Type: application/json
+        body:
+          slug: farmhouse-supreme
+          name: Farmhouse Supreme
+          description: Loaded with garden vegetables and mozzarella.
+          imageUrl: /Pizza/margherita.png
+          categoryType: pizza
+          basePricePaise: 34900
+          isVeg: true
+          shape: round
+          isAvailable: true
+          isPopular: false
+          isRecommended: false
+          sortOrder: 0
+          categoryIds:
+          - 3fa85f64-5717-4562-b3fc-2c963f66afa6
+        curl: 'curl -X POST ''http://localhost:8080/api/v1/admin/products'' -H ''Authorization: Bearer <adminAccessToken>'' -H ''Content-Type:
+          application/json'' -d ''{"slug":"farmhouse-supreme","name":"Farmhouse Supreme","description":"Loaded with garden vegetables
+          and mozzarella.","imageUrl":"/Pizza/margherita.png","categoryType":"pizza","basePricePaise":34900,"isVeg":true,"shape":"round","isAvailable":true,"isPopular":false,"isRecommended":false,"sortOrder":0,"categoryIds":["3fa85f64-5717-4562-b3fc-2c963f66afa6"]}'''
       responses:
         '201':
           description: Product created.
@@ -4571,6 +5264,13 @@ paths:
         - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/AdminProductIdParam'
+      x-request-example:
+        method: GET
+        path: /api/v1/admin/products/3fa85f64-5717-4562-b3fc-2c963f66afa6
+        headers:
+          Authorization: Bearer <adminAccessToken>
+        curl: 'curl -X GET ''http://localhost:8080/api/v1/admin/products/3fa85f64-5717-4562-b3fc-2c963f66afa6'' -H ''Authorization:
+          Bearer <adminAccessToken>'''
       responses:
         '200':
           description: Product detail.
@@ -4604,6 +5304,20 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ProductUpdateRequest'
+            example:
+              name: Farmhouse Supreme
+              basePricePaise: 35900
+      x-request-example:
+        method: PATCH
+        path: /api/v1/admin/products/3fa85f64-5717-4562-b3fc-2c963f66afa6
+        headers:
+          Authorization: Bearer <adminAccessToken>
+          Content-Type: application/json
+        body:
+          name: Farmhouse Supreme
+          basePricePaise: 35900
+        curl: 'curl -X PATCH ''http://localhost:8080/api/v1/admin/products/3fa85f64-5717-4562-b3fc-2c963f66afa6'' -H ''Authorization:
+          Bearer <adminAccessToken>'' -H ''Content-Type: application/json'' -d ''{"name":"Farmhouse Supreme","basePricePaise":35900}'''
       responses:
         '200':
           description: Updated product.
@@ -4630,6 +5344,13 @@ paths:
         - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/AdminProductIdParam'
+      x-request-example:
+        method: DELETE
+        path: /api/v1/admin/products/3fa85f64-5717-4562-b3fc-2c963f66afa6
+        headers:
+          Authorization: Bearer <adminAccessToken>
+        curl: 'curl -X DELETE ''http://localhost:8080/api/v1/admin/products/3fa85f64-5717-4562-b3fc-2c963f66afa6'' -H ''Authorization:
+          Bearer <adminAccessToken>'''
       responses:
         '204':
           $ref: '#/components/responses/NoContent'
@@ -4655,6 +5376,18 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ProductAvailabilityRequest'
+            example:
+              isAvailable: false
+      x-request-example:
+        method: PATCH
+        path: /api/v1/admin/products/3fa85f64-5717-4562-b3fc-2c963f66afa6/availability
+        headers:
+          Authorization: Bearer <adminAccessToken>
+          Content-Type: application/json
+        body:
+          isAvailable: false
+        curl: 'curl -X PATCH ''http://localhost:8080/api/v1/admin/products/3fa85f64-5717-4562-b3fc-2c963f66afa6/availability'' -H
+          ''Authorization: Bearer <adminAccessToken>'' -H ''Content-Type: application/json'' -d ''{"isAvailable":false}'''
       responses:
         '200':
           description: Updated product.
@@ -4690,6 +5423,18 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ProductToppingsRequest'
+            example:
+              toppingIds: []
+      x-request-example:
+        method: PUT
+        path: /api/v1/admin/products/3fa85f64-5717-4562-b3fc-2c963f66afa6/toppings
+        headers:
+          Authorization: Bearer <adminAccessToken>
+          Content-Type: application/json
+        body:
+          toppingIds: []
+        curl: 'curl -X PUT ''http://localhost:8080/api/v1/admin/products/3fa85f64-5717-4562-b3fc-2c963f66afa6/toppings'' -H ''Authorization:
+          Bearer <adminAccessToken>'' -H ''Content-Type: application/json'' -d ''{"toppingIds":[]}'''
       responses:
         '200':
           description: Allowed toppings updated.
@@ -4715,6 +5460,12 @@ paths:
       x-required-role: admin
       security:
         - bearerAuth: []
+      x-request-example:
+        method: GET
+        path: /api/v1/admin/toppings
+        headers:
+          Authorization: Bearer <adminAccessToken>
+        curl: 'curl -X GET ''http://localhost:8080/api/v1/admin/toppings'' -H ''Authorization: Bearer <adminAccessToken>'''
       responses:
         '200':
           description: Toppings.
@@ -4739,6 +5490,30 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ToppingInput'
+            example:
+              slug: black-olives
+              name: Black Olives
+              imageUrl: /Pizza/olive.png
+              pricePaise: 4900
+              isVeg: true
+              isAvailable: true
+              sortOrder: 10
+      x-request-example:
+        method: POST
+        path: /api/v1/admin/toppings
+        headers:
+          Authorization: Bearer <adminAccessToken>
+          Content-Type: application/json
+        body:
+          slug: black-olives
+          name: Black Olives
+          imageUrl: /Pizza/olive.png
+          pricePaise: 4900
+          isVeg: true
+          isAvailable: true
+          sortOrder: 10
+        curl: 'curl -X POST ''http://localhost:8080/api/v1/admin/toppings'' -H ''Authorization: Bearer <adminAccessToken>'' -H ''Content-Type:
+          application/json'' -d ''{"slug":"black-olives","name":"Black Olives","imageUrl":"/Pizza/olive.png","pricePaise":4900,"isVeg":true,"isAvailable":true,"sortOrder":10}'''
       responses:
         '201':
           description: Topping created.
@@ -4770,6 +5545,20 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ToppingUpdateRequest'
+            example:
+              pricePaise: 5900
+              isAvailable: true
+      x-request-example:
+        method: PATCH
+        path: /api/v1/admin/toppings/3fa85f64-5717-4562-b3fc-2c963f66afa6
+        headers:
+          Authorization: Bearer <adminAccessToken>
+          Content-Type: application/json
+        body:
+          pricePaise: 5900
+          isAvailable: true
+        curl: 'curl -X PATCH ''http://localhost:8080/api/v1/admin/toppings/3fa85f64-5717-4562-b3fc-2c963f66afa6'' -H ''Authorization:
+          Bearer <adminAccessToken>'' -H ''Content-Type: application/json'' -d ''{"pricePaise":5900,"isAvailable":true}'''
       responses:
         '200':
           description: Updated topping.
@@ -4799,6 +5588,13 @@ paths:
         - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/AdminToppingIdParam'
+      x-request-example:
+        method: DELETE
+        path: /api/v1/admin/toppings/3fa85f64-5717-4562-b3fc-2c963f66afa6
+        headers:
+          Authorization: Bearer <adminAccessToken>
+        curl: 'curl -X DELETE ''http://localhost:8080/api/v1/admin/toppings/3fa85f64-5717-4562-b3fc-2c963f66afa6'' -H ''Authorization:
+          Bearer <adminAccessToken>'''
       responses:
         '204':
           $ref: '#/components/responses/NoContent'
@@ -4816,6 +5612,12 @@ paths:
       x-required-role: admin
       security:
         - bearerAuth: []
+      x-request-example:
+        method: GET
+        path: /api/v1/admin/pricing-options
+        headers:
+          Authorization: Bearer <adminAccessToken>
+        curl: 'curl -X GET ''http://localhost:8080/api/v1/admin/pricing-options'' -H ''Authorization: Bearer <adminAccessToken>'''
       responses:
         '200':
           description: Pricing options.
@@ -4845,6 +5647,71 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PricingOptionsUpdateRequest'
+            example:
+              sizes:
+              - slug: small
+                label: Small
+                priceDeltaPaise: 0
+                sortOrder: 0
+                isActive: true
+              - slug: medium
+                label: Medium
+                priceDeltaPaise: 5000
+                sortOrder: 1
+                isActive: true
+              - slug: large
+                label: Large
+                priceDeltaPaise: 12000
+                sortOrder: 2
+                isActive: true
+              crusts:
+              - slug: thin
+                label: Thin Crust
+                priceDeltaPaise: 0
+                sortOrder: 0
+                isActive: true
+              - slug: thick
+                label: Thick Crust
+                priceDeltaPaise: 3000
+                sortOrder: 1
+                isActive: true
+      x-request-example:
+        method: PUT
+        path: /api/v1/admin/pricing-options
+        headers:
+          Authorization: Bearer <adminAccessToken>
+          Content-Type: application/json
+        body:
+          sizes:
+          - slug: small
+            label: Small
+            priceDeltaPaise: 0
+            sortOrder: 0
+            isActive: true
+          - slug: medium
+            label: Medium
+            priceDeltaPaise: 5000
+            sortOrder: 1
+            isActive: true
+          - slug: large
+            label: Large
+            priceDeltaPaise: 12000
+            sortOrder: 2
+            isActive: true
+          crusts:
+          - slug: thin
+            label: Thin Crust
+            priceDeltaPaise: 0
+            sortOrder: 0
+            isActive: true
+          - slug: thick
+            label: Thick Crust
+            priceDeltaPaise: 3000
+            sortOrder: 1
+            isActive: true
+        curl: 'curl -X PUT ''http://localhost:8080/api/v1/admin/pricing-options'' -H ''Authorization: Bearer <adminAccessToken>''
+          -H ''Content-Type: application/json'' -d ''{"sizes":[{"slug":"small","label":"Small","priceDeltaPaise":0,"sortOrder":0,"isActive":true},{"slug":"medium","label":"Medium","priceDeltaPaise":5000,"sortOrder":1,"isActive":true},{"slug":"large","label":"Large","priceDeltaPaise":12000,"sortOrder":2,"isActive":true}],"crusts":[{"slug":"thin","label":"Thin
+          Crust","priceDeltaPaise":0,"sortOrder":0,"isActive":true},{"slug":"thick","label":"Thick Crust","priceDeltaPaise":3000,"sortOrder":1,"isActive":true}]}'''
       responses:
         '200':
           description: Updated pricing options.
@@ -4881,6 +5748,12 @@ paths:
             type: boolean
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/LimitParam'
+      x-request-example:
+        method: GET
+        path: /api/v1/admin/users?page=1&limit=20
+        headers:
+          Authorization: Bearer <adminAccessToken>
+        curl: 'curl -X GET ''http://localhost:8080/api/v1/admin/users?page=1&limit=20'' -H ''Authorization: Bearer <adminAccessToken>'''
       responses:
         '200':
           description: Paginated users.
@@ -4907,6 +5780,13 @@ paths:
         - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/AdminUserIdParam'
+      x-request-example:
+        method: GET
+        path: /api/v1/admin/users/3fa85f64-5717-4562-b3fc-2c963f66afa6
+        headers:
+          Authorization: Bearer <adminAccessToken>
+        curl: 'curl -X GET ''http://localhost:8080/api/v1/admin/users/3fa85f64-5717-4562-b3fc-2c963f66afa6'' -H ''Authorization:
+          Bearer <adminAccessToken>'''
       responses:
         '200':
           description: Customer detail with address count and recent orders.
@@ -4940,6 +5820,18 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AdminUserUpdateRequest'
+            example:
+              isBlocked: true
+      x-request-example:
+        method: PATCH
+        path: /api/v1/admin/users/3fa85f64-5717-4562-b3fc-2c963f66afa6
+        headers:
+          Authorization: Bearer <adminAccessToken>
+          Content-Type: application/json
+        body:
+          isBlocked: true
+        curl: 'curl -X PATCH ''http://localhost:8080/api/v1/admin/users/3fa85f64-5717-4562-b3fc-2c963f66afa6'' -H ''Authorization:
+          Bearer <adminAccessToken>'' -H ''Content-Type: application/json'' -d ''{"isBlocked":true}'''
       responses:
         '200':
           description: Updated customer.
@@ -4971,6 +5863,13 @@ paths:
         - $ref: '#/components/parameters/SearchParam'
         - $ref: '#/components/parameters/PageParam'
         - $ref: '#/components/parameters/LimitParam'
+      x-request-example:
+        method: GET
+        path: /api/v1/admin/contact-messages?status=new&page=1&limit=20
+        headers:
+          Authorization: Bearer <adminAccessToken>
+        curl: 'curl -X GET ''http://localhost:8080/api/v1/admin/contact-messages?status=new&page=1&limit=20'' -H ''Authorization:
+          Bearer <adminAccessToken>'''
       responses:
         '200':
           description: Paginated contact messages.
@@ -4992,6 +5891,13 @@ paths:
         - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/ContactMessageIdParam'
+      x-request-example:
+        method: GET
+        path: /api/v1/admin/contact-messages/3fa85f64-5717-4562-b3fc-2c963f66afa6
+        headers:
+          Authorization: Bearer <adminAccessToken>
+        curl: 'curl -X GET ''http://localhost:8080/api/v1/admin/contact-messages/3fa85f64-5717-4562-b3fc-2c963f66afa6'' -H ''Authorization:
+          Bearer <adminAccessToken>'''
       responses:
         '200':
           description: Contact message.
@@ -5024,6 +5930,20 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ContactMessageUpdateRequest'
+            example:
+              status: read
+              adminNote: Follow up tomorrow
+      x-request-example:
+        method: PATCH
+        path: /api/v1/admin/contact-messages/3fa85f64-5717-4562-b3fc-2c963f66afa6
+        headers:
+          Authorization: Bearer <adminAccessToken>
+          Content-Type: application/json
+        body:
+          status: read
+          adminNote: Follow up tomorrow
+        curl: 'curl -X PATCH ''http://localhost:8080/api/v1/admin/contact-messages/3fa85f64-5717-4562-b3fc-2c963f66afa6'' -H ''Authorization:
+          Bearer <adminAccessToken>'' -H ''Content-Type: application/json'' -d ''{"status":"read","adminNote":"Follow up tomorrow"}'''
       responses:
         '200':
           description: Updated contact message.
@@ -5060,6 +5980,19 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ContactReplyRequest'
+            example:
+              message: Thanks for reaching out. We have resolved your issue.
+      x-request-example:
+        method: POST
+        path: /api/v1/admin/contact-messages/3fa85f64-5717-4562-b3fc-2c963f66afa6/reply
+        headers:
+          Authorization: Bearer <adminAccessToken>
+          Content-Type: application/json
+        body:
+          message: Thanks for reaching out. We have resolved your issue.
+        curl: 'curl -X POST ''http://localhost:8080/api/v1/admin/contact-messages/3fa85f64-5717-4562-b3fc-2c963f66afa6/reply'' -H
+          ''Authorization: Bearer <adminAccessToken>'' -H ''Content-Type: application/json'' -d ''{"message":"Thanks for reaching
+          out. We have resolved your issue."}'''
       responses:
         '200':
           description: Reply recorded; message marked `replied`. Reply email is enqueued for best-effort async delivery.
@@ -5083,6 +6016,12 @@ paths:
       x-required-role: admin
       security:
         - bearerAuth: []
+      x-request-example:
+        method: GET
+        path: /api/v1/admin/settings
+        headers:
+          Authorization: Bearer <adminAccessToken>
+        curl: 'curl -X GET ''http://localhost:8080/api/v1/admin/settings'' -H ''Authorization: Bearer <adminAccessToken>'''
       responses:
         '200':
           description: Restaurant settings.
@@ -5113,6 +6052,20 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/SettingsUpdateRequest'
+            example:
+              deliveryFeePaise: 4900
+              freeDeliveryThresholdPaise: 49900
+      x-request-example:
+        method: PATCH
+        path: /api/v1/admin/settings
+        headers:
+          Authorization: Bearer <adminAccessToken>
+          Content-Type: application/json
+        body:
+          deliveryFeePaise: 4900
+          freeDeliveryThresholdPaise: 49900
+        curl: 'curl -X PATCH ''http://localhost:8080/api/v1/admin/settings'' -H ''Authorization: Bearer <adminAccessToken>'' -H
+          ''Content-Type: application/json'' -d ''{"deliveryFeePaise":4900,"freeDeliveryThresholdPaise":49900}'''
       responses:
         '200':
           description: Updated settings.
@@ -5146,6 +6099,74 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/OpeningHoursUpdateRequest'
+            example:
+              hours:
+              - dayOfWeek: 0
+                opensAt: '11:00'
+                closesAt: '23:00'
+                isClosed: false
+              - dayOfWeek: 1
+                opensAt: '11:00'
+                closesAt: '23:00'
+                isClosed: false
+              - dayOfWeek: 2
+                opensAt: '11:00'
+                closesAt: '23:00'
+                isClosed: false
+              - dayOfWeek: 3
+                opensAt: '11:00'
+                closesAt: '23:00'
+                isClosed: false
+              - dayOfWeek: 4
+                opensAt: '11:00'
+                closesAt: '23:00'
+                isClosed: false
+              - dayOfWeek: 5
+                opensAt: '11:00'
+                closesAt: '23:30'
+                isClosed: false
+              - dayOfWeek: 6
+                opensAt: '11:00'
+                closesAt: '23:30'
+                isClosed: false
+      x-request-example:
+        method: PUT
+        path: /api/v1/admin/settings/opening-hours
+        headers:
+          Authorization: Bearer <adminAccessToken>
+          Content-Type: application/json
+        body:
+          hours:
+          - dayOfWeek: 0
+            opensAt: '11:00'
+            closesAt: '23:00'
+            isClosed: false
+          - dayOfWeek: 1
+            opensAt: '11:00'
+            closesAt: '23:00'
+            isClosed: false
+          - dayOfWeek: 2
+            opensAt: '11:00'
+            closesAt: '23:00'
+            isClosed: false
+          - dayOfWeek: 3
+            opensAt: '11:00'
+            closesAt: '23:00'
+            isClosed: false
+          - dayOfWeek: 4
+            opensAt: '11:00'
+            closesAt: '23:00'
+            isClosed: false
+          - dayOfWeek: 5
+            opensAt: '11:00'
+            closesAt: '23:30'
+            isClosed: false
+          - dayOfWeek: 6
+            opensAt: '11:00'
+            closesAt: '23:30'
+            isClosed: false
+        curl: 'curl -X PUT ''http://localhost:8080/api/v1/admin/settings/opening-hours'' -H ''Authorization: Bearer <adminAccessToken>''
+          -H ''Content-Type: application/json'' -d ''{"hours":[{"dayOfWeek":0,"opensAt":"11:00","closesAt":"23:00","isClosed":false},{"dayOfWeek":1,"opensAt":"11:00","closesAt":"23:00","isClosed":false},{"dayOfWeek":2,"opensAt":"11:00","closesAt":"23:00","isClosed":false},{"dayOfWeek":3,"opensAt":"11:00","closesAt":"23:00","isClosed":false},{"dayOfWeek":4,"opensAt":"11:00","closesAt":"23:00","isClosed":false},{"dayOfWeek":5,"opensAt":"11:00","closesAt":"23:30","isClosed":false},{"dayOfWeek":6,"opensAt":"11:00","closesAt":"23:30","isClosed":false}]}'''
       responses:
         '200':
           description: Settings with the new schedule.

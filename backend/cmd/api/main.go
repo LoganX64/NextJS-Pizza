@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -74,8 +75,11 @@ func run() error {
 	defer stop()
 	app.StartHousekeeping(signalCtx)
 
+	listener, err := net.Listen("tcp", fmt.Sprintf(":%d", cfg.Port))
+	if err != nil {
+		return fmt.Errorf("http listen: %w", err)
+	}
 	httpServer := &http.Server{
-		Addr:              fmt.Sprintf(":%d", cfg.Port),
 		Handler:           app.Handler(),
 		ReadTimeout:       cfg.HTTPReadTimeout,
 		ReadHeaderTimeout: 5 * time.Second,
@@ -83,10 +87,22 @@ func run() error {
 		IdleTimeout:       cfg.HTTPIdleTimeout,
 	}
 
+	logger.Info("api listening", "addr", listener.Addr().String(), "env", cfg.AppEnv)
+	return serve(signalCtx, listener, httpServer, logger, shutdownTimeout)
+}
+
+// serve runs srv on ln until ctx is cancelled or the server fails, then drains
+// in-flight requests within timeout before returning.
+func serve(ctx context.Context, ln net.Listener, srv *http.Server, logger *slog.Logger, timeout time.Duration) error {
+	if logger == nil {
+		logger = slog.Default()
+	}
+	if timeout <= 0 {
+		timeout = shutdownTimeout
+	}
 	serveErr := make(chan error, 1)
 	go func() {
-		logger.Info("api listening", "addr", httpServer.Addr, "env", cfg.AppEnv)
-		serveErr <- httpServer.ListenAndServe()
+		serveErr <- srv.Serve(ln)
 	}()
 
 	select {
@@ -95,11 +111,12 @@ func run() error {
 			return fmt.Errorf("http server: %w", err)
 		}
 		return nil
-	case <-signalCtx.Done():
+	case <-ctx.Done():
 		logger.Info("shutdown signal received")
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), timeout)
 		defer cancel()
-		if err := httpServer.Shutdown(shutdownCtx); err != nil {
+		if err := srv.Shutdown(shutdownCtx); err != nil {
+			_ = srv.Close()
 			return fmt.Errorf("graceful shutdown: %w", err)
 		}
 		if err := <-serveErr; err != nil && !errors.Is(err, http.ErrServerClosed) {

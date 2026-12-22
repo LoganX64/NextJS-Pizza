@@ -84,6 +84,7 @@ type Server struct {
 	dispatcher      *notify.Dispatcher
 	notifications   *notifications.Service
 	cleanupInterval time.Duration
+	metrics         *metricsRegistry
 }
 
 type readyResponse struct {
@@ -112,7 +113,7 @@ func New(cfg *config.Config, logger *slog.Logger, db *pgxpool.Pool, rdb *redis.C
 		return nil, fmt.Errorf("httpserver: trusted proxies: %w", err)
 	}
 
-	engine.Use(
+	chain := []gin.HandlerFunc{
 		RequestID(),
 		ClientIPContext(),
 		AccessLog(logger),
@@ -121,7 +122,23 @@ func New(cfg *config.Config, logger *slog.Logger, db *pgxpool.Pool, rdb *redis.C
 		corsMiddleware,
 		BodyLimit(cfg.HTTPMaxBodyBytes),
 		Timeout(cfg.HTTPWriteTimeout),
-	)
+	}
+	var metrics *metricsRegistry
+	if cfg.MetricsEnabled {
+		metrics = newMetricsRegistry()
+	}
+	s := &Server{
+		cfg:     cfg,
+		logger:  logger,
+		db:      db,
+		redis:   rdb,
+		engine:  engine,
+		metrics: metrics,
+	}
+	if metrics != nil {
+		chain = append(chain, s.metricsMiddleware())
+	}
+	engine.Use(chain...)
 
 	limiter := ratelimit.New(rdb, logger, cfg.RateLimitEnabled)
 
@@ -150,21 +167,20 @@ func New(cfg *config.Config, logger *slog.Logger, db *pgxpool.Pool, rdb *redis.C
 		return nil, fmt.Errorf("httpserver: auth: %w", err)
 	}
 
-	s := &Server{
-		cfg:             cfg,
-		logger:          logger,
-		db:              db,
-		redis:           rdb,
-		engine:          engine,
-		limiter:         limiter,
-		auth:            authSvc,
-		notifier:        dispatcher,
-		dispatcher:      dispatcher,
-		cleanupInterval: settings.cleanupInterval,
-	}
+	s.limiter = limiter
+	s.auth = authSvc
+	s.notifier = dispatcher
+	s.dispatcher = dispatcher
+	s.cleanupInterval = settings.cleanupInterval
 
 	engine.GET("/healthz", s.handleHealthz)
 	engine.GET("/readyz", s.handleReadyz)
+	if cfg.AppEnv != config.EnvProduction {
+		s.registerDocsRoutes()
+	}
+	if cfg.MetricsEnabled {
+		s.registerMetricsRoute()
+	}
 
 	s.registerAuthRoutes()
 	s.registerProtectedPlaceholders()

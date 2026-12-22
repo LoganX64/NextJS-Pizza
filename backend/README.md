@@ -7,13 +7,35 @@ Go + Gin + PostgreSQL API for the Pizzaiolo Next.js storefront.
 | Document | Purpose |
 | --- | --- |
 | [`../plan.md`](../plan.md) | Full plan: architecture, DB schema, endpoint catalog, phases and decisions |
-| [`docs/openapi.yaml`](docs/openapi.yaml) | **API contract (source of truth)** — OpenAPI 3.1, 88 operations, 132 schemas |
+| [`docs/openapi.yaml`](docs/openapi.yaml) | **API contract (source of truth)** — OpenAPI 3.1, 88 operations, 68 paths, 132 schemas |
 | [`docs/decisions.md`](docs/decisions.md) | Decision log (D1–D95) with rationale, alternatives and change process |
 | [`docs/API_CHANGELOG.md`](docs/API_CHANGELOG.md) | Contract versioning rules and change history |
+| [`docs/deployment.md`](docs/deployment.md) | Manual deployment/operations runbook: env vars, migrations/seed, secrets, HTTPS/cookies/CORS, webhook, backup/restore, rollback, metrics and `cmd/smoke` |
+| [`docs/frontend-wiring.md`](docs/frontend-wiring.md) | Frontend handoff: storefront → API mapping checklist and typed client scaffolding notes |
 | [`.env.example`](.env.example) | Every environment variable the server reads |
-| [`../README.md`](../README.md) | Frontend README |
+| [`../README.md`](../README.md) | Repository overview and frontend README |
 
 Interactive docs are served by the API: `/docs` (Swagger UI) and `/redoc` are unauthenticated only when `APP_ENV != production` from the embedded `openapi.yaml` and self-contained assets (no CDN); production returns `404` (D87). `/docs`, `/redoc` and the env-gated `/metrics` (D88) are outside `openapi.yaml` (D95).
+
+### Module status
+
+| Module | Scope | Status |
+| --- | --- | --- |
+| M0 | Contracts & decisions | ✅ Complete — OpenAPI 88 operations / 68 paths / 132 schemas, D1–D95 |
+| M1 | Core platform | ✅ Complete — config, HTTP middleware, PostgreSQL/Redis, migrations, probes, tooling |
+| M2 | Data layer | ✅ Complete — 6 migrations, sqlc, idempotent seed (26 products) |
+| M3 | Identity | ✅ Complete — email/password + OTP verification, sessions/refresh rotation, reset/change password, RBAC, rate limits |
+| M4 | Customer account | ✅ Complete — profile/preferences, preset avatars, address book (Delhi-only), soft delete |
+| M5 | Menu | ✅ Complete — public site config + catalog reads with ETag/304 caching |
+| M6 | Cart & pricing | ✅ Complete — server-authoritative pricing engine, quote, authenticated cart |
+| M7 | Orders | ✅ Complete — checkout, numbering, idempotency, history/active/detail/tracking, cancel/refund, reorder |
+| M8 | Payments | ✅ Complete — mock gateway, intent/verify, signed webhooks, refunds, admin finance views |
+| M9 | Communication | ✅ Complete — contact inbox/replies, Resend/SMTP/log notifier, async notifications |
+| M10 | Back office operations | ✅ Complete — admin dashboard/orders/status/refunds/customers/audit APIs |
+| M11 | Back office content | ✅ Complete — admin catalog/products/toppings/options/settings/opening-hours APIs, no uploads |
+| M12 | Delivery | ✅ Complete (code/docs) — embedded Swagger UI/ReDoc, metrics, authz matrix, smoke CLI, CI hardening, deployment + frontend handoff docs; staging deploy/smoke run and remote CI/race verification pending |
+
+**Deferred (post-MVP):** coupons/promos (`couponCode` accepted and ignored), admin UI (admin API + Swagger/ReDoc only), reviews, multi-restaurant support, real payment gateway/COD, uploaded media (`imageUrl` strings only), and optional T12.7 social OAuth (`POST /api/v1/auth/oauth/{provider}` is documented but not implemented). Full storefront page wiring is a follow-up to [`docs/frontend-wiring.md`](docs/frontend-wiring.md) (D94).
 
 ## Validate the contract
 
@@ -32,6 +54,8 @@ python -c "import yaml; d=yaml.safe_load(open('backend/docs/openapi.yaml', encod
 ```
 
 Expected: `88 operations`.
+
+Contract drift and docs tests live in `internal/httpserver/docs_test.go` and `internal/httpserver/metrics_test.go` (CI runs them in the `contract` job): they assert the embedded spec matches the committed `docs/openapi.yaml`, counts remain 88/68/132, every operation has an example, `/docs`/`/redoc` work only outside production, and `/metrics` is gated by config/token.
 
 ## Local setup
 
@@ -132,6 +156,15 @@ curl http://localhost:8080/readyz
 - **Payment status & finance views (#59-#62):** the M8 `PATCH /api/v1/admin/orders/:id/payment-status` (#59) remains mounted (updates only `orders.payment_status`, never payment/refund rows, audits `order.payment_status.update`); `POST /api/v1/admin/orders/:id/refunds` (#60), `GET /api/v1/admin/payments` (#61) and `GET /api/v1/admin/refunds` (#62) remain available under the admin group and interoperate with admin cancellation refunds.
 - **Admin customers (#82-#84):** `GET /api/v1/admin/users` lists non-deleted users newest first with trimmed `q` (2-120 runes over name/email/phone), `role=customer|admin`, `isBlocked=true|false` and pagination; `AdminUser` = `User` + `isBlocked` + `orderCount` (paid any status) + `lifetimeValuePaise` (non-cancelled paid totals minus processed refunds). `GET /api/v1/admin/users/:id` adds `addressesCount` and `recentOrders` (latest 5 paid `OrderSummary`); deleted/malformed/unknown -> `404 user not found`. `PATCH /api/v1/admin/users/:id` accepts strict partial `{role?, isBlocked?}` requiring at least one field (`body|at least one field is required`), revokes all refresh tokens on block or admin demotion, returns `422 INVALID_STATE` for self-block/self-demotion (`"admins cannot block their own account"`, `"admins cannot demote their own account"`) and for removing/blocking the last active admin (`"cannot remove or block the last active admin"`), audits `user.update` `{role?:{from,to}, isBlocked?:{from,to}}`, and returns `AdminUser`.
 - **Tests:** integration suites `tests/m10_admin_audit_test.go`, `tests/m10_dashboard_test.go`, `tests/m10_admin_orders_test.go`, `tests/m10_admin_status_test.go`, `tests/m10_users_test.go`, `tests/m10_finance_test.go` (helpers in `tests/m10_helpers_test.go`) cover each endpoint's success, validation, 401/403, 404 and business-rule paths with real PostgreSQL/Redis, the offline mock gateway and log email sender; run with `go test ./tests -run '^TestM10' -count=1`.
+### Deployment, metrics & smoke (M12)
+
+- **Runbook:** [`docs/deployment.md`](docs/deployment.md) covers infrastructure (Railway/Render/Fly.io/VPS + managed PostgreSQL 16 + Redis 7), required/production env vars, migrations/seed order, secrets, HTTPS/secure cookies, exact CORS origins, mock webhook `POST /api/v1/payments/webhook/mock`, backup/restore, rollback, timeouts/pool/slow-query tuning, container usage and probe setup.
+- **Container:** `backend/Dockerfile` is a multi-stage Go 1.25 build with a non-root `alpine:3.21` runtime and `/healthz` healthcheck; `docker compose --profile api up -d --build` runs the optional `api` profile against the compose Redis (override `API_DATABASE_URL` for a host PostgreSQL). CI builds the image but does not push or deploy.
+- **Docs & metrics routes:** `GET /docs` (Swagger UI), `GET /redoc`, `GET /docs/openapi.yaml`, `GET /docs/assets/:file` only when `APP_ENV != production` (production `404`); `GET /metrics` (Prometheus text: request counters + runtime gauges) only when `METRICS_ENABLED=true`, with optional `Authorization: Bearer <METRICS_TOKEN>`; no pprof. All are outside `openapi.yaml` (D87/D88/D95).
+- **Smoke test:** `go run ./cmd/smoke` checks `/healthz`, `/readyz`, `/site/config`, `/menu/products`, product detail, `/pricing/quote`, admin login + dashboard/orders read, and a full mock-paid order for the seeded smoke customer (`SMOKE_EMAIL`/`SMOKE_PASSWORD`; seeded by `cmd/seed` only in non-production when both are set): Delhi address, cart add, checkout `POST /orders`, mock intent `POST /orders/:id/payments`, verify `/payments/verify`, tracking/detail confirm `placed`. Output redacts emails, passwords and tokens; there is no OTP bypass. In development it loads a local `.env`; point `SMOKE_BASE_URL` at the target API and export `ADMIN_EMAIL`/`ADMIN_PASSWORD`/`SMOKE_EMAIL`/`SMOKE_PASSWORD`.
+- **Hardening:** security headers + production HSTS, `Cache-Control: no-store` on private routes, strict JSON binding, parameterized sqlc queries, redacted structured logs with request IDs and slow-query `WARN` (normalized statement + duration, never bind args), graceful shutdown draining in-flight requests up to 10s, and `tests/m12_authz_test.go` (authorization matrix derived from OpenAPI protected operations + route drift check; 67 documented protected ops + 3 protected placeholders, anonymous 401, admin wrong-role 403, customer ownership isolation 404, plus the documented-but-unimplemented OAuth route asserted absent/404).
+- **CI/CD:** `.github/workflows/backend-ci.yml` runs `go vet`, `go test -race -p 1 ./...` (PostgreSQL 16 + Redis 7 services), `go build`, Docker image build, OpenAPI lint + drift check, and `govulncheck ./...`; `.github/dependabot.yml` schedules weekly updates for `gomod` (`/backend`) and `github-actions` (`/`). No registry push or deploy job (D91).
+
 Other commands:
 
 ```bash
@@ -139,6 +172,8 @@ go build -o bin/api ./cmd/api
 go vet ./...
 go test ./...
 go test -race ./...               # requires CGO and a C compiler
+go test ./internal/httpserver -run 'TestEmbeddedOpenAPI|TestOpenAPI' -count=1
+go run ./cmd/smoke                # against SMOKE_BASE_URL with smoke credentials
 golangci-lint run ./...           # golangci-lint v2, config in .golangci.yml
 sqlc generate                     # after changing queries/schema
 go run ./cmd/migrate version
@@ -153,7 +188,7 @@ Tests use `TEST_DATABASE_URL` and `TEST_REDIS_URL`. The test database name must 
 
 ## Tooling choices
 
-- **No task runner:** plain `go` commands above, no Makefile or task runner. CI (`.github/workflows/backend-ci.yml`) runs `go vet ./...`, `go test -race ./...` and `go build -o bin/api ./cmd/api` on push to `main` and on PRs with `postgres:16` + `redis:7` service containers.
+- **No task runner:** plain `go` commands above, no Makefile or task runner. CI (`.github/workflows/backend-ci.yml`) runs `go vet ./...`, `go test -race -p 1 ./...` and `go build -o bin/api ./cmd/api` with `postgres:16` + `redis:7` service containers, plus separate `contract` (OpenAPI lint + drift tests), `security` (`govulncheck ./...`) and Docker image build steps on push to `main` and on PRs. Dependabot updates `gomod` and `github-actions` weekly.
 - **Lint & format:** `golangci-lint` v2 (`golangci-lint run ./...`, config in `.golangci.yml`) and `gofmt`.
 - **sqlc:** SQL in `queries/`, config in `sqlc.yaml`, generated code committed in `db/sqlc`.
 - **golang-migrate:** embedded migrations, `cmd/migrate up|down|version`; auto-apply only in development.
@@ -165,21 +200,25 @@ Tests use `TEST_DATABASE_URL` and `TEST_REDIS_URL`. The test database name must 
 ```text
 backend/
 ├── cmd/
-│   ├── api/                 # HTTP entrypoint
+│   ├── api/                 # HTTP entrypoint (graceful shutdown, metrics/docs wiring)
 │   ├── migrate/             # golang-migrate up/down/version
-│   └── seed/                # idempotent catalog/restaurant/admin/demo seed
-├── internal/                # config, database, httpserver, logging, ratelimit,
-│                            # redisclient, response, testutil (+ auth, account,
-│                            # address, catalog, notify, notifications, contact,
-│                            # seed, pricing, cart, orders, payments, refunds, audit)
+│   ├── seed/                # idempotent catalog/restaurant/admin/demo seed
+│   └── smoke/               # post-deploy smoke CLI against SMOKE_BASE_URL
+├── internal/                # config, database, httpserver (incl. docs.go, metrics.go),
+│                            # logging, ratelimit, redisclient, response, testutil
+│                            # (+ auth, account, address, catalog, notify,
+│                            # notifications, contact, seed, pricing, cart, orders,
+│                            # payments, refunds, audit, smoke)
 ├── migrations/              # numbered up/down SQL (embedded)
 ├── queries/ + db/sqlc/      # sqlc sources and generated code
 ├── seeds/                   # catalog.json snapshot + embedded export
 ├── scripts/                 # export-menu.mjs (menu.ts → catalog.json)
-├── tests/                   # integration tests
-├── docs/                    # openapi.yaml, decisions.md, API_CHANGELOG.md, redocly.yaml
+├── tests/                   # integration tests (incl. m12_authz_test.go)
+├── docs/                    # openapi.yaml, decisions.md, API_CHANGELOG.md, redocly.yaml,
+│   │                        # deployment.md, frontend-wiring.md, embed.go
+│   └── assets/              # self-contained Swagger UI / ReDoc assets + licenses
 ├── docker-compose.yml       # redis (dev); optional api profile
-├── Dockerfile               # multi-stage, non-root runtime
+├── Dockerfile               # multi-stage, non-root runtime with /healthz healthcheck
 ├── sqlc.yaml
 └── .env.example
 ```

@@ -58,3 +58,49 @@ jobs:
 
       - name: go build
         run: go build -o bin/api ./cmd/api
+
+      - name: Docker image build
+        working-directory: .
+        run: docker build -t pizzaiolo-api ./backend
+
+  contract:
+    name: OpenAPI lint & drift
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: OpenAPI lint
+        run: npx --yes @redocly/cli@latest lint backend/docs/openapi.yaml --config backend/docs/redocly.yaml
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: OpenAPI drift check
+        working-directory: backend
+        run: go test ./internal/httpserver -run 'TestEmbeddedOpenAPI|TestOpenAPI' -count=1
+
+  security:
+    name: govulncheck
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Install govulncheck
+        run: go install golang.org/x/vuln/cmd/govulncheck@latest
+
+      - name: govulncheck
+        run: govulncheck ./...
