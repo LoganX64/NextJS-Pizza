@@ -4,7 +4,7 @@
 
 An Italian heritage meets modern pizzeria web application built with **Next.js 15 (App Router)**, **React 19**, **TypeScript**, and **Tailwind CSS**, backed by a **Go + Gin + PostgreSQL** API in [`backend/`](backend/), specified by a validated OpenAPI 3.1 contract.
 
-> **Project status:** the backend MVP (M0–M12) is implemented. The storefront in `client-ui/` is still the current static/local-storage UI; M12 delivered the frontend wiring guide, environment template and a type-checked API client scaffold ([`backend/docs/frontend-wiring.md`](backend/docs/frontend-wiring.md)), while full page rewiring is tracked as follow-up PRs after owner sign-off (D94).
+> **Project status:** the backend MVP is implemented. The storefront in `client-ui/` is still the current static/local-storage UI; the final delivery phase provided the frontend wiring guide, environment template and a type-checked API client scaffold ([`backend/docs/frontend-wiring.md`](backend/docs/frontend-wiring.md)), while full page rewiring is tracked as follow-up PRs after owner sign-off (D94).
 
 ---
 
@@ -85,7 +85,7 @@ NextJS-Pizza/
 │   ├── migrations/ queries/ db/    # schema, sqlc queries + generated code
 │   ├── seeds/catalog.json          # Menu snapshot (seeded into PostgreSQL)
 │   ├── scripts/export-menu.mjs     # Re-export catalog snapshot from menu.ts
-│   ├── tests/                      # Integration suites incl. M12 authorization matrix
+│   ├── tests/                      # Integration suites incl. authorization matrix
 │   └── docs/
 │       ├── openapi.yaml            # OpenAPI 3.1 contract (source of truth)
 │       ├── decisions.md            # Decision log D1–D95
@@ -180,21 +180,21 @@ The typed API scaffold type-checks with `npx tsc --noEmit`; see [`backend/docs/f
 
 ## 📊 Module Status
 
-| Module | Scope | Status |
-| --- | --- | --- |
-| M0 | Contracts & decisions | ✅ Complete — OpenAPI 88/68/132, decisions D1–D95 |
-| M1 | Core platform | ✅ Complete — config, middleware, DB/Redis, migrations, probes |
-| M2 | Data layer | ✅ Complete — 6 migrations, sqlc, idempotent seed (26 products) |
-| M3 | Identity | ✅ Complete — OTP email verification, sessions, password reset/change, RBAC |
-| M4 | Customer account | ✅ Complete — profile/preferences, preset avatars, address book (Delhi-only) |
-| M5 | Menu | ✅ Complete — public site config + catalog reads with ETag/304 |
-| M6 | Cart & pricing | ✅ Complete — authoritative pricing engine, quote, authenticated cart |
-| M7 | Orders | ✅ Complete — checkout/numbering/idempotency, history, tracking, cancel, reorder |
-| M8 | Payments | ✅ Complete — mock gateway, intent/verify, signed webhooks, refunds |
-| M9 | Communication | ✅ Complete — contact inbox/replies, Resend/SMTP/log notifier, async emails |
-| M10 | Back office operations | ✅ Complete — dashboard, orders/status/refunds, customers, audit APIs |
-| M11 | Back office content | ✅ Complete — admin catalog/products/toppings/options/settings/hours APIs; no uploads |
-| M12 | Delivery | ✅ Code/docs complete — embedded docs, metrics, authz matrix, smoke CLI, CI hardening, deployment + frontend handoff; staging deploy/smoke run and remote CI/race verification pending |
+| Module | Status |
+| --- | --- |
+| Contracts & decisions | ✅ Complete — OpenAPI 88/68/132, decisions D1–D95 |
+| Core platform | ✅ Complete — config, middleware, DB/Redis, migrations, probes |
+| Data layer | ✅ Complete — 6 migrations, sqlc, idempotent seed (26 products) |
+| Identity | ✅ Complete — OTP email verification, sessions, password reset/change, RBAC |
+| Customer account | ✅ Complete — profile/preferences, preset avatars, address book (Delhi-only) |
+| Menu | ✅ Complete — public site config + catalog reads with ETag/304 |
+| Cart & pricing | ✅ Complete — authoritative pricing engine, quote, authenticated cart |
+| Orders | ✅ Complete — checkout/numbering/idempotency, history, tracking, cancel, reorder |
+| Payments | ✅ Complete — mock gateway, intent/verify, signed webhooks, refunds |
+| Communication | ✅ Complete — contact inbox/replies, Resend/SMTP/log notifier, async emails |
+| Back office operations | ✅ Complete — dashboard, orders/status/refunds, customers, audit APIs |
+| Back office content | ✅ Complete — admin catalog/products/toppings/options/settings/hours APIs; no uploads |
+| Delivery | ✅ Code/docs complete — embedded docs, metrics, authz matrix, smoke CLI, CI hardening, deployment + frontend handoff; staging deploy/smoke run and remote CI/race verification pending |
 
 ---
 
