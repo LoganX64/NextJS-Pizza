@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
@@ -12,111 +12,130 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { beverages, desserts, products, type Product } from '@/data/menu';
+import { Button } from '@/components/ui/button';
+import { useSiteConfig } from '@/components/providers/site-config-provider';
+import { endpoints } from '@/lib/api';
+import type { Category, PageMeta, Product } from '@/lib/api/types';
+import { getErrorMessage } from '@/lib/errors';
 import { cn } from '@/lib/utils';
 import { ProductCard } from './ProductCard';
 import { SimpleProductCard } from './simple-product-card';
 
-type CategoryValue =
-    | 'all'
-    | 'classic'
-    | 'veg'
-    | 'non-veg'
-    | 'special'
-    | 'beverages'
-    | 'desserts';
-
-type Category = {
-    value: CategoryValue;
-    label: string;
-    image: string;
-};
-
-// Pizza categories are cut from the "Five Vibrant Pizza Category Icons" sheet.
-// Beverages and desserts are cut from the "Beverage and Dessert Menu Icons" sheet.
-const CATEGORIES: Category[] = [
-    { value: 'all', label: 'All', image: '/icons/category/all.png' },
-    { value: 'classic', label: 'Classic', image: '/icons/category/classic.png' },
-    { value: 'veg', label: 'Veg Pizza', image: '/icons/category/veg.png' },
-    { value: 'non-veg', label: 'Non-Veg', image: '/icons/category/non-veg.png' },
-    { value: 'special', label: 'Special', image: '/icons/category/special.png' },
-    { value: 'beverages', label: 'Beverages', image: '/icons/orange-juice.png' },
-    { value: 'desserts', label: 'Desserts', image: '/icons/cheesecake.png' },
+const FALLBACK_CATEGORIES: Category[] = [
+    { id: 'all', slug: 'all', name: 'All', imageUrl: '/icons/category/all.png', sortOrder: 0, kind: 'dynamic', isActive: true },
+    { id: 'classic', slug: 'classic', name: 'Classic', imageUrl: '/icons/category/classic.png', sortOrder: 1, kind: 'curated', isActive: true },
+    { id: 'veg', slug: 'veg', name: 'Veg Pizza', imageUrl: '/icons/category/veg.png', sortOrder: 2, kind: 'dynamic', isActive: true },
+    { id: 'non-veg', slug: 'non-veg', name: 'Non-Veg', imageUrl: '/icons/category/non-veg.png', sortOrder: 3, kind: 'dynamic', isActive: true },
+    { id: 'special', slug: 'special', name: 'Special', imageUrl: '/icons/category/special.png', sortOrder: 4, kind: 'curated', isActive: true },
+    { id: 'beverages', slug: 'beverages', name: 'Beverages', imageUrl: '/icons/orange-juice.png', sortOrder: 5, kind: 'dynamic', isActive: true },
+    { id: 'desserts', slug: 'desserts', name: 'Desserts', imageUrl: '/icons/cheesecake.png', sortOrder: 6, kind: 'dynamic', isActive: true },
 ];
 
-const CLASSIC_IDS = [
-    'margherita',
-    'pepperoni',
-    'farmhouse',
-    'four-cheese',
-    'hawaiian',
-    'sicilian',
-];
+function fallbackImageForCategory(slug: string): string {
+    const match = FALLBACK_CATEGORIES.find((category) => category.slug === slug);
+    return match?.imageUrl || '/icons/category/all.png';
+}
 
-const SPECIAL_IDS = [
-    'margherita',
-    'pepperoni',
-    'bbq-chicken',
-    'paneer-tikka',
-    'veggie-supreme',
-    'pesto-chicken',
-];
-
-type SortValue = 'popular' | 'price-asc' | 'price-desc' | 'name';
+type SortValue = 'popular' | 'price_asc' | 'price_desc' | 'name';
 
 const SORT_OPTIONS: { value: SortValue; label: string }[] = [
     { value: 'popular', label: 'Popular First' },
-    { value: 'price-asc', label: 'Price: Low to High' },
-    { value: 'price-desc', label: 'Price: High to Low' },
+    { value: 'price_asc', label: 'Price: Low to High' },
+    { value: 'price_desc', label: 'Price: High to Low' },
     { value: 'name', label: 'Name: A to Z' },
 ];
 
-const beverageIds = new Set(beverages.map((beverage) => beverage.id));
-const dessertIds = new Set(desserts.map((dessert) => dessert.id));
-
-const getItems = (category: CategoryValue): Product[] => {
-    switch (category) {
-        case 'all':
-            return [...products, ...beverages, ...desserts];
-        case 'classic':
-            return products.filter((product) => CLASSIC_IDS.includes(product.id));
-        case 'veg':
-            return products.filter((product) => product.isVeg);
-        case 'non-veg':
-            return products.filter((product) => product.isVeg === false);
-        case 'special':
-            return products.filter((product) => SPECIAL_IDS.includes(product.id));
-        case 'beverages':
-            return beverages;
-        case 'desserts':
-            return desserts;
-    }
-};
-
-const sortItems = (items: Product[], sort: SortValue): Product[] => {
-    switch (sort) {
-        case 'price-asc':
-            return [...items].sort((a, b) => a.price - b.price);
-        case 'price-desc':
-            return [...items].sort((a, b) => b.price - a.price);
-        case 'name':
-            return [...items].sort((a, b) => a.name.localeCompare(b.name));
-        case 'popular':
-        default:
-            return items;
-    }
-};
+const PAGE_LIMIT = 100;
 
 export const MenuSection = () => {
-    const [category, setCategory] = useState<CategoryValue>('all');
+    const { config } = useSiteConfig();
+    const [categories, setCategories] = useState<Category[]>(FALLBACK_CATEGORIES);
+    const [category, setCategory] = useState('all');
     const [sort, setSort] = useState<SortValue>('popular');
+    const [products, setProducts] = useState<Product[]>([]);
+    const [meta, setMeta] = useState<PageMeta | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [loadingMore, setLoadingMore] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [reloadKey, setReloadKey] = useState(0);
 
-    const items = useMemo(
-        () => sortItems(getItems(category), sort),
-        [category, sort]
-    );
+    useEffect(() => {
+        let cancelled = false;
 
-    const activeCategory = CATEGORIES.find((item) => item.value === category);
+        endpoints.catalog
+            .listCategories()
+            .then((response) => {
+                if (cancelled) return;
+                const active = [...(response.data ?? [])]
+                    .filter((item) => item.isActive !== false)
+                    .sort((a, b) => a.sortOrder - b.sortOrder);
+                if (active.length > 0) setCategories(active);
+            })
+            .catch(() => {
+                // Keep the fallback tabs; the products fetch shows the API error.
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [reloadKey]);
+
+    useEffect(() => {
+        let cancelled = false;
+        setLoading(true);
+        setError(null);
+
+        endpoints.catalog
+            .listProducts({
+                category,
+                sort,
+                availableOnly: false,
+                page: 1,
+                limit: PAGE_LIMIT,
+            })
+            .then((response) => {
+                if (cancelled) return;
+                setProducts(response.data ?? []);
+                setMeta(response.meta ?? null);
+            })
+            .catch((err) => {
+                if (cancelled) return;
+                setProducts([]);
+                setMeta(null);
+                setError(getErrorMessage(err, 'Unable to load the menu. Please try again.'));
+            })
+            .finally(() => {
+                if (!cancelled) setLoading(false);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [category, sort, reloadKey]);
+
+    const handleLoadMore = async () => {
+        if (!meta || meta.page >= meta.totalPages || loadingMore) return;
+        setLoadingMore(true);
+        setError(null);
+        try {
+            const response = await endpoints.catalog.listProducts({
+                category,
+                sort,
+                availableOnly: false,
+                page: meta.page + 1,
+                limit: meta.limit || PAGE_LIMIT,
+            });
+            setProducts((prev) => [...prev, ...(response.data ?? [])]);
+            setMeta(response.meta ?? null);
+        } catch (err) {
+            setError(getErrorMessage(err, 'Unable to load more products. Please try again.'));
+        } finally {
+            setLoadingMore(false);
+        }
+    };
+
+    const activeCategory = categories.find((item) => item.slug === category);
+    const activeCategoryLabel = activeCategory?.name ?? 'menu';
 
     return (
         <section
@@ -133,16 +152,17 @@ export const MenuSection = () => {
                             aria-label="Menu categories"
                             className="scrollbar-hide flex items-stretch overflow-x-auto"
                         >
-                            {CATEGORIES.map((item, index) => {
-                                const isActive = item.value === category;
+                            {categories.map((item, index) => {
+                                const isActive = item.slug === category;
+                                const image = item.imageUrl || fallbackImageForCategory(item.slug);
 
                                 return (
                                     <button
-                                        key={item.value}
+                                        key={item.slug}
                                         type="button"
                                         role="tab"
                                         aria-selected={isActive}
-                                        onClick={() => setCategory(item.value)}
+                                        onClick={() => setCategory(item.slug)}
                                         className={cn(
                                             'group relative flex min-w-[86px] flex-1 items-center justify-center px-1.5 py-2 transition-colors sm:min-w-[104px] sm:px-2 sm:py-2.5'
                                         )}
@@ -163,7 +183,7 @@ export const MenuSection = () => {
                                         >
                                             <span className="flex h-10 w-[41px] items-center justify-center sm:h-12 sm:w-[49px]">
                                                 <Image
-                                                    src={item.image}
+                                                    src={image}
                                                     alt=""
                                                     width={48}
                                                     height={48}
@@ -178,7 +198,7 @@ export const MenuSection = () => {
                                                         : 'text-foreground'
                                                 )}
                                             >
-                                                {item.label}
+                                                {item.name}
                                             </span>
                                         </span>
                                     </button>
@@ -187,6 +207,15 @@ export const MenuSection = () => {
                         </div>
                     </div>
                 </div>
+
+                {!config.isAcceptingOrders && (
+                    <div
+                        role="status"
+                        className="mt-8 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm font-medium text-amber-900"
+                    >
+                        We&apos;re not accepting orders right now. Please check back during opening hours.
+                    </div>
+                )}
 
                 {/* Heading + sort */}
                 <div className="mt-10 flex flex-col gap-5 sm:mt-12 sm:flex-row sm:items-center sm:justify-between">
@@ -220,23 +249,71 @@ export const MenuSection = () => {
                 </div>
 
                 {/* Menu grid */}
-                {items.length > 0 ? (
-                    <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                        {items.map((item) =>
-                            beverageIds.has(item.id) || dessertIds.has(item.id) ? (
-                                <SimpleProductCard
-                                    key={item.id}
-                                    product={item}
-                                    category={beverageIds.has(item.id) ? 'beverage' : 'side'}
-                                />
-                            ) : (
-                                <ProductCard key={item.id} product={item} />
-                            )
-                        )}
+                {loading ? (
+                    <div
+                        aria-busy="true"
+                        aria-label="Loading menu"
+                        className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                    >
+                        {Array.from({ length: 8 }).map((_, index) => (
+                            <div
+                                key={index}
+                                className="flex h-[340px] animate-pulse flex-col items-center rounded-xl border border-border/60 bg-white/70 p-5"
+                            >
+                                <div className="h-[150px] w-[150px] rounded-full bg-muted" />
+                                <div className="mt-6 h-5 w-3/4 rounded bg-muted" />
+                                <div className="mt-3 h-4 w-full rounded bg-muted" />
+                                <div className="mt-2 h-4 w-2/3 rounded bg-muted" />
+                            </div>
+                        ))}
                     </div>
+                ) : error ? (
+                    <div
+                        role="alert"
+                        className="mt-8 rounded-2xl border border-destructive/30 bg-white/80 p-10 text-center text-sm text-destructive"
+                    >
+                        <p>{error}</p>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="mt-4"
+                            onClick={() => setReloadKey((key) => key + 1)}
+                        >
+                            Try again
+                        </Button>
+                    </div>
+                ) : products.length > 0 ? (
+                    <>
+                        <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                            {products.map((item) =>
+                                item.categoryType === 'pizza' ? (
+                                    <ProductCard key={item.id} product={item} />
+                                ) : (
+                                    <SimpleProductCard
+                                        key={item.id}
+                                        product={item}
+                                        category={item.categoryType}
+                                    />
+                                )
+                            )}
+                        </div>
+                        {meta && meta.page < meta.totalPages && (
+                            <div className="mt-8 flex justify-center">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={handleLoadMore}
+                                    disabled={loadingMore}
+                                    className="rounded-full px-6"
+                                >
+                                    {loadingMore ? 'Loading…' : 'Load more'}
+                                </Button>
+                            </div>
+                        )}
+                    </>
                 ) : (
                     <div className="mt-8 rounded-2xl border border-dashed border-border bg-white/70 p-10 text-center text-sm text-muted-foreground">
-                        No {activeCategory?.label.toLowerCase()} on the menu yet.
+                        No {activeCategoryLabel.toLowerCase()} on the menu yet.
                     </div>
                 )}
 

@@ -13,6 +13,9 @@ import Header from "@/components/custom/header";
 import { ConditionalFooter } from "@/components/custom/conditional-footer";
 import { HideOnLogin } from "@/components/custom/hide-on-login";
 import { MobileBottomNav } from "@/components/custom/mobile-bottom-nav";
+import { SessionProvider } from "@/components/providers/session-provider";
+import { CartProvider } from "@/components/providers/cart-provider";
+import { SiteConfigProvider } from "@/components/providers/site-config-provider";
 
 const manrope = Manrope({ subsets: ['latin'], variable: "--font-manrope" });
 const playfair = Playfair_Display({
@@ -99,14 +102,20 @@ export default function RootLayout({
           playfair.variable
         )}
       >
-        <Header />
-        <main className="flex-1">
-          {children}
-        </main>
-        <HideOnLogin>
-          <ConditionalFooter />
-          <MobileBottomNav />
-        </HideOnLogin>
+        <SessionProvider>
+          <SiteConfigProvider>
+            <CartProvider>
+              <Header />
+              <main className="flex-1">
+                {children}
+              </main>
+              <HideOnLogin>
+                <ConditionalFooter />
+                <MobileBottomNav />
+              </HideOnLogin>
+            </CartProvider>
+          </SiteConfigProvider>
+        </SessionProvider>
         <Analytics />
 
       </body>

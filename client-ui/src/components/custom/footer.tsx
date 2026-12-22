@@ -1,6 +1,10 @@
+'use client';
+
 import Link from 'next/link';
 import { Facebook, Instagram, Mail, MapPin, Phone, Youtube } from 'lucide-react';
 
+import { useSiteConfig } from '@/components/providers/site-config-provider';
+import { formatPaise, groupOpeningHours } from '@/lib/format';
 import Logo from './logo';
 
 const quickLinks = [
@@ -11,19 +15,28 @@ const quickLinks = [
     { label: 'Login', href: '/login' },
 ];
 
-const openingHours = [
-    { label: 'Monday - Thursday', value: '11:00 AM - 11:00 PM' },
-    { label: 'Friday - Saturday', value: '11:00 AM - 12:00 AM' },
-    { label: 'Sunday', value: '12:00 PM - 10:00 PM' },
-];
-
-const socialLinks = [
-    { label: 'Instagram', href: '#', Icon: Instagram },
-    { label: 'Facebook', href: '#', Icon: Facebook },
-    { label: 'YouTube', href: '#', Icon: Youtube },
+const socialDefinitions = [
+    { key: 'instagram', label: 'Instagram', Icon: Instagram },
+    { key: 'facebook', label: 'Facebook', Icon: Facebook },
+    { key: 'youtube', label: 'YouTube', Icon: Youtube },
 ];
 
 const Footer = () => {
+    const { config } = useSiteConfig();
+    const { restaurant } = config;
+    const openingHours = groupOpeningHours(config.openingHours);
+    const socialLinks = config.socialLinks ?? {};
+    const socials = socialDefinitions
+        .map(({ key, label, Icon }) => ({ label, href: socialLinks[key], Icon }))
+        .filter((social): social is { label: string; href: string; Icon: typeof Instagram } =>
+            Boolean(social.href)
+        );
+    const addressLines = [
+        restaurant.addressLine1,
+        restaurant.addressLine2,
+        [restaurant.city, restaurant.postalCode].filter(Boolean).join(' '),
+    ].filter((line): line is string => Boolean(line && line.trim()));
+
     return (
         <footer className="border-t-4 border-primary bg-basil pb-16 text-basil-foreground md:pb-0">
             <div className="container py-12">
@@ -33,15 +46,19 @@ const Footer = () => {
                             <Logo className="h-12 sm:h-14" />
                         </div>
                         <p className="mt-4 max-w-sm text-white/85">
-                            Crafted with Passion, Baked with Tradition. Hot, fresh wood-fired pizza delivered in 45 minutes.
+                            {restaurant.description ||
+                                `${restaurant.tagline || 'Crafted with Passion, Baked with Tradition.'} Hot, fresh wood-fired pizza delivered in ${config.estimatedDeliveryMinutes} minutes.`}
                         </p>
                         <div className="mt-6 flex items-center gap-x-3">
-                            {socialLinks.map(({ label, href, Icon }) => (
+                            {socials.map(({ label, href, Icon }) => (
                                 <Link
                                     key={label}
                                     href={href}
                                     aria-label={label}
                                     className="flex h-9 w-9 items-center justify-center rounded-full border border-white/30 transition-colors hover:bg-cream hover:text-basil"
+                                    {...(href.startsWith('http')
+                                        ? { target: '_blank', rel: 'noreferrer' }
+                                        : {})}
                                 >
                                     <Icon className="h-4 w-4" />
                                 </Link>
@@ -82,18 +99,21 @@ const Footer = () => {
                         <ul className="mt-4 space-y-2.5 text-white/80">
                             <li className="flex items-start gap-x-3">
                                 <Phone className="mt-1 h-4 w-4 shrink-0" />
-                                <span>+91 9800 098 998</span>
+                                <span>{restaurant.phone}</span>
                             </li>
                             <li className="flex items-start gap-x-3">
                                 <Mail className="mt-1 h-4 w-4 shrink-0" />
-                                <span>hello@pizzaiolo.com</span>
+                                <span>{restaurant.email}</span>
                             </li>
                             <li className="flex items-start gap-x-3">
                                 <MapPin className="mt-1 h-4 w-4 shrink-0" />
                                 <span>
-                                    12 Slice Street, Sector 21
-                                    <br />
-                                    New Delhi 110001
+                                    {addressLines.map((line, index) => (
+                                        <span key={`${line}-${index}`}>
+                                            {line}
+                                            {index < addressLines.length - 1 && <br />}
+                                        </span>
+                                    ))}
                                 </span>
                             </li>
                         </ul>
@@ -103,8 +123,15 @@ const Footer = () => {
 
             <div className="border-t border-white/20">
                 <div className="container flex flex-col items-center justify-between gap-2 py-5 text-sm text-white/85 sm:flex-row">
-                    <p>&copy; {new Date().getFullYear()} Pizzaiolo. All rights reserved.</p>
-                    <p>Free delivery on orders above &#8377;499</p>
+                    <p>
+                        &copy; {new Date().getFullYear()} {restaurant.name}. All rights reserved.
+                    </p>
+                    {config.freeDeliveryThresholdPaise != null && (
+                        <p>
+                            Free delivery on orders above{' '}
+                            {formatPaise(config.freeDeliveryThresholdPaise)}
+                        </p>
+                    )}
                 </div>
             </div>
         </footer>

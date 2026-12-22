@@ -2,47 +2,25 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ShoppingBasket } from 'lucide-react';
+import { useMemo } from 'react';
+import { AlertTriangle, ArrowLeft, ShoppingBasket } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import type { CartItem } from '@/lib/cart';
-import { CART_UPDATED_EVENT, getCart } from '@/lib/cart';
+import { AuthGuard } from '@/components/auth/require-auth';
+import { useCart } from '@/components/providers/cart-provider';
 import { CartHero } from './components/cart-hero';
 import { CartItemRow } from './components/cart-item-row';
 import { OrderSummary } from './components/order-summary';
 import { Recommendations } from './components/recommendations';
 
-export default function CartPage() {
-    const [cart, setCart] = useState<CartItem[]>([]);
-    const [isLoaded, setIsLoaded] = useState(false);
+function CartContent() {
+    const { cart, loading, error, refresh } = useCart();
 
-    useEffect(() => {
-        const syncCart = () => setCart(getCart());
-
-        syncCart();
-        setIsLoaded(true);
-
-        window.addEventListener(CART_UPDATED_EVENT, syncCart);
-        window.addEventListener('storage', syncCart);
-
-        return () => {
-            window.removeEventListener(CART_UPDATED_EVENT, syncCart);
-            window.removeEventListener('storage', syncCart);
-        };
-    }, []);
-
-    const totalItems = useMemo(
-        () => cart.reduce((total, item) => total + item.quantity, 0),
+    const exclude = useMemo(
+        () =>
+            (cart?.items ?? []).flatMap((item) => [item.productId, item.productSlug]).filter(Boolean),
         [cart]
     );
-
-    const subtotal = useMemo(
-        () => cart.reduce((total, item) => total + item.unitPrice * item.quantity, 0),
-        [cart]
-    );
-
-    const cartProductIds = useMemo(() => cart.map((item) => item.productId), [cart]);
 
     return (
         <>
@@ -71,11 +49,24 @@ export default function CartPage() {
                 </div>
 
                 <div className="container relative z-10">
-                    {!isLoaded ? (
+                    {loading && !cart ? (
                         <div className="rounded-[1.75rem] border border-[#e7d5b5]/80 bg-white/80 p-10 text-center text-muted-foreground">
                             Loading your cart...
                         </div>
-                    ) : cart.length === 0 ? (
+                    ) : error && !cart ? (
+                        <div
+                            role="alert"
+                            className="mx-auto max-w-2xl rounded-[1.75rem] border border-destructive/30 bg-white/85 px-6 py-12 text-center">
+                            <p className="text-sm font-medium text-destructive">{error}</p>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="mt-4"
+                                onClick={() => void refresh()}>
+                                Try again
+                            </Button>
+                        </div>
+                    ) : !cart || cart.items.length === 0 ? (
                         <div className="mx-auto max-w-2xl rounded-[1.75rem] border border-[#e7d5b5]/80 bg-white/85 px-6 py-14 text-center">
                             <ShoppingBasket className="mx-auto h-14 w-14 text-primary" aria-hidden="true" />
                             <h2 className="mt-4 font-display text-3xl font-bold italic text-basil">
@@ -90,6 +81,30 @@ export default function CartPage() {
                         </div>
                     ) : (
                         <>
+                            {cart.warnings.length > 0 && (
+                                <div
+                                    role="alert"
+                                    className="mb-6 space-y-2 rounded-2xl border border-amber-300/80 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                                    {cart.warnings.map((warning, index) => (
+                                        <p
+                                            key={`${warning.code}-${warning.itemId ?? index}`}
+                                            className="flex items-start gap-2">
+                                            <AlertTriangle
+                                                className="mt-0.5 h-4 w-4 shrink-0"
+                                                aria-hidden="true"
+                                            />
+                                            <span>{warning.message}</span>
+                                        </p>
+                                    ))}
+                                </div>
+                            )}
+
+                            {error && (
+                                <p role="alert" className="mb-4 text-sm font-medium text-destructive">
+                                    {error}
+                                </p>
+                            )}
+
                             <div className="grid gap-6 lg:grid-cols-[minmax(0,2.1fr)_minmax(290px,1fr)] lg:gap-7">
                                 <div>
                                     <div className="rounded-[1.75rem] border border-[#e7d5b5]/80 bg-white/80 p-5 sm:p-7">
@@ -104,11 +119,14 @@ export default function CartPage() {
                                             <h2 className="font-display text-2xl font-bold italic leading-tight text-basil sm:text-4xl">
                                                 Cart Items
                                             </h2>
-                                            <span aria-hidden="true" className="ml-1 h-px flex-1 bg-primary/60" />
+                                            <span
+                                                aria-hidden="true"
+                                                className="ml-1 h-px flex-1 bg-primary/60"
+                                            />
                                         </div>
 
                                         <ul className="mt-5 divide-y divide-[#e7d5b5]/70">
-                                            {cart.map((item) => (
+                                            {cart.items.map((item) => (
                                                 <CartItemRow key={item.id} item={item} />
                                             ))}
                                         </ul>
@@ -116,21 +134,28 @@ export default function CartPage() {
 
                                     <Link
                                         href="/"
-                                        className="mt-5 inline-flex items-center gap-2 text-sm font-extrabold text-basil transition-colors hover:text-primary sm:text-base"
-                                    >
+                                        className="mt-5 inline-flex items-center gap-2 text-sm font-extrabold text-basil transition-colors hover:text-primary sm:text-base">
                                         <ArrowLeft className="h-5 w-5" aria-hidden="true" />
                                         Continue Shopping
                                     </Link>
                                 </div>
 
-                                <OrderSummary totalItems={totalItems} subtotal={subtotal} />
+                                <OrderSummary cart={cart} />
                             </div>
 
-                            <Recommendations cartProductIds={cartProductIds} />
+                            <Recommendations exclude={exclude} />
                         </>
                     )}
                 </div>
             </div>
         </>
+    );
+}
+
+export default function CartPage() {
+    return (
+        <AuthGuard>
+            <CartContent />
+        </AuthGuard>
     );
 }

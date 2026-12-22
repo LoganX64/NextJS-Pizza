@@ -9,7 +9,8 @@ import { usePathname } from 'next/navigation';
 export const HideOnLogin = ({ children }: { children: React.ReactNode }) => {
     const pathname = usePathname();
 
-    if (pathname === '/login') {
+    const isImmersive = pathname === '/login' || pathname === '/reset-password';
+    if (isImmersive) {
         return null;
     }
 

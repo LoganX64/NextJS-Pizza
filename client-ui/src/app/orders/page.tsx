@@ -4,6 +4,7 @@ import AccountShell from "@/components/account/account-shell";
 import OrderHistory from "@/components/account/order-history";
 import OrderTrackingCard from "@/components/account/order-tracking-card";
 import PromoBanner from "@/components/account/promo-banner";
+import { AuthGuard } from "@/components/auth/require-auth";
 
 export const metadata: Metadata = {
   title: "My Orders",
@@ -12,15 +13,17 @@ export const metadata: Metadata = {
 
 export default function OrdersPage() {
   return (
-    <AccountShell
-      active="orders"
-      title="My"
-      accent="Orders"
-      subtitle="Track your orders and view your order history."
-    >
-      <OrderTrackingCard />
-      <OrderHistory />
-      <PromoBanner />
-    </AccountShell>
+    <AuthGuard>
+      <AccountShell
+        active="orders"
+        title="My"
+        accent="Orders"
+        subtitle="Track your orders and view your order history."
+      >
+        <OrderTrackingCard />
+        <OrderHistory />
+        <PromoBanner />
+      </AccountShell>
+    </AuthGuard>
   );
 }

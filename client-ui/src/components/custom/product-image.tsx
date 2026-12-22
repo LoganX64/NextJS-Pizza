@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { CupSoda, Pizza, UtensilsCrossed } from 'lucide-react';
+import { CakeSlice, CupSoda, Pizza, UtensilsCrossed } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 
@@ -8,12 +8,19 @@ type ProductImageProps = {
     alt: string;
     size: number;
     className?: string;
-    icon?: 'pizza' | 'beverage' | 'side';
+    icon?: 'pizza' | 'beverage' | 'side' | 'dessert';
 };
 
 export const ProductImage = ({ src, alt, size, className, icon = 'pizza' }: ProductImageProps) => {
     if (!src) {
-        const Icon = icon === 'beverage' ? CupSoda : icon === 'side' ? UtensilsCrossed : Pizza;
+        const Icon =
+            icon === 'beverage'
+                ? CupSoda
+                : icon === 'side'
+                  ? UtensilsCrossed
+                  : icon === 'dessert'
+                    ? CakeSlice
+                    : Pizza;
 
         return (
             <div

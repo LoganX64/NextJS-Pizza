@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Home, LogOut, Phone, ShoppingBasket, User, UtensilsCrossed } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,9 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { useCartCount } from '@/hooks/use-cart-count';
+import { useCart } from '@/components/providers/cart-provider';
+import { useSession } from '@/components/providers/session-provider';
+import { useSiteConfig } from '@/components/providers/site-config-provider';
 import { cn } from '@/lib/utils';
 
 type ActiveTab = 'home' | 'menu' | 'cart' | 'profile';
@@ -24,7 +26,10 @@ type ActiveTab = 'home' | 'menu' | 'cart' | 'profile';
  */
 export const MobileBottomNav = () => {
     const pathname = usePathname();
-    const cartCount = useCartCount();
+    const router = useRouter();
+    const { itemCount: cartCount } = useCart();
+    const { user, isAuthenticated, logout } = useSession();
+    const { config } = useSiteConfig();
     const [sectionTab, setSectionTab] = useState<'home' | 'menu'>('home');
     const [profileOpen, setProfileOpen] = useState(false);
 
@@ -49,6 +54,12 @@ export const MobileBottomNav = () => {
             event.preventDefault();
             document.getElementById('menu')?.scrollIntoView({ behavior: 'smooth' });
         }
+    };
+
+    const handleLogout = async () => {
+        setProfileOpen(false);
+        await logout();
+        router.push('/login');
     };
 
     const navItemClass = (isActive: boolean) =>
@@ -132,9 +143,11 @@ export const MobileBottomNav = () => {
                                 <User className="h-5 w-5" />
                             </div>
                             <div>
-                                <DialogTitle className="text-lg font-bold">Account</DialogTitle>
+                                <DialogTitle className="text-lg font-bold">
+                                    {isAuthenticated && user ? user.fullName : 'Account'}
+                                </DialogTitle>
                                 <DialogDescription className="text-xs">
-                                    Quick links & support
+                                    {isAuthenticated && user ? user.email : 'Quick links & support'}
                                 </DialogDescription>
                             </div>
                         </div>
@@ -156,6 +169,14 @@ export const MobileBottomNav = () => {
                                 {cartCount} {cartCount === 1 ? 'item' : 'items'}
                             </span>
                         </Link>
+                        {isAuthenticated && (
+                            <Link
+                                href="/profile"
+                                onClick={() => setProfileOpen(false)}
+                                className="flex items-center justify-between rounded-lg px-3 py-2.5 font-medium transition-colors hover:bg-red-50/70">
+                                <span>My Profile</span>
+                            </Link>
+                        )}
                         <Link
                             href="/#menu"
                             onClick={() => setProfileOpen(false)}
@@ -164,19 +185,30 @@ export const MobileBottomNav = () => {
                         </Link>
                         <div className="flex items-center gap-2 px-3 py-2 text-muted-foreground">
                             <Phone className="h-4 w-4 text-primary" />
-                            <span>+91 9800 098 998</span>
+                            <span>{config.restaurant.phone}</span>
                         </div>
                     </div>
 
-                    <Button
-                        asChild
-                        variant="outline"
-                        className="w-full justify-center gap-2 rounded-full">
-                        <Link href="/login" onClick={() => setProfileOpen(false)}>
+                    {isAuthenticated ? (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={handleLogout}
+                            className="w-full justify-center gap-2 rounded-full">
                             <LogOut className="h-4 w-4" />
-                            <span>Login</span>
-                        </Link>
-                    </Button>
+                            <span>Logout</span>
+                        </Button>
+                    ) : (
+                        <Button
+                            asChild
+                            variant="outline"
+                            className="w-full justify-center gap-2 rounded-full">
+                            <Link href="/login" onClick={() => setProfileOpen(false)}>
+                                <LogOut className="h-4 w-4" />
+                                <span>Login</span>
+                            </Link>
+                        </Button>
+                    )}
                 </DialogContent>
             </Dialog>
         </>

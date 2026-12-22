@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 
@@ -35,7 +36,14 @@ export default function LoginPage() {
 
             <div className="container relative z-10 flex flex-col gap-10 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
                 <LoginHero />
-                <LoginForm />
+                <Suspense
+                    fallback={
+                        <div className="w-full max-w-[520px] rounded-[26px] border border-[#e6d6b3] bg-[#f8f0dc] p-8 text-center text-sm text-[#6b5638] lg:mt-10 lg:ml-auto lg:max-w-[460px]">
+                            Loading…
+                        </div>
+                    }>
+                    <LoginForm />
+                </Suspense>
             </div>
 
             {/* Bottom tricolour ribbon with a faded Roman skyline. */}

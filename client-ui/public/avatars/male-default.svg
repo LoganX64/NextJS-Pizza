@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Male avatar">
+  <rect width="96" height="96" rx="48" fill="#e6f3e2"/>
+  <circle cx="48" cy="38" r="17" fill="#1b3b24"/>
+  <path d="M20 84c3-17 14-26 28-26s25 9 28 26" fill="#1b3b24"/>
+  <path d="M31 32c2-12 9-17 17-17s15 5 17 17c-4-5-9-8-17-8s-13 3-17 8Z" fill="#0f2a18"/>
+</svg>
