@@ -1,4 +1,5 @@
 import { api, type ApiClient } from './client';
+import { apiPath } from './config';
 import type {
   Address,
   AddressInput,
@@ -56,17 +57,19 @@ import type {
  * envelope so pagination/count `meta` stays available.
  */
 export function createEndpoints(client: ApiClient) {
+  const path = (endpoint: string) => apiPath(endpoint);
+
   return {
     auth: {
       async register(body: RegisterRequest): Promise<RegisterResponse['data']> {
-        return client.requestData<RegisterResponse['data']>('/api/v1/auth/register', {
+        return client.requestData<RegisterResponse['data']>(path('/auth/register'), {
           method: 'POST',
           body,
           auth: false,
         });
       },
       async login(body: LoginRequest): Promise<AuthSession> {
-        const session = await client.requestData<AuthSession>('/api/v1/auth/login', {
+        const session = await client.requestData<AuthSession>(path('/auth/login'), {
           method: 'POST',
           body,
           auth: false,
@@ -79,16 +82,16 @@ export function createEndpoints(client: ApiClient) {
       },
       async logout(): Promise<void> {
         try {
-          await client.request<void>('/api/v1/auth/logout', { method: 'POST' });
+          await client.request<void>(path('/auth/logout'), { method: 'POST' });
         } finally {
           client.setAccessToken(null);
         }
       },
       async me(): Promise<User> {
-        return client.requestData<User>('/api/v1/auth/me');
+        return client.requestData<User>(path('/auth/me'));
       },
       async verifyEmail(body: VerifyEmailRequest): Promise<AuthSession> {
-        const session = await client.requestData<AuthSession>('/api/v1/auth/verify-email', {
+        const session = await client.requestData<AuthSession>(path('/auth/verify-email'), {
           method: 'POST',
           body,
           auth: false,
@@ -97,34 +100,34 @@ export function createEndpoints(client: ApiClient) {
         return session;
       },
       async resendVerification(body: ResendVerificationRequest): Promise<MessageResponse['data']> {
-        return client.requestData<MessageResponse['data']>('/api/v1/auth/resend-verification', {
+        return client.requestData<MessageResponse['data']>(path('/auth/resend-verification'), {
           method: 'POST',
           body,
           auth: false,
         });
       },
       async forgotPassword(body: ForgotPasswordRequest): Promise<MessageResponse['data']> {
-        return client.requestData<MessageResponse['data']>('/api/v1/auth/forgot-password', {
+        return client.requestData<MessageResponse['data']>(path('/auth/forgot-password'), {
           method: 'POST',
           body,
           auth: false,
         });
       },
       async resetPassword(body: ResetPasswordRequest): Promise<void> {
-        return client.request<void>('/api/v1/auth/reset-password', {
+        return client.request<void>(path('/auth/reset-password'), {
           method: 'POST',
           body,
           auth: false,
         });
       },
       async changePassword(body: ChangePasswordRequest): Promise<void> {
-        return client.request<void>('/api/v1/auth/change-password', { method: 'POST', body });
+        return client.request<void>(path('/auth/change-password'), { method: 'POST', body });
       },
       async listSessions(): Promise<SessionListResponse> {
-        return client.request<SessionListResponse>('/api/v1/auth/sessions');
+        return client.request<SessionListResponse>(path('/auth/sessions'));
       },
       async revokeSession(sessionId: string): Promise<void> {
-        return client.request<void>(`/api/v1/auth/sessions/${encodeURIComponent(sessionId)}`, {
+        return client.request<void>(path(`/auth/sessions/${encodeURIComponent(sessionId)}`), {
           method: 'DELETE',
         });
       },
@@ -132,17 +135,17 @@ export function createEndpoints(client: ApiClient) {
 
     users: {
       async me(): Promise<User> {
-        return client.requestData<User>('/api/v1/users/me');
+        return client.requestData<User>(path('/users/me'));
       },
       async updateMe(body: UpdateUserRequest): Promise<User> {
-        return client.requestData<User>('/api/v1/users/me', { method: 'PATCH', body });
+        return client.requestData<User>(path('/users/me'), { method: 'PATCH', body });
       },
       async updatePreferences(body: PreferencesRequest): Promise<User> {
-        return client.requestData<User>('/api/v1/users/me/preferences', { method: 'PATCH', body });
+        return client.requestData<User>(path('/users/me/preferences'), { method: 'PATCH', body });
       },
       async deleteMe(body: DeleteAccountRequest): Promise<void> {
         try {
-          await client.request<void>('/api/v1/users/me', { method: 'DELETE', body });
+          await client.request<void>(path('/users/me'), { method: 'DELETE', body });
         } finally {
           client.setAccessToken(null);
         }
@@ -151,28 +154,28 @@ export function createEndpoints(client: ApiClient) {
 
     addresses: {
       async list(): Promise<AddressListResponse> {
-        return client.request<AddressListResponse>('/api/v1/addresses');
+        return client.request<AddressListResponse>(path('/addresses'));
       },
       async create(body: AddressInput): Promise<Address> {
-        return client.requestData<Address>('/api/v1/addresses', { method: 'POST', body });
+        return client.requestData<Address>(path('/addresses'), { method: 'POST', body });
       },
       async get(id: string): Promise<Address> {
-        return client.requestData<Address>(`/api/v1/addresses/${encodeURIComponent(id)}`);
+        return client.requestData<Address>(path(`/addresses/${encodeURIComponent(id)}`));
       },
       async update(id: string, body: AddressUpdateRequest): Promise<Address> {
-        return client.requestData<Address>(`/api/v1/addresses/${encodeURIComponent(id)}`, {
+        return client.requestData<Address>(path(`/addresses/${encodeURIComponent(id)}`), {
           method: 'PATCH',
           body,
         });
       },
       async remove(id: string): Promise<void> {
-        return client.request<void>(`/api/v1/addresses/${encodeURIComponent(id)}`, {
+        return client.request<void>(path(`/addresses/${encodeURIComponent(id)}`), {
           method: 'DELETE',
         });
       },
       async setDefault(id: string): Promise<Address> {
         return client.requestData<Address>(
-          `/api/v1/addresses/${encodeURIComponent(id)}/default`,
+          path(`/addresses/${encodeURIComponent(id)}/default`),
           { method: 'PUT' },
         );
       },
@@ -180,13 +183,13 @@ export function createEndpoints(client: ApiClient) {
 
     catalog: {
       async getSiteConfig(): Promise<SiteConfig> {
-        return client.requestData<SiteConfig>('/api/v1/site/config', { auth: false });
+        return client.requestData<SiteConfig>(path('/site/config'), { auth: false });
       },
       async listCategories(): Promise<ListEnvelope<Category>> {
-        return client.request<ListEnvelope<Category>>('/api/v1/menu/categories', { auth: false });
+        return client.request<ListEnvelope<Category>>(path('/menu/categories'), { auth: false });
       },
       async listProducts(query: ProductListQuery = {}): Promise<ProductListResponse> {
-        return client.request<ProductListResponse>('/api/v1/menu/products', {
+        return client.request<ProductListResponse>(path('/menu/products'), {
           auth: false,
           query: {
             category: query.category,
@@ -201,12 +204,12 @@ export function createEndpoints(client: ApiClient) {
       },
       async getProduct(slug: string): Promise<ProductDetail> {
         return client.requestData<ProductDetail>(
-          `/api/v1/menu/products/${encodeURIComponent(slug)}`,
+          path(`/menu/products/${encodeURIComponent(slug)}`),
           { auth: false },
         );
       },
       async listPopular(diet: 'all' | 'veg' | 'non-veg' = 'all'): Promise<ListEnvelope<PopularItem>> {
-        return client.request<ListEnvelope<PopularItem>>('/api/v1/menu/popular', {
+        return client.request<ListEnvelope<PopularItem>>(path('/menu/popular'), {
           auth: false,
           query: { diet },
         });
@@ -214,22 +217,22 @@ export function createEndpoints(client: ApiClient) {
       async listRecommendations(
         query: { exclude?: string | string[]; limit?: number } = {},
       ): Promise<ProductCollectionResponse> {
-        return client.request<ProductCollectionResponse>('/api/v1/menu/recommendations', {
+        return client.request<ProductCollectionResponse>(path('/menu/recommendations'), {
           auth: false,
           query: { exclude: query.exclude, limit: query.limit },
         });
       },
       async listToppings(): Promise<ListEnvelope<Topping>> {
-        return client.request<ListEnvelope<Topping>>('/api/v1/menu/toppings', { auth: false });
+        return client.request<ListEnvelope<Topping>>(path('/menu/toppings'), { auth: false });
       },
       async listOptions(): Promise<PricingOptions> {
-        return client.requestData<PricingOptions>('/api/v1/menu/options', { auth: false });
+        return client.requestData<PricingOptions>(path('/menu/options'), { auth: false });
       },
     },
 
     pricing: {
       async quote(body: QuoteRequest): Promise<Quote> {
-        return client.requestData<Quote>('/api/v1/pricing/quote', {
+        return client.requestData<Quote>(path('/pricing/quote'), {
           method: 'POST',
           body,
           auth: false,
@@ -239,22 +242,22 @@ export function createEndpoints(client: ApiClient) {
 
     cart: {
       async get(): Promise<Cart> {
-        return client.requestData<Cart>('/api/v1/cart');
+        return client.requestData<Cart>(path('/cart'));
       },
       async clear(): Promise<void> {
-        return client.request<void>('/api/v1/cart', { method: 'DELETE' });
+        return client.request<void>(path('/cart'), { method: 'DELETE' });
       },
       async addItem(body: CartAddRequest): Promise<Cart> {
-        return client.requestData<Cart>('/api/v1/cart/items', { method: 'POST', body });
+        return client.requestData<Cart>(path('/cart/items'), { method: 'POST', body });
       },
       async updateItem(itemId: string, body: CartUpdateRequest): Promise<Cart> {
-        return client.requestData<Cart>(`/api/v1/cart/items/${encodeURIComponent(itemId)}`, {
+        return client.requestData<Cart>(path(`/cart/items/${encodeURIComponent(itemId)}`), {
           method: 'PATCH',
           body,
         });
       },
       async removeItem(itemId: string): Promise<Cart> {
-        return client.requestData<Cart>(`/api/v1/cart/items/${encodeURIComponent(itemId)}`, {
+        return client.requestData<Cart>(path(`/cart/items/${encodeURIComponent(itemId)}`), {
           method: 'DELETE',
         });
       },
@@ -262,43 +265,43 @@ export function createEndpoints(client: ApiClient) {
 
     orders: {
       async checkout(body: OrderRequest, idempotencyKey?: string): Promise<OrderPaymentData> {
-        return client.requestData<OrderPaymentData>('/api/v1/orders', {
+        return client.requestData<OrderPaymentData>(path('/orders'), {
           method: 'POST',
           body,
           idempotencyKey,
         });
       },
       async list(query: OrderListQuery = {}): Promise<OrderListResponse> {
-        return client.request<OrderListResponse>('/api/v1/orders', {
+        return client.request<OrderListResponse>(path('/orders'), {
           query: { status: query.status, page: query.page, limit: query.limit },
         });
       },
       async active(): Promise<Order | null> {
-        return client.requestData<Order | null>('/api/v1/orders/active');
+        return client.requestData<Order | null>(path('/orders/active'));
       },
       async get(idOrNumber: string): Promise<Order> {
-        return client.requestData<Order>(`/api/v1/orders/${encodeURIComponent(idOrNumber)}`);
+        return client.requestData<Order>(path(`/orders/${encodeURIComponent(idOrNumber)}`));
       },
       async tracking(idOrNumber: string): Promise<Tracking> {
         return client.requestData<Tracking>(
-          `/api/v1/orders/${encodeURIComponent(idOrNumber)}/tracking`,
+          path(`/orders/${encodeURIComponent(idOrNumber)}/tracking`),
         );
       },
       async cancel(idOrNumber: string, body: CancelOrderRequest = {}): Promise<Order> {
         return client.requestData<Order>(
-          `/api/v1/orders/${encodeURIComponent(idOrNumber)}/cancel`,
+          path(`/orders/${encodeURIComponent(idOrNumber)}/cancel`),
           { method: 'POST', body },
         );
       },
       async reorder(idOrNumber: string): Promise<Cart> {
         return client.requestData<Cart>(
-          `/api/v1/orders/${encodeURIComponent(idOrNumber)}/reorder`,
+          path(`/orders/${encodeURIComponent(idOrNumber)}/reorder`),
           { method: 'POST' },
         );
       },
       async listPayments(idOrNumber: string): Promise<PaymentListResponse> {
         return client.request<PaymentListResponse>(
-          `/api/v1/orders/${encodeURIComponent(idOrNumber)}/payments`,
+          path(`/orders/${encodeURIComponent(idOrNumber)}/payments`),
         );
       },
       async createPaymentIntent(
@@ -307,7 +310,7 @@ export function createEndpoints(client: ApiClient) {
         idempotencyKey?: string,
       ): Promise<PaymentIntent> {
         return client.requestData<PaymentIntent>(
-          `/api/v1/orders/${encodeURIComponent(idOrNumber)}/payments`,
+          path(`/orders/${encodeURIComponent(idOrNumber)}/payments`),
           { method: 'POST', body, idempotencyKey },
         );
       },
@@ -316,7 +319,7 @@ export function createEndpoints(client: ApiClient) {
         body: PaymentVerifyRequest,
       ): Promise<OrderPaymentData> {
         return client.requestData<OrderPaymentData>(
-          `/api/v1/orders/${encodeURIComponent(idOrNumber)}/payments/verify`,
+          path(`/orders/${encodeURIComponent(idOrNumber)}/payments/verify`),
           { method: 'POST', body },
         );
       },
@@ -324,7 +327,7 @@ export function createEndpoints(client: ApiClient) {
 
     contact: {
       async submit(body: ContactRequest): Promise<ContactCreateResponse['data']> {
-        return client.requestData<ContactCreateResponse['data']>('/api/v1/contact', {
+        return client.requestData<ContactCreateResponse['data']>(path('/contact'), {
           method: 'POST',
           body,
           auth: false,

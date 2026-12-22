@@ -6,20 +6,19 @@ import type {
   AuthResponse,
   AuthSession,
 } from './types';
+import { apiPath, getEnvApiBaseUrl } from './config';
 
-export const DEFAULT_API_BASE_URL = 'http://localhost:8080';
-
-export const REFRESH_PATH = '/api/v1/auth/refresh';
+export const REFRESH_PATH = apiPath('/auth/refresh');
 
 /** Auth endpoints where a 401 means bad credentials, not an expired access token. */
 const CREDENTIAL_ONLY_PATHS = new Set<string>([
-  '/api/v1/auth/login',
-  '/api/v1/auth/register',
-  '/api/v1/auth/refresh',
-  '/api/v1/auth/verify-email',
-  '/api/v1/auth/resend-verification',
-  '/api/v1/auth/forgot-password',
-  '/api/v1/auth/reset-password',
+  apiPath('/auth/login'),
+  apiPath('/auth/register'),
+  apiPath('/auth/refresh'),
+  apiPath('/auth/verify-email'),
+  apiPath('/auth/resend-verification'),
+  apiPath('/auth/forgot-password'),
+  apiPath('/auth/reset-password'),
 ]);
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -40,7 +39,7 @@ export interface RequestOptions {
 export type FetchLike = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
 export interface ApiClientOptions {
-  /** Defaults to `NEXT_PUBLIC_API_URL` and falls back to `http://localhost:8080`. */
+  /** Explicit API origin; defaults to `NEXT_PUBLIC_API_URL` from the env file. */
   baseUrl?: string;
   /** Injectable fetch implementation for tests. Defaults to `globalThis.fetch`. */
   fetchImpl?: FetchLike;
@@ -74,8 +73,8 @@ export class ApiError extends Error {
 }
 
 function resolveBaseUrl(explicit?: string): string {
-  const raw = explicit ?? process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_BASE_URL;
-  return raw.trim().replace(/\/+$/, '') || DEFAULT_API_BASE_URL;
+  const raw = explicit && explicit.trim() ? explicit : getEnvApiBaseUrl();
+  return raw.trim().replace(/\/+$/, '');
 }
 
 function normalizePath(path: string): string {
