@@ -31,6 +31,31 @@ interface SessionContextValue {
 
 const SessionContext = createContext<SessionContextValue | null>(null);
 
+const SESSION_HINT_KEY = 'pizzaiolo.hasSession';
+
+function hasSessionHint(): boolean {
+    if (typeof window === 'undefined') return false;
+    try {
+        return window.localStorage.getItem(SESSION_HINT_KEY) === '1';
+    } catch {
+        // If storage is unavailable, fall back to the cookie-based probe.
+        return true;
+    }
+}
+
+function setSessionHint(active: boolean): void {
+    if (typeof window === 'undefined') return;
+    try {
+        if (active) {
+            window.localStorage.setItem(SESSION_HINT_KEY, '1');
+        } else {
+            window.localStorage.removeItem(SESSION_HINT_KEY);
+        }
+    } catch {
+        // Storage may be unavailable (private mode); session still works in memory.
+    }
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
     const [user, setUserState] = useState<User | null>(null);
     const [status, setStatus] = useState<SessionStatus>('loading');
@@ -39,15 +64,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         let cancelled = false;
 
         const restore = async () => {
+            if (!hasSessionHint()) {
+                if (!cancelled) {
+                    setUserState(null);
+                    setStatus('unauthenticated');
+                }
+                return;
+            }
+
             const session = await api.refreshSession();
             if (cancelled) return;
 
             if (!session) {
+                setSessionHint(false);
                 setUserState(null);
                 setStatus('unauthenticated');
                 return;
             }
 
+            setSessionHint(true);
             setUserState(session.user);
             setStatus('authenticated');
 
@@ -73,6 +108,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
     const login = useCallback(async (body: LoginRequest) => {
         const session = await endpoints.auth.login(body);
+        setSessionHint(true);
         setUserState(session.user);
         setStatus('authenticated');
         return session.user;
@@ -84,12 +120,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
     const verifyEmail = useCallback(async (email: string, code: string) => {
         const session = await endpoints.auth.verifyEmail({ email, code });
+        setSessionHint(true);
         setUserState(session.user);
         setStatus('authenticated');
         return session.user;
     }, []);
 
     const clearSession = useCallback(() => {
+        setSessionHint(false);
         setUserState(null);
         setStatus('unauthenticated');
     }, []);
@@ -100,6 +138,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         } catch {
             // Clearing local state is enough even if the network call fails.
         } finally {
+            setSessionHint(false);
             setUserState(null);
             setStatus('unauthenticated');
         }

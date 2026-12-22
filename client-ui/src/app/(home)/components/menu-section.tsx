@@ -181,13 +181,13 @@ export const MenuSection = () => {
                                                     : 'text-foreground group-hover:text-primary'
                                             )}
                                         >
-                                            <span className="flex h-10 w-[41px] items-center justify-center sm:h-12 sm:w-[49px]">
+                                            <span className="relative flex h-10 w-[41px] items-center justify-center sm:h-12 sm:w-[49px]">
                                                 <Image
                                                     src={image}
                                                     alt=""
-                                                    width={48}
-                                                    height={48}
-                                                    className="h-full w-full object-contain"
+                                                    fill
+                                                    sizes="(min-width: 640px) 49px, 41px"
+                                                    className="object-contain"
                                                 />
                                             </span>
                                             <span
