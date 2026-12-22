@@ -217,9 +217,9 @@ type quoteData struct {
 	DeliveryFeePaise int64  `json:"deliveryFeePaise"`
 	TotalPaise       int64  `json:"totalPaise"`
 	Currency         string `json:"currency"`
-	Items            []struct {
+	Lines            []struct {
 		IsAvailable bool `json:"isAvailable"`
-	} `json:"items"`
+	} `json:"lines"`
 }
 
 type orderDTO struct {
@@ -357,7 +357,7 @@ func (r *Runner) Run(ctx context.Context) error {
 	if quote.Currency != "INR" || quote.TotalPaise <= 0 || quote.SubtotalPaise <= 0 {
 		return r.errorf("/api/v1/pricing/quote returned unexpected totals (currency=%q subtotal=%d total=%d)", quote.Currency, quote.SubtotalPaise, quote.TotalPaise)
 	}
-	if len(quote.Items) == 0 || !quote.Items[0].IsAvailable {
+	if len(quote.Lines) == 0 || !quote.Lines[0].IsAvailable {
 		return r.errorf("/api/v1/pricing/quote returned an unavailable line for %s", detail.Slug)
 	}
 	r.ok("POST /api/v1/pricing/quote (total=%d paise)", quote.TotalPaise)

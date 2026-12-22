@@ -166,7 +166,7 @@ func (f *fakeAPI) handle(w http.ResponseWriter, r *http.Request) {
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{
 			"subtotalPaise": 29900, "deliveryFeePaise": 0, "totalPaise": 29900, "currency": "INR",
-			"items": []any{map[string]any{"isAvailable": true}},
+			"lines": []any{map[string]any{"isAvailable": true}},
 		}})
 
 	case r.Method == http.MethodPost && r.URL.Path == "/api/v1/auth/login":
