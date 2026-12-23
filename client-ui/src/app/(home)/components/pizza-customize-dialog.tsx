@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
 import { ShoppingBasket } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -16,8 +15,7 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { DietaryBadge } from '@/components/custom/dietary-badge';
 import { ProductImage } from '@/components/custom/product-image';
-import { LoginRequiredError, useCart } from '@/components/providers/cart-provider';
-import { useSession } from '@/components/providers/session-provider';
+import { useCart } from '@/components/providers/cart-provider';
 import { endpoints } from '@/lib/api';
 import type { Product, ProductDetail, Topping } from '@/lib/api/types';
 import { getErrorMessage, isApiErrorCode } from '@/lib/errors';
@@ -37,9 +35,6 @@ type PizzaCustomizeDialogProps = {
  * a preview only and the server re-prices the cart line.
  */
 export const PizzaCustomizeDialog = ({ product, children }: PizzaCustomizeDialogProps) => {
-    const router = useRouter();
-    const pathname = usePathname();
-    const { isAuthenticated } = useSession();
     const { addItem, refresh } = useCart();
 
     const [open, setOpen] = useState(false);
@@ -154,18 +149,8 @@ export const PizzaCustomizeDialog = ({ product, children }: PizzaCustomizeDialog
         });
     };
 
-    const redirectToLogin = () => {
-        setOpen(false);
-        router.push(`/login?next=${encodeURIComponent(pathname || '/')}`);
-    };
-
     const handleAddToCart = async () => {
         if (!detail || isUnavailable) return;
-
-        if (!isAuthenticated) {
-            redirectToLogin();
-            return;
-        }
 
         if (isPizza) {
             if (!size || !crust) {
@@ -188,10 +173,6 @@ export const PizzaCustomizeDialog = ({ product, children }: PizzaCustomizeDialog
             });
             setOpen(false);
         } catch (err) {
-            if (err instanceof LoginRequiredError) {
-                redirectToLogin();
-                return;
-            }
             if (isApiErrorCode(err, 'PRODUCT_UNAVAILABLE')) {
                 await refresh();
                 setError('Some options are no longer available. Your cart has been refreshed.');

@@ -6,7 +6,6 @@ import { useMemo } from 'react';
 import { AlertTriangle, ArrowLeft, ShoppingBasket } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { AuthGuard } from '@/components/auth/require-auth';
 import { useCart } from '@/components/providers/cart-provider';
 import { CartHero } from './components/cart-hero';
 import { CartItemRow } from './components/cart-item-row';
@@ -153,9 +152,5 @@ function CartContent() {
 }
 
 export default function CartPage() {
-    return (
-        <AuthGuard>
-            <CartContent />
-        </AuthGuard>
-    );
+    return <CartContent />;
 }

@@ -1,15 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
 import { ShoppingBasket } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { ProductImage } from '@/components/custom/product-image';
 import { QuantityStepper } from '@/components/custom/quantity-stepper';
-import { LoginRequiredError, useCart } from '@/components/providers/cart-provider';
-import { useSession } from '@/components/providers/session-provider';
+import { useCart } from '@/components/providers/cart-provider';
 import type { Product } from '@/lib/api/types';
 import { getErrorMessage, isApiErrorCode } from '@/lib/errors';
 import { formatPaise } from '@/lib/format';
@@ -20,10 +18,7 @@ type SimpleProductCardProps = {
 };
 
 export const SimpleProductCard = ({ product, category }: SimpleProductCardProps) => {
-    const router = useRouter();
-    const pathname = usePathname();
     const { cart, addItem, updateItem, refresh } = useCart();
-    const { isAuthenticated } = useSession();
     const [pending, setPending] = useState(false);
     const [error, setError] = useState('');
 
@@ -36,15 +31,7 @@ export const SimpleProductCard = ({ product, category }: SimpleProductCardProps)
     );
     const quantity = cartItem?.quantity ?? 0;
 
-    const redirectToLogin = () => {
-        router.push(`/login?next=${encodeURIComponent(pathname || '/')}`);
-    };
-
     const handleError = async (err: unknown) => {
-        if (err instanceof LoginRequiredError) {
-            redirectToLogin();
-            return;
-        }
         if (isApiErrorCode(err, 'PRODUCT_UNAVAILABLE')) {
             await refresh();
         }
@@ -53,10 +40,6 @@ export const SimpleProductCard = ({ product, category }: SimpleProductCardProps)
 
     const handleAddToCart = async () => {
         if (!product.isAvailable) return;
-        if (!isAuthenticated) {
-            redirectToLogin();
-            return;
-        }
         setPending(true);
         setError('');
         try {

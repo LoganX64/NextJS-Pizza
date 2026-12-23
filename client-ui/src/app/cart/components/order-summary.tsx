@@ -2,9 +2,10 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, ClipboardList, CreditCard, Info } from 'lucide-react';
+import { ArrowRight, ClipboardList, CreditCard, Info, LogIn } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { useSession } from '@/components/providers/session-provider';
 import { useSiteConfig } from '@/components/providers/site-config-provider';
 import type { Cart } from '@/lib/api/types';
 import { formatPaise } from '@/lib/format';
@@ -15,6 +16,7 @@ type OrderSummaryProps = {
 
 export function OrderSummary({ cart }: OrderSummaryProps) {
     const { config } = useSiteConfig();
+    const { isAuthenticated } = useSession();
     const hasUnavailable = cart.items.some((item) => !item.isAvailable);
     const belowMinimum = cart.amountToMinOrderPaise > 0;
     const accepting = config.isAcceptingOrders;
@@ -109,15 +111,27 @@ export function OrderSummary({ cart }: OrderSummaryProps) {
             ) : null}
 
             {canCheckout ? (
-                <Button
-                    asChild
-                    className="mt-5 h-12 w-full bg-primary text-base font-bold shadow-[0_12px_24px_-12px_rgba(177,26,18,0.9)] hover:bg-primary/90">
-                    <Link href="/checkout">
-                        <CreditCard className="h-5 w-5" aria-hidden="true" />
-                        Proceed to Checkout
-                        <ArrowRight className="h-5 w-5" aria-hidden="true" />
-                    </Link>
-                </Button>
+                isAuthenticated ? (
+                    <Button
+                        asChild
+                        className="mt-5 h-12 w-full bg-primary text-base font-bold shadow-[0_12px_24px_-12px_rgba(177,26,18,0.9)] hover:bg-primary/90">
+                        <Link href="/checkout">
+                            <CreditCard className="h-5 w-5" aria-hidden="true" />
+                            Proceed to Checkout
+                            <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                        </Link>
+                    </Button>
+                ) : (
+                    <Button
+                        asChild
+                        className="mt-5 h-12 w-full bg-primary text-base font-bold shadow-[0_12px_24px_-12px_rgba(177,26,18,0.9)] hover:bg-primary/90">
+                        <Link href={`/login?next=${encodeURIComponent('/checkout')}`}>
+                            <LogIn className="h-5 w-5" aria-hidden="true" />
+                            Sign in to Checkout
+                            <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                        </Link>
+                    </Button>
+                )
             ) : (
                 <Button
                     type="button"
@@ -127,6 +141,13 @@ export function OrderSummary({ cart }: OrderSummaryProps) {
                     Proceed to Checkout
                     <ArrowRight className="h-5 w-5" aria-hidden="true" />
                 </Button>
+            )}
+
+            {!isAuthenticated && canCheckout && (
+                <p className="mt-2 text-center text-xs font-medium text-muted-foreground">
+                    You can add items as a guest. Sign in to place your order — your cart will
+                    be saved to your account.
+                </p>
             )}
 
             <div className="mt-4 flex items-center gap-3 rounded-2xl bg-[#eef1e6] p-4">
