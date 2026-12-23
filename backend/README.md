@@ -11,7 +11,7 @@ Go + Gin + PostgreSQL API for the Pizzaiolo Next.js storefront.
 | [`docs/decisions.md`](docs/decisions.md) | Decision log (D1–D95) with rationale, alternatives and change process |
 | [`docs/API_CHANGELOG.md`](docs/API_CHANGELOG.md) | Contract versioning rules and change history |
 | [`docs/deployment.md`](docs/deployment.md) | Manual deployment/operations runbook: env vars, migrations/seed, secrets, HTTPS/cookies/CORS, webhook, backup/restore, rollback, metrics and `cmd/smoke` |
-| [`docs/frontend-wiring.md`](docs/frontend-wiring.md) | Frontend handoff: storefront → API mapping checklist and typed client scaffolding notes |
+| [`docs/frontend-wiring.md`](docs/frontend-wiring.md) | Frontend handoff: storefront → API mapping checklist and typed client notes (storefront is wired to these endpoints) |
 | [`.env.example`](.env.example) | Every environment variable the server reads |
 | [`../README.md`](../README.md) | Repository overview and frontend README |
 
@@ -35,7 +35,7 @@ Interactive docs are served by the API: `/docs` (Swagger UI) and `/redoc` are un
 | Back office content | ✅ Complete — admin catalog/products/toppings/options/settings/opening-hours APIs, no uploads |
 | Delivery | ✅ Complete (code/docs) — embedded Swagger UI/ReDoc, metrics, authz matrix, smoke CLI, CI hardening, deployment + frontend handoff docs; staging deploy/smoke run and remote CI/race verification pending |
 
-**Deferred (post-MVP):** coupons/promos (`couponCode` accepted and ignored), admin UI (admin API + Swagger/ReDoc only), reviews, multi-restaurant support, real payment gateway/COD, uploaded media (`imageUrl` strings only), and optional social OAuth (`POST /api/v1/auth/oauth/{provider}` is documented but not implemented). Full storefront page wiring is a follow-up to [`docs/frontend-wiring.md`](docs/frontend-wiring.md) (D94).
+**Deferred (post-MVP):** coupons/promos (`couponCode` accepted and ignored), admin UI (admin API + Swagger/ReDoc only), reviews, multi-restaurant support, real payment gateway/COD, uploaded media (`imageUrl` strings only), and optional social OAuth (`POST /api/v1/auth/oauth/{provider}` is documented but not implemented). The Next.js storefront (`client-ui/`) is wired to this API: typed `ApiClient` (in-memory access token, refresh cookie rotation on 401), shared session/cart/site-config providers, login-gated server cart + checkout + mock payment, orders/tracking/cancel/reorder, profile/addresses/settings, contact form, and config-driven home/about/footer. Legacy static fixtures and the `localStorage` guest cart were removed.
 
 ## Validate the contract
 
@@ -59,7 +59,7 @@ Contract drift and docs tests live in `internal/httpserver/docs_test.go` and `in
 
 ## Local setup
 
-Prerequisites: Go 1.25, PostgreSQL 16 installed locally, Docker (for Redis).
+Prerequisites: Go 1.25, PostgreSQL 16 (local install or Docker container), Docker (optional, for Redis, Mailpit or the API image).
 
 Create the databases once (as a PostgreSQL superuser):
 
@@ -69,26 +69,64 @@ CREATE DATABASE pizzaiolo OWNER pizzaiolo;
 CREATE DATABASE pizzaiolo_test OWNER pizzaiolo;
 ```
 
-Then:
+Then (running the API on the host against local PostgreSQL on 5432):
 
 ```bash
 cd backend
-cp .env.example .env              # then edit secrets
-docker compose up -d redis        # Redis for rate limiting
+cp .env.example .env              # then edit secrets + SMOKE_* as needed
+docker compose up -d redis        # Redis for rate limiting (localhost:6379)
 go run ./cmd/migrate up           # apply migrations (dev also auto-applies when AUTO_MIGRATE=true)
-go run ./cmd/seed                 # idempotent catalog/restaurant/admin seed (see below)
+go run ./cmd/seed                 # idempotent catalog/restaurant/admin/smoke-customer seed (see below)
 go run ./cmd/api                  # http://localhost:8080
 curl http://localhost:8080/healthz
 curl http://localhost:8080/readyz
 ```
 
+### Local Docker stack (PostgreSQL, Redis, Mailpit, API)
+
+The current local setup runs everything in Docker on a shared user-defined network (`backend_default`, created automatically by `docker compose up -d redis`):
+
+| Container | Image | Host port(s) | Notes |
+| --- | --- | --- | --- |
+| `pizzaiolo-postgres` | `postgres:15-alpine` | `5433 → 5432` | DB `pizzaiolo`, user/password `pizzaiolo`, volume `pizzaiolo-postgres-data` |
+| `pizzaiolo-redis` | `redis:7` | `6379 → 6379` | `redis-server --appendonly yes`, volume `backend_redis-data` |
+| `pizzaiolo-mailpit` | `axllent/mailpit:latest` | `8025` (web UI), `1025` (SMTP) | Catches all outgoing emails locally; view OTPs at <http://localhost:8025> |
+| `pizzaiolo-api` | `pizzaiolo-api:current` | `8080 → 8080` | Locally built image with `/app/.env` baked in; started with SMTP env overrides for Mailpit |
+
+From-scratch container commands:
+
+```powershell
+docker network create backend_default
+docker run -d --name pizzaiolo-postgres --network backend_default -p 5433:5432 -e POSTGRES_USER=pizzaiolo -e POSTGRES_PASSWORD=pizzaiolo -e POSTGRES_DB=pizzaiolo -v pizzaiolo-postgres-data:/var/lib/postgresql/data postgres:15-alpine
+docker run -d --name pizzaiolo-redis --network backend_default -p 6379:6379 -v backend_redis-data:/data redis:7 redis-server --appendonly yes
+docker run -d --name pizzaiolo-mailpit --network backend_default -p 8025:8025 -p 1025:1025 axllent/mailpit:latest
+docker run -d --name pizzaiolo-api --network backend_default -p 8080:8080 --restart unless-stopped -e EMAIL_DRIVER=smtp -e SMTP_HOST=pizzaiolo-mailpit -e SMTP_PORT=1025 -e SMTP_TLS=none -e "EMAIL_FROM=Pizzaiolo <no-reply@pizzaiolo.local>" pizzaiolo-api:current
+```
+
+- `pizzaiolo-api:current` is a local convenience image (compiled API/seed/migrate binaries + baked `.env` pointing at `pizzaiolo-postgres:5432` and `pizzaiolo-redis:6379`). It is **not** built by the repo `Dockerfile`; rebuild or use the repo image with `--env-file` overrides as described under *Deployment, metrics & smoke*.
+- After a Docker/OS restart: `docker start pizzaiolo-postgres pizzaiolo-redis pizzaiolo-mailpit pizzaiolo-api`. Redis and the API must be started explicitly; Redis is optional for rate-limit fail-open but needed for 429 checks and OTP resend cooldown behavior.
+- `.env` on the host is used by `go run ./cmd/*` commands: set `DATABASE_URL=postgres://pizzaiolo:pizzaiolo@localhost:5433/pizzaiolo?sslmode=disable`, `REDIS_URL=redis://localhost:6379/0`, and `TEST_DATABASE_URL` port `5433` for tests.
+- **Mailpit / OTP capture:** for a host-run API, set `EMAIL_DRIVER=smtp`, `SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025`, `SMTP_TLS=none`, `EMAIL_FROM="Pizzaiolo <no-reply@pizzaiolo.local>"`. For a container-run API use `SMTP_HOST=pizzaiolo-mailpit` (as above). Verification OTPs, password resets, contact acknowledgements and order emails appear at <http://localhost:8025>.
+- **Smoke customer:** set `SMOKE_EMAIL` and `SMOKE_PASSWORD` in `.env` and run `go run ./cmd/seed` (or `docker exec -e SMOKE_EMAIL=... -e SMOKE_PASSWORD=... pizzaiolo-api /app/seed`) to create/update the verified `customer` used by `go run ./cmd/smoke`. Then run `go run ./cmd/smoke` against `SMOKE_BASE_URL=http://localhost:8080`; locally all 17 checks pass.
+
+### Run the storefront
+
+```bash
+cd client-ui
+cp .env.example .env.local        # NEXT_PUBLIC_API_URL=http://localhost:8080, NEXT_PUBLIC_API_PREFIX=/api/v1
+pnpm install
+pnpm dev                          # http://localhost:3000
+```
+
+Keep both origins as `localhost` (not mixed with `127.0.0.1`) so the `refresh_token` cookie (`Path=/api/v1/auth`) and CORS (`CORS_ALLOWED_ORIGINS=http://localhost:3000`) match. `NEXT_PUBLIC_*` values are inlined at build time.
+
 ### Seeding
 
-`go run ./cmd/seed` reads the committed `seeds/catalog.json` snapshot (exported from `client-ui/src/data/menu.ts` via `node backend/scripts/export-menu.mjs`, Node 22) and upserts by slug in a single transaction. It seeds the restaurant settings and weekly opening hours, 7 categories (including ordered curated memberships), 3 sizes, 2 crusts, 3 toppings, and the menu products (16 pizzas, 6 beverages, 4 desserts; prices in paise = `menu.ts` × 100), with `Asia/Kolkata` as the restaurant timezone and `catalog_version` starting at 1. No `product_toppings` rows are created, so every available topping is allowed on every pizza. Re-running updates rows in place without changing IDs or duplicating data.
+`go run ./cmd/seed` reads the committed `seeds/catalog.json` snapshot (originally exported from the legacy `client-ui/src/data/menu.ts` via `node backend/scripts/export-menu.mjs`, Node 22, both since removed/obsolete) and upserts by slug in a single transaction. It seeds the restaurant settings and weekly opening hours, 7 categories (including ordered curated memberships), 3 sizes, 2 crusts, 3 toppings, and the menu products (16 pizzas, 6 beverages, 4 desserts; prices stored in integer paise), with `Asia/Kolkata` as the restaurant timezone and `catalog_version` starting at 1. No `product_toppings` rows are created, so every available topping is allowed on every pizza. Re-running updates rows in place without changing IDs or duplicating data. To change the seed catalog, edit `seeds/catalog.json` directly.
 
 - **Bootstrap admin:** `ADMIN_EMAIL` / `ADMIN_PASSWORD` create an admin user only when that email does not exist. If the email already exists, its role and password are left unchanged and a warning is logged.
 - **Smoke customer:** when both `SMOKE_EMAIL` and `SMOKE_PASSWORD` are set (they must be set together), the seed creates or updates a verified `customer` with those credentials for the `cmd/smoke` check. Setting `SMOKE_*` or `SEED_DEMO_DATA=true` with `APP_ENV=production` is refused.
-- **Demo orders:** `SEED_DEMO_DATA=true` (non-production only) creates/verifies `demo@pizzaiolo.local` with a random password and up to three idempotent demo orders (`PZ20261125-001`, `PZ20261128-002`, `PZ20261201-001`) attached to that customer and built only from real seeded products (the `orders.ts` “Garlic Bread” and “Coke” are skipped). Existing demo orders are skipped on re-run.
+- **Demo orders:** `SEED_DEMO_DATA=true` (non-production only) creates/verifies `demo@pizzaiolo.local` with a random password and up to three idempotent demo orders (`PZ20261125-001`, `PZ20261128-002`, `PZ20261201-001`) attached to that customer and built only from real seeded products (the legacy fixture's “Garlic Bread” and “Coke” are skipped). Existing demo orders are skipped on re-run.
 
 ### Authentication
 
@@ -179,7 +217,7 @@ sqlc generate                     # after changing queries/schema
 go run ./cmd/migrate version
 go run ./cmd/migrate down         # roll back one migration
 go run ./cmd/migrate down all     # roll back all migrations
-node scripts/export-menu.mjs      # re-export seeds/catalog.json from client-ui/src/data/menu.ts (Node 22)
+# catalog seed changes: edit seeds/catalog.json directly (scripts/export-menu.mjs is legacy — it requires the removed client-ui/src/data/menu.ts)
 ```
 
 Required before the server will start: `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET` (≥ 32 chars), `MOCK_WEBHOOK_SECRET` (≥ 16 chars), `ADMIN_EMAIL` and `ADMIN_PASSWORD` (≥ 8 chars). `REDIS_URL` is required config, but the API fails open if Redis is down. In production the server also requires HTTPS `SITE_URL` and `CORS_ALLOWED_ORIGINS`, `COOKIE_SECURE=true`, `EMAIL_DRIVER=resend` with `RESEND_API_KEY` or `smtp` with `SMTP_HOST`, non-placeholder secrets, `AUTO_MIGRATE=false`, `SEED_DEMO_DATA=false`, and no `SMOKE_EMAIL`/`SMOKE_PASSWORD`. Email delivery is configured by `EMAIL_DRIVER` (`log` default in dev/test, `resend` with `RESEND_API_KEY`, or `smtp` with `SMTP_HOST`/`SMTP_PORT`/`SMTP_TLS`/`SMTP_USERNAME`/`SMTP_PASSWORD`), `EMAIL_FROM`, `EMAIL_REPLY_TO` and contact rate limit `RATE_LIMIT_CONTACT_RPM` (default 5/min/IP). Payments use the mock provider only (`PAYMENT_PROVIDER=mock`, `MOCK_PUBLIC_KEY_ID`, `MOCK_WEBHOOK_SECRET`) and need no live gateway credentials. `internal/config` validates all values and fails fast with a combined error. CORS accepts exact origins only in `CORS_ALLOWED_ORIGINS` (`*` fails startup) and `TRUSTED_PROXIES` controls client-IP extraction for rate limiting (D90). In development a local `.env` is loaded without overriding OS environment variables; other environments read only the process environment.
@@ -212,7 +250,7 @@ backend/
 ├── migrations/              # numbered up/down SQL (embedded)
 ├── queries/ + db/sqlc/      # sqlc sources and generated code
 ├── seeds/                   # catalog.json snapshot + embedded export
-├── scripts/                 # export-menu.mjs (menu.ts → catalog.json)
+├── scripts/                 # export-menu.mjs (legacy exporter; source menu.ts removed)
 ├── tests/                   # integration tests (incl. authz_test.go)
 ├── docs/                    # openapi.yaml, decisions.md, API_CHANGELOG.md, redocly.yaml,
 │   │                        # deployment.md, frontend-wiring.md, embed.go
