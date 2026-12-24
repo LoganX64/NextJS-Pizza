@@ -7,7 +7,7 @@ import "github.com/LoganX64/NextJS-Pizza/backend/internal/payments"
 // customer payment routes sit behind RequireAuth; admin routes require the
 // admin role.
 func (s *Server) registerPaymentsRoutes(h *payments.Handler) {
-	v1 := s.engine.Group("/api/v1")
+	v1 := s.v1
 
 	webhooks := v1.Group("/payments/webhook")
 	webhooks.POST("/:provider", h.Webhook)

@@ -13,7 +13,7 @@ import (
 // registerAdminRoutes mounts the back-office endpoints behind
 // RequireAuth + RequireRole("admin").
 func (s *Server) registerAdminRoutes(h *admin.Handler) {
-	v1 := s.engine.Group("/api/v1")
+	v1 := s.v1
 
 	adminGroup := v1.Group("/admin")
 	adminGroup.Use(s.auth.RequireAuth(), s.auth.RequireRole("admin"))

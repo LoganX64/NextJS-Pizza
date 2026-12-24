@@ -78,6 +78,7 @@ type Server struct {
 	db              *pgxpool.Pool
 	redis           *redis.Client
 	engine          *gin.Engine
+	v1              *gin.RouterGroup
 	limiter         *ratelimit.Limiter
 	auth            *auth.Service
 	notifier        notify.Notifier
@@ -167,6 +168,14 @@ func New(cfg *config.Config, logger *slog.Logger, db *pgxpool.Pool, rdb *redis.C
 		return nil, fmt.Errorf("httpserver: auth: %w", err)
 	}
 
+	v1 := engine.Group("/api/v1")
+	v1.Use(limiter.Middleware(ratelimit.Rule{
+		Name:   "api_ip",
+		Limit:  cfg.RateLimitRPM,
+		Window: time.Minute,
+	}))
+
+	s.v1 = v1
 	s.limiter = limiter
 	s.auth = authSvc
 	s.notifier = dispatcher
@@ -267,7 +276,7 @@ func New(cfg *config.Config, logger *slog.Logger, db *pgxpool.Pool, rdb *redis.C
 }
 
 func (s *Server) registerAuthRoutes() {
-	v1 := s.engine.Group("/api/v1")
+	v1 := s.v1
 	ag := v1.Group("/auth")
 	h := auth.NewHandler(s.auth)
 
@@ -291,7 +300,7 @@ func (s *Server) registerAuthRoutes() {
 // registerCustomerRoutes mounts the account and address book endpoints
 // behind RequireAuth. Preset avatar uploads and email changes do not exist.
 func (s *Server) registerCustomerRoutes(accountHandler *account.Handler, addressHandler *address.Handler) {
-	v1 := s.engine.Group("/api/v1")
+	v1 := s.v1
 
 	users := v1.Group("/users/me")
 	users.Use(s.auth.RequireAuth())
@@ -313,7 +322,7 @@ func (s *Server) registerCustomerRoutes(accountHandler *account.Handler, address
 // registerCatalogRoutes mounts the public catalog read endpoints. They
 // are intentionally unauthenticated and carry ETag/cache headers (D46).
 func (s *Server) registerCatalogRoutes(h *catalog.Handler) {
-	v1 := s.engine.Group("/api/v1")
+	v1 := s.v1
 
 	site := v1.Group("/site")
 	site.GET("/config", h.GetSiteConfig)
@@ -332,7 +341,7 @@ func (s *Server) registerCatalogRoutes(h *catalog.Handler) {
 // endpoint is intentionally unauthenticated: browsing and cart previews happen
 // before sign-in and prices are always recomputed server-side.
 func (s *Server) registerPricingRoutes(h *pricing.Handler) {
-	v1 := s.engine.Group("/api/v1")
+	v1 := s.v1
 
 	pricingGroup := v1.Group("/pricing")
 	pricingGroup.POST("/quote", h.Quote)
@@ -341,7 +350,7 @@ func (s *Server) registerPricingRoutes(h *pricing.Handler) {
 // registerCartRoutes mounts the authenticated cart endpoints behind RequireAuth
 // and a per-user Redis rate limit.
 func (s *Server) registerCartRoutes(h *cart.Handler) {
-	v1 := s.engine.Group("/api/v1")
+	v1 := s.v1
 
 	cartGroup := v1.Group("/cart")
 	cartGroup.Use(
@@ -368,7 +377,7 @@ func (s *Server) registerCartRoutes(h *cart.Handler) {
 // registerOrdersRoutes mounts the authenticated order lifecycle endpoints
 // behind RequireAuth.
 func (s *Server) registerOrdersRoutes(h *orders.Handler) {
-	v1 := s.engine.Group("/api/v1")
+	v1 := s.v1
 
 	ordersGroup := v1.Group("/orders")
 	ordersGroup.Use(s.auth.RequireAuth())
@@ -384,7 +393,7 @@ func (s *Server) registerOrdersRoutes(h *orders.Handler) {
 // registerProtectedPlaceholders reserves future private route bases behind
 // RequireAuth so anonymous access is impossible by construction.
 func (s *Server) registerProtectedPlaceholders() {
-	protected := s.engine.Group("/api/v1")
+	protected := s.v1.Group("")
 	protected.Use(s.auth.RequireAuth())
 
 	placeholder := func(c *gin.Context) {

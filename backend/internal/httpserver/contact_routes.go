@@ -10,7 +10,7 @@ import (
 // registerContactRoutes mounts the public contact form behind a per-IP rate
 // limit and the admin contact inbox behind RequireAuth + RequireRole("admin").
 func (s *Server) registerContactRoutes(h *contact.Handler) {
-	v1 := s.engine.Group("/api/v1")
+	v1 := s.v1
 
 	contactGroup := v1.Group("/contact")
 	contactGroup.Use(s.limiter.Middleware(ratelimit.Rule{
