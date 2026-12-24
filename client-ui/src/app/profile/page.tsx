@@ -11,6 +11,10 @@ export const metadata: Metadata = {
   title: "My Profile",
   description:
     "Manage your Pizzaiolo account details, delivery addresses and preferences.",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function ProfilePage() {

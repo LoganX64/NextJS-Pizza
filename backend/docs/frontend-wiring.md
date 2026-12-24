@@ -1,6 +1,6 @@
 # Frontend Wiring Guide (M12 Handoff)
 
-This guide is the complete mapping checklist for connecting the existing Next.js storefront in `client-ui/` to the Pizzaiolo API. Per decision **D94**, M12 ships documentation and type-checked scaffolding only: **no existing pages or components were rewired**, so current page behavior and visuals are unchanged. Full storefront integration is tracked as follow-up PRs after owner sign-off.
+> **Status update:** Storefront integration in `client-ui/` has been implemented (`SessionProvider`, `SiteConfigProvider`, `CartProvider` with quote-backed guest cart & login merge, `/`, `/cart`, `/checkout`, `/login`, `/reset-password`, `/orders`, `/orders/[idOrNumber]`, `/profile`, `/about`, and `/contact`). The mapping checklist below is preserved as the reference for API integration and contracts.
 
 What already exists from M12:
 

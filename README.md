@@ -4,7 +4,7 @@
 
 An Italian heritage meets modern pizzeria web application built with **Next.js 15 (App Router)**, **React 19**, **TypeScript**, and **Tailwind CSS**, backed by a **Go + Gin + PostgreSQL** API in [`backend/`](backend/), specified by a validated OpenAPI 3.1 contract.
 
-> **Project status:** the backend MVP is implemented. The storefront in `client-ui/` is still the current static/local-storage UI; the final delivery phase provided the frontend wiring guide, environment template and a type-checked API client scaffold ([`backend/docs/frontend-wiring.md`](backend/docs/frontend-wiring.md)), while full page rewiring is tracked as follow-up PRs after owner sign-off (D94).
+> **Project status:** the Go + Gin backend MVP and wired Next.js storefront in `client-ui/` are implemented end-to-end against the OpenAPI 3.1 contract (`SessionProvider`, `SiteConfigProvider`, `CartProvider` with guest-cart persistence & login merge, `/`, `/cart`, `/checkout`, `/login`, `/reset-password`, `/orders`, `/orders/[idOrNumber]`, `/profile`, `/about`, and `/contact`).
 
 ---
 
@@ -31,20 +31,20 @@ An Italian heritage meets modern pizzeria web application built with **Next.js 1
 
 - **API:** REST JSON under `/api/v1` with `{data, meta}` envelopes and standard error envelopes; OpenAPI 3.1 contract is the source of truth (88 operations, 68 paths, 132 schemas).
 - **Auth:** email + password, 6-digit email OTP verification, short-lived JWT access tokens, rotating HttpOnly refresh-token cookie sessions, RBAC (`customer`/`admin`), Redis-backed rate limits.
-- **Domain:** public catalog with ETag caching, server-authoritative paise pricing, authenticated server cart, login-required checkout (no guest cart/checkout/tracking), Delhi-only delivery, upfront mock payments (`pending_payment` → `placed`), tracking, cancel/reorder, refunds, contact inbox, notifications, admin operations and catalog/settings APIs.
+- **Domain:** public catalog with ETag caching, server-authoritative paise pricing, quote-backed guest cart with login merge, authenticated server cart & checkout, Delhi-only delivery, upfront mock payments (`pending_payment` → `placed`), tracking, cancel/reorder, refunds, contact inbox, notifications, admin operations and catalog/settings APIs.
 - **Ops:** structured redacted logs with request IDs and slow-query warnings, `/healthz` + `/readyz`, optional token-gated `/metrics`, graceful shutdown, multi-stage non-root Docker image, CI with OpenAPI lint/drift, `govulncheck`, race tests and Docker build, weekly Dependabot.
 
 ---
 
-## 🚀 Frontend Features (current `client-ui/`)
+## 🚀 Frontend Features (`client-ui/`)
 
-- **Video Hero Section**: Framed background video with responsive desktop/mobile MP4 sources, poster fallback, and `prefers-reduced-motion` support
-- **Popular Items Spotlight**: Curated top picks with `All`, `Veg`, and `Non-Veg` filter tabs
-- **Full Menu Tabs**: Browse menu categories with dietary badges (currently static `menu.ts` data until wired to the API)
-- **Pizza Customization Dialog**: Choose size, crust, and extra toppings with live price calculation
-- **Cart (`/cart`)**: `localStorage`-backed cart with live item count badge, quantity steppers, item removal, and clear-cart actions (to be replaced by the authenticated server cart)
-- **Account, orders, contact pages**: UI shells backed by static fixtures today; see the wiring checklist
-- **Responsive Navigation**: Desktop header with restaurant selector and cart badge, plus a mobile bottom navigation bar
+- **Video Hero Section**: Framed background video with poster fallback and `prefers-reduced-motion` support
+- **Popular Items Spotlight**: Curated top picks from `/api/v1/menu/popular` with `All`, `Veg`, and `Non-Veg` filter tabs
+- **Full Menu Tabs**: Browse API-backed menu categories and products with search, sort, and dietary badges
+- **Pizza Customization Dialog**: Choose API-driven sizes, crusts, and extra toppings with live price preview and server quoting
+- **Cart (`/cart`) & Checkout (`/checkout`)**: Quote-backed `localStorage` guest cart (`pizzaiolo.guestCart.v1`) that merges into the authenticated server cart on login, plus address management and mock payment checkout
+- **Account, Orders & Contact**: Profile/preferences, saved Delhi addresses, order history & live status tracking (`/orders/[idOrNumber]`), password reset, and API-backed contact form
+- **Responsive Navigation**: Desktop header with branding and cart badge, plus a mobile bottom navigation bar
 - **Vercel Web Analytics**: Integrated via `@vercel/analytics/next` in the root layout
 
 ---
@@ -54,14 +54,14 @@ An Italian heritage meets modern pizzeria web application built with **Next.js 1
 | Layer | Technology |
 | --- | --- |
 | Frontend framework | Next.js 15.0.8 (App Router), React 19.1.10, Tailwind CSS, Radix UI, TypeScript 5 |
-| Frontend state | React Hooks + `localStorage` (`pizza-cart`, current static UI) |
+| Frontend state | `SessionProvider`, `SiteConfigProvider`, `CartProvider` (guest cart in `localStorage` + authenticated server cart) |
 | Hosting / analytics | Vercel Web Analytics (`@vercel/analytics`), Vercel |
 | Backend | Go 1.25, Gin, PostgreSQL 16 (`pgx/v5`, `sqlc`, `golang-migrate`), Redis 7 |
 | API contract | OpenAPI 3.1 — 88 operations, 68 paths, 132 schemas |
 | Payments | Mock provider only in MVP (no COD); all orders paid upfront |
 | Delivery | Delhi-only serviceable addresses (`state` Delhi/New Delhi, PIN `110xxx`) |
 | Email | `log` sink in dev/test; Resend or SMTP in production |
-| Containers / CI | Multi-stage non-root Docker image, GitHub Actions (`backend-ci.yml`), Docker Compose dev profile |
+| Containers / CI | Multi-stage non-root Docker image, GitHub Actions (`backend-ci.yml`, `frontend-ci.yml`), Docker Compose dev profile |
 
 ---
 
@@ -74,6 +74,7 @@ NextJS-Pizza/
 ├── tracker.md                      # Phase progress and verification log
 ├── .github/
 │   ├── workflows/backend-ci.yml    # vet, race tests, build, Docker build, OpenAPI lint/drift, govulncheck
+│   ├── workflows/frontend-ci.yml   # typecheck, next lint, next build
 │   └── dependabot.yml              # Weekly gomod + github-actions updates
 ├── backend/                        # Go + Gin + PostgreSQL API
 │   ├── README.md                   # Backend setup, tooling, API conventions, module status
@@ -91,20 +92,16 @@ NextJS-Pizza/
 │       ├── decisions.md            # Decision log D1–D95
 │       ├── API_CHANGELOG.md        # Contract versioning + changelog
 │       ├── deployment.md           # Deploy, ops, backup/restore, rollback, smoke runbook
-│       ├── frontend-wiring.md      # Storefront → API mapping checklist + handoff
+│       ├── frontend-wiring.md      # Storefront → API mapping checklist + wiring status
 │       ├── redocly.yaml            # Lint config
 │       └── assets/                 # Self-contained Swagger UI / ReDoc assets (embedded, no CDN)
 └── client-ui/                      # Next.js application root (Vercel Root Directory)
     ├── .env.example                # NEXT_PUBLIC_API_URL
-    ├── public/                     # Static pizza/beverage images, hero videos, avatars
+    ├── public/                     # Static pizza/beverage images, icons, avatars
     └── src/
-        ├── app/                    # (home), cart, orders, profile, login, contact, about pages
-        ├── components/             # custom + Radix UI primitives
-        ├── data/                   # Static menu.ts / orders.ts fixtures (to be removed after wiring)
-        ├── hooks/                  # useCartCount
-        └── lib/
-            ├── api/                # Typed API client scaffold (fetch wrapper, refresh, types, endpoints)
-            └── cart.ts, site.ts, utils.ts
+        ├── app/                    # (home), about, cart, checkout, contact, login, orders, profile, reset-password
+        ├── components/             # providers, account, auth, custom, ui (Radix primitives)
+        └── lib/                    # api client/endpoints, auth, guest-cart, availability, errors, format, site, utils
 ```
 
 ---
@@ -150,7 +147,7 @@ pnpm lint
 pnpm build
 ```
 
-The typed API scaffold type-checks with `npx tsc --noEmit`; see [`backend/docs/frontend-wiring.md`](backend/docs/frontend-wiring.md) before wiring pages.
+The storefront calls the backend via `client-ui/src/lib/api/`; see [`backend/docs/frontend-wiring.md`](backend/docs/frontend-wiring.md) for endpoint mappings.
 
 ---
 
@@ -207,7 +204,7 @@ The typed API scaffold type-checks with `npx tsc --noEmit`; see [`backend/docs/f
 - **Social OAuth (optional):** `POST /api/v1/auth/oauth/{provider}` is documented in the contract but not implemented (404); UI keeps social login "coming soon".
 - **Real payment gateways / COD:** mock provider only; every order is paid upfront online.
 - **Uploads:** retired — no upload endpoints or storage drivers; image fields are static paths or external URLs only.
-- **Storefront page wiring:** `client-ui/` pages/components remain on static/localStorage data; follow [`backend/docs/frontend-wiring.md`](backend/docs/frontend-wiring.md) in follow-up PRs, then remove `src/data/menu.ts`, `src/data/orders.ts` and the guest cart helper.
+- **Storefront wiring status:** `client-ui/` is wired to the Go API across public catalog, auth/OTP, cart/checkout, orders, profile, and contact pages.
 
 ---
 
@@ -222,8 +219,8 @@ The typed API scaffold type-checks with `npx tsc --noEmit`; see [`backend/docs/f
 
 ## 💡 Notes
 
-- Current cart state is persisted client-side in `localStorage` (`pizza-cart`) with cross-tab synchronization; the wired version uses the authenticated server cart (no guest cart/merge) per the backend contract.
-- Static media assets (pizza cutouts, beverage cutouts, and `/Video/hero/*`) are served from `client-ui/public`.
+- Unauthenticated cart state is stored in `localStorage` (`pizzaiolo.guestCart.v1`), re-quoted via `/api/v1/pricing/quote`, and merged into the server cart upon login.
+- Static media assets are served from `client-ui/public`.
 - Backend tests, contract validation commands and per-module details are documented in [`backend/README.md`](backend/README.md); phase history and verification notes are in [`tracker.md`](tracker.md).
 
 ---

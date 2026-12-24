@@ -103,6 +103,9 @@ func (h *Handler) DeleteMe(c *gin.Context) {
 		writeError(c, h.logger(), err)
 		return
 	}
+	if h.svc != nil {
+		auth.ClearRefreshCookie(c, h.svc.cfg)
+	}
 	response.NoContent(c)
 }
 

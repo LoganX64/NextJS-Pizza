@@ -357,6 +357,11 @@ func setRefreshCookie(c *gin.Context, cfg *config.Config, value string, expiresA
 	http.SetCookie(c.Writer, cookie)
 }
 
+// ClearRefreshCookie expires the refresh token cookie in the client browser.
+func ClearRefreshCookie(c *gin.Context, cfg *config.Config) {
+	clearRefreshCookie(c, cfg)
+}
+
 func clearRefreshCookie(c *gin.Context, cfg *config.Config) {
 	cookie := refreshCookieBase(cfg)
 	cookie.Value = ""

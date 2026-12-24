@@ -9,6 +9,10 @@ import { AuthGuard } from "@/components/auth/require-auth";
 export const metadata: Metadata = {
   title: "My Orders",
   description: "Track your current order and view your Pizzaiolo order history.",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function OrdersPage() {

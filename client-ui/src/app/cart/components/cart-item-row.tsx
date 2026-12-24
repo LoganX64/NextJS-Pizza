@@ -7,6 +7,7 @@ import { Minus, Plus } from 'lucide-react';
 import { ProductImage } from '@/components/custom/product-image';
 import { useCart } from '@/components/providers/cart-provider';
 import type { CartItem } from '@/lib/api/types';
+import { unavailableMessage } from '@/lib/availability';
 import { getErrorMessage } from '@/lib/errors';
 import { formatPaise } from '@/lib/format';
 
@@ -75,7 +76,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
                     )}
                     {unavailable && (
                         <p className="mt-1.5 text-xs font-medium text-primary">
-                            {item.unavailableReason || 'This item is no longer available.'}
+                            {unavailableMessage(item.unavailableReason)}
                         </p>
                     )}
                     <p className="mt-2 text-base font-extrabold text-primary">

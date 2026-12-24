@@ -13,6 +13,7 @@ import {
 
 import { endpoints } from '@/lib/api';
 import type { Cart, CartAddRequest, ProductCategoryType, QuoteLine } from '@/lib/api/types';
+import { unavailableMessage } from '@/lib/availability';
 import { getErrorMessage } from '@/lib/errors';
 import {
     GUEST_CART_MAX_LINES,
@@ -21,7 +22,6 @@ import {
     guestLineKey,
     readGuestCartLines,
     toCartAddRequest,
-    unavailableMessage,
     writeGuestCartLines,
     type GuestCartLine,
 } from '@/lib/guest-cart';
