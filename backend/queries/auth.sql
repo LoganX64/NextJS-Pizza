@@ -97,6 +97,15 @@ WHERE user_id = $1
 ORDER BY created_at DESC, id DESC
 LIMIT 1;
 
+-- name: GetLatestEmailOTPCodeForUpdate :one
+SELECT * FROM email_otp_codes
+WHERE user_id = $1
+  AND purpose = $2
+  AND consumed_at IS NULL
+ORDER BY created_at DESC, id DESC
+LIMIT 1
+FOR UPDATE;
+
 -- name: IncrementEmailOTPCodeAttempts :one
 UPDATE email_otp_codes
 SET attempts = attempts + 1

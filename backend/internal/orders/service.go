@@ -165,20 +165,9 @@ func (s *Service) Checkout(ctx context.Context, userID uuid.UUID, req OrderReque
 		return CheckoutResult{}, s.internalError(ctx, "checkout_resolve_address", addressErr)
 	}
 
-	snapshot, err := pricing.LoadSnapshot(ctx, s.pool)
-	if err != nil {
-		return CheckoutResult{}, s.internalError(ctx, "checkout_load_snapshot", err)
-	}
 	inputs := make([]pricing.LineInput, 0, len(req.Items))
 	for _, item := range req.Items {
 		inputs = append(inputs, item.LineInput())
-	}
-	quote, err := snapshot.Quote(inputs)
-	if err != nil {
-		if quoteValidationErr, ok := pricing.AsValidationError(err); ok {
-			return CheckoutResult{}, validationError(quoteValidationErr.Details...)
-		}
-		return CheckoutResult{}, s.internalError(ctx, "checkout_quote", err)
 	}
 
 	addressJSON, err := json.Marshal(addressSnapshot)
@@ -211,6 +200,18 @@ func (s *Service) Checkout(ctx context.Context, userID uuid.UUID, req OrderReque
 		if !errors.Is(lookupErr, pgx.ErrNoRows) {
 			return CheckoutResult{}, s.internalError(ctx, "checkout_lookup_idempotency", lookupErr)
 		}
+	}
+
+	snapshot, err := pricing.LoadSnapshotFromQueries(ctx, qtx)
+	if err != nil {
+		return CheckoutResult{}, s.internalError(ctx, "checkout_load_snapshot", err)
+	}
+	quote, err := snapshot.Quote(inputs)
+	if err != nil {
+		if quoteValidationErr, ok := pricing.AsValidationError(err); ok {
+			return CheckoutResult{}, validationError(quoteValidationErr.Details...)
+		}
+		return CheckoutResult{}, s.internalError(ctx, "checkout_quote", err)
 	}
 
 	restaurant, err := qtx.GetRestaurant(ctx)

@@ -136,7 +136,6 @@ export function CheckoutClient() {
         if (!cart || cart.items.length === 0) return [];
         const list: string[] = [];
         if (!config.isAcceptingOrders) list.push("We're not accepting orders right now.");
-        else if (!config.isOpenNow) list.push("We're currently closed. Please order during opening hours.");
         if (cart.amountToMinOrderPaise > 0) {
             list.push(
                 `Add ${formatPaise(cart.amountToMinOrderPaise)} more to reach the minimum order of ${formatPaise(cart.minOrderPaise)}.`
@@ -146,7 +145,12 @@ export function CheckoutClient() {
             list.push('Remove unavailable items from your cart before checking out.');
         }
         return list;
-    }, [cart, config.isAcceptingOrders, config.isOpenNow]);
+    }, [cart, config.isAcceptingOrders]);
+
+    const closedNotice =
+        config.isAcceptingOrders && !config.isOpenNow
+            ? "We're currently outside regular opening hours."
+            : null;
 
     const hasAddress = addressMode === 'saved' ? Boolean(selectedAddressId) : Boolean(inlineAddress);
     const canPlaceOrder =
@@ -348,6 +352,14 @@ export function CheckoutClient() {
                 <h1 className="mt-3 font-display text-4xl font-bold italic text-basil sm:text-5xl">
                     Checkout
                 </h1>
+
+                {cartError && (
+                    <div
+                        role="alert"
+                        className="mt-6 rounded-2xl border border-destructive/30 bg-red-50/70 px-5 py-4 text-sm font-medium text-destructive">
+                        {cartError}
+                    </div>
+                )}
 
                 {pendingOrder && (
                     <div
@@ -677,6 +689,14 @@ export function CheckoutClient() {
                                             free delivery.
                                         </p>
                                     )}
+
+                                {closedNotice && (
+                                    <p
+                                        role="status"
+                                        className="mt-4 rounded-2xl border border-[#e7d5b5] bg-cream/70 px-4 py-3 text-xs font-medium text-basil">
+                                        {closedNotice}
+                                    </p>
+                                )}
 
                                 {blockers.length > 0 && (
                                     <div

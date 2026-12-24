@@ -426,6 +426,10 @@ func (s *Service) Verify(ctx context.Context, userID uuid.UUID, ref string, req 
 		return OrderPayment{}, s.internalError(ctx, "verify_transition_order", err)
 	}
 
+	if clearErr := s.clearUserCart(ctx, qtx, userID); clearErr != nil {
+		return OrderPayment{}, s.internalError(ctx, "verify_clear_cart", clearErr)
+	}
+
 	orderDTO, err := orders.LoadOrder(ctx, qtx, transition.Order)
 	if err != nil {
 		return OrderPayment{}, s.internalError(ctx, "verify_load_order", err)
@@ -587,11 +591,28 @@ func (s *Service) handlePaymentCaptured(ctx context.Context, rawBody []byte, eve
 		}
 		return s.internalError(ctx, "webhook_captured_transition", err)
 	}
+	if clearErr := s.clearUserCart(ctx, qtx, order.UserID); clearErr != nil {
+		return s.internalError(ctx, "webhook_captured_clear_cart", clearErr)
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return s.internalError(ctx, "webhook_captured_commit", err)
 	}
 	s.emitEvent(ctx, transition.Event)
 	return nil
+}
+
+func (s *Service) clearUserCart(ctx context.Context, qtx *sqlc.Queries, userID uuid.UUID) error {
+	cartRow, err := qtx.GetCartByUserID(ctx, userID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		return err
+	}
+	if err := qtx.DeleteCartItemsByCart(ctx, cartRow.ID); err != nil {
+		return err
+	}
+	return qtx.TouchCart(ctx, cartRow.ID)
 }
 
 func (s *Service) handlePaymentFailed(ctx context.Context, rawBody []byte, event gateway.WebhookEvent) error {

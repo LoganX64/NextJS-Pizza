@@ -24,7 +24,6 @@ export function OrderSummary({ cart }: OrderSummaryProps) {
 
     const blockers: string[] = [];
     if (!accepting) blockers.push("We're not accepting orders right now.");
-    else if (!openNow) blockers.push("We're currently closed. Please order during opening hours.");
     if (belowMinimum) {
         blockers.push(
             `Add ${formatPaise(cart.amountToMinOrderPaise)} more to reach the minimum order of ${formatPaise(cart.minOrderPaise)}.`
@@ -33,6 +32,9 @@ export function OrderSummary({ cart }: OrderSummaryProps) {
     if (hasUnavailable) {
         blockers.push('Remove unavailable items before checking out.');
     }
+
+    const closedNotice =
+        accepting && !openNow ? "We're currently outside regular opening hours." : null;
 
     const canCheckout = blockers.length === 0 && cart.items.length > 0;
 
@@ -96,6 +98,15 @@ export function OrderSummary({ cart }: OrderSummaryProps) {
                     </span>
                 </div>
             </div>
+
+            {closedNotice ? (
+                <div
+                    role="status"
+                    className="mt-4 flex items-start gap-2 rounded-2xl border border-[#e7d5b5] bg-cream/70 px-4 py-3 text-xs font-medium text-basil">
+                    <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{closedNotice}</span>
+                </div>
+            ) : null}
 
             {blockers.length > 0 ? (
                 <div

@@ -408,6 +408,7 @@ func decodeBody(c *gin.Context, dst any, optional bool) error {
 		return errors.New("empty request body")
 	}
 	dec := json.NewDecoder(c.Request.Body)
+	dec.DisallowUnknownFields()
 	if err := dec.Decode(dst); err != nil {
 		if optional && errors.Is(err, io.EOF) {
 			return nil

@@ -565,7 +565,14 @@ func (s *Service) VerifyEmail(ctx context.Context, email, code string, meta Requ
 		return AuthResult{}, forbiddenBlockedError()
 	}
 
-	otp, err := s.q.GetLatestEmailOTPCode(ctx, sqlc.GetLatestEmailOTPCodeParams{
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return AuthResult{}, s.internalError(ctx, "verify_email_begin", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	qtx := s.q.WithTx(tx)
+
+	otp, err := qtx.GetLatestEmailOTPCodeForUpdate(ctx, sqlc.GetLatestEmailOTPCodeForUpdateParams{
 		UserID:  user.ID,
 		Purpose: otpPurposeEmailVerification,
 	})
@@ -577,37 +584,39 @@ func (s *Service) VerifyEmail(ctx context.Context, email, code string, meta Requ
 	}
 
 	if int(otp.Attempts) >= s.cfg.OTPMaxAttempts || !otp.ExpiresAt.Valid || !otp.ExpiresAt.Time.After(now) {
-		if _, consumeErr := s.q.ConsumeEmailOTPCode(ctx, otp.ID); consumeErr != nil {
+		if _, consumeErr := qtx.ConsumeEmailOTPCode(ctx, otp.ID); consumeErr != nil {
 			s.logger.WarnContext(ctx, "failed to consume exhausted verification code",
 				"scope", "verify_email",
 				"error_type", fmt.Sprintf("%T", consumeErr),
+			)
+		}
+		if commitErr := tx.Commit(ctx); commitErr != nil {
+			s.logger.WarnContext(ctx, "failed to commit exhausted verification code state",
+				"scope", "verify_email",
+				"error_type", fmt.Sprintf("%T", commitErr),
 			)
 		}
 		return AuthResult{}, invalidCodeError()
 	}
 
 	if !ConstantTimeEqual(HashOTP(code), otp.CodeHash) {
-		updated, incErr := s.q.IncrementEmailOTPCodeAttempts(ctx, otp.ID)
+		updated, incErr := qtx.IncrementEmailOTPCodeAttempts(ctx, otp.ID)
 		if incErr != nil {
 			return AuthResult{}, s.internalError(ctx, "verify_email_attempts", incErr)
 		}
 		if int(updated.Attempts) >= s.cfg.OTPMaxAttempts {
-			if _, consumeErr := s.q.ConsumeEmailOTPCode(ctx, updated.ID); consumeErr != nil {
+			if _, consumeErr := qtx.ConsumeEmailOTPCode(ctx, updated.ID); consumeErr != nil {
 				s.logger.WarnContext(ctx, "failed to consume verification code after max attempts",
 					"scope", "verify_email",
 					"error_type", fmt.Sprintf("%T", consumeErr),
 				)
 			}
 		}
+		if commitErr := tx.Commit(ctx); commitErr != nil {
+			return AuthResult{}, s.internalError(ctx, "verify_email_attempts_commit", commitErr)
+		}
 		return AuthResult{}, invalidCodeError()
 	}
-
-	tx, err := s.pool.Begin(ctx)
-	if err != nil {
-		return AuthResult{}, s.internalError(ctx, "verify_email_begin", err)
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-	qtx := s.q.WithTx(tx)
 
 	consumed, err := qtx.ConsumeEmailOTPCode(ctx, otp.ID)
 	if err != nil {

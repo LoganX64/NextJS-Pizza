@@ -75,6 +75,8 @@ func TestConfig(t *testing.T) *config.Config {
 			return databaseURL
 		case "REDIS_URL", "TEST_REDIS_URL":
 			return redisURL
+		case "SMOKE_EMAIL", "SMOKE_PASSWORD":
+			return ""
 		}
 		if v, ok := os.LookupEnv(key); ok && v != "" {
 			return v

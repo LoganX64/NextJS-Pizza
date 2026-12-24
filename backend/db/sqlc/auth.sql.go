@@ -266,6 +266,37 @@ func (q *Queries) GetLatestEmailOTPCode(ctx context.Context, arg GetLatestEmailO
 	return i, err
 }
 
+const getLatestEmailOTPCodeForUpdate = `-- name: GetLatestEmailOTPCodeForUpdate :one
+SELECT id, user_id, purpose, code_hash, expires_at, attempts, consumed_at, created_at FROM email_otp_codes
+WHERE user_id = $1
+  AND purpose = $2
+  AND consumed_at IS NULL
+ORDER BY created_at DESC, id DESC
+LIMIT 1
+FOR UPDATE
+`
+
+type GetLatestEmailOTPCodeForUpdateParams struct {
+	UserID  uuid.UUID `json:"user_id"`
+	Purpose string    `json:"purpose"`
+}
+
+func (q *Queries) GetLatestEmailOTPCodeForUpdate(ctx context.Context, arg GetLatestEmailOTPCodeForUpdateParams) (EmailOtpCode, error) {
+	row := q.db.QueryRow(ctx, getLatestEmailOTPCodeForUpdate, arg.UserID, arg.Purpose)
+	var i EmailOtpCode
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Purpose,
+		&i.CodeHash,
+		&i.ExpiresAt,
+		&i.Attempts,
+		&i.ConsumedAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getRefreshTokenByHash = `-- name: GetRefreshTokenByHash :one
 SELECT id, user_id, token_hash, family_id, expires_at, revoked_at, replaced_by_token_id, user_agent, ip, last_used_at, created_at, updated_at FROM refresh_tokens
 WHERE token_hash = $1

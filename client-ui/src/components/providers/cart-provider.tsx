@@ -180,7 +180,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
             const guestLines = readGuestCartLines();
             if (guestLines.length > 0) {
-                let failed = 0;
+                const failedLines: GuestCartLine[] = [];
                 for (const line of guestLines) {
                     if (cancelled) {
                         cancelledMerge = true;
@@ -189,7 +189,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
                     try {
                         await endpoints.cart.addItem(toCartAddRequest(line));
                     } catch (err) {
-                        failed += 1;
+                        failedLines.push(line);
                         if (!mergeError) {
                             mergeError = getErrorMessage(
                                 err,
@@ -199,9 +199,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
                     }
                 }
                 if (!cancelledMerge) {
-                    guestLinesRef.current = [];
-                    writeGuestCartLines([]);
-                    if (failed > 0 && !mergeError) {
+                    guestLinesRef.current = failedLines;
+                    writeGuestCartLines(failedLines);
+                    if (failedLines.length > 0 && !mergeError) {
                         mergeError = 'Some items from your guest cart could not be added.';
                     }
                 }
@@ -312,8 +312,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
                 quantity <= 0
                     ? current.filter((line) => line.key !== itemId)
                     : current.map((line) =>
-                          line.key === itemId ? { ...line, quantity } : line
-                      );
+                        line.key === itemId ? { ...line, quantity } : line
+                    );
 
             const { cart: nextCart, lines } = await evaluateGuestCart(
                 candidate,

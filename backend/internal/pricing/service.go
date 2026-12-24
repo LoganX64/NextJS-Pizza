@@ -138,7 +138,23 @@ func LoadSnapshot(ctx context.Context, pool *pgxpool.Pool) (*Snapshot, error) {
 		return nil, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	q := sqlc.New(tx)
+
+	snapshot, err := LoadSnapshotFromQueries(ctx, sqlc.New(tx))
+	if err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return snapshot, nil
+}
+
+// LoadSnapshotFromQueries loads a pricing snapshot using an existing sqlc
+// handle (for example, inside an active checkout transaction).
+func LoadSnapshotFromQueries(ctx context.Context, q *sqlc.Queries) (*Snapshot, error) {
+	if q == nil {
+		return nil, errors.New("pricing: queries are required")
+	}
 
 	restaurant, err := q.GetRestaurant(ctx)
 	if err != nil {
@@ -162,9 +178,6 @@ func LoadSnapshot(ctx context.Context, pool *pgxpool.Pool) (*Snapshot, error) {
 	}
 	allowedRows, err := q.ListAllProductToppings(ctx)
 	if err != nil {
-		return nil, err
-	}
-	if err := tx.Commit(ctx); err != nil {
 		return nil, err
 	}
 

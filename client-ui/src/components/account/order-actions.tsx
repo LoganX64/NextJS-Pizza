@@ -39,7 +39,7 @@ export function OrderActionButtons({
     buttonClassName = '',
 }: OrderActionButtonsProps) {
     const router = useRouter();
-    const { applyCart } = useCart();
+    const { applyCart, refresh: refreshCart } = useCart();
     const [paying, setPaying] = useState(false);
     const [reordering, setReordering] = useState(false);
     const [error, setError] = useState('');
@@ -57,6 +57,7 @@ export function OrderActionButtons({
         setError('');
         try {
             await payPendingOrder(order.id);
+            await refreshCart();
             await onUpdated();
         } catch (err) {
             setError(getErrorMessage(err, 'Payment could not be completed. Please try again.'));
