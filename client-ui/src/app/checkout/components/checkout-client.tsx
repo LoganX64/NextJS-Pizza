@@ -389,7 +389,7 @@ export function CheckoutClient() {
                     </div>
                 )}
 
-                <form onSubmit={handlePlaceOrder} className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)] lg:gap-7">
+                <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)] lg:gap-7">
                     <div className="space-y-6">
                         <section className="rounded-[1.75rem] border border-[#e7d5b5]/80 bg-white/85 p-5 sm:p-7">
                             <div className="flex items-center gap-3">
@@ -702,21 +702,23 @@ export function CheckoutClient() {
                                     </p>
                                 )}
 
-                                <Button
-                                    type="submit"
-                                    disabled={!canPlaceOrder || Boolean(pendingOrder)}
-                                    className="mt-5 h-12 w-full bg-primary text-base font-bold shadow-[0_12px_24px_-12px_rgba(177,26,18,0.9)] hover:bg-primary/90">
-                                    {submitting || paying ? (
-                                        <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-                                    ) : (
-                                        <CreditCard className="h-5 w-5" aria-hidden="true" />
-                                    )}
-                                    {submitting
-                                        ? 'Placing Order…'
-                                        : paying
-                                          ? 'Processing Payment…'
-                                          : `Pay ${formatPaise(cart.totalPaise)}`}
-                                </Button>
+                                <form id="checkout-form" onSubmit={handlePlaceOrder} className="mt-5">
+                                    <Button
+                                        type="submit"
+                                        disabled={!canPlaceOrder || Boolean(pendingOrder)}
+                                        className="h-12 w-full bg-primary text-base font-bold shadow-[0_12px_24px_-12px_rgba(177,26,18,0.9)] hover:bg-primary/90">
+                                        {submitting || paying ? (
+                                            <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                                        ) : (
+                                            <CreditCard className="h-5 w-5" aria-hidden="true" />
+                                        )}
+                                        {submitting
+                                            ? 'Placing Order…'
+                                            : paying
+                                              ? 'Processing Payment…'
+                                              : `Pay ${formatPaise(cart.totalPaise)}`}
+                                    </Button>
+                                </form>
                                 {!hasAddress && (
                                     <p className="mt-2 text-center text-xs font-medium text-primary">
                                         Choose or add a delivery address to continue.
@@ -729,7 +731,7 @@ export function CheckoutClient() {
                             </>
                         )}
                     </aside>
-                </form>
+                </div>
             </div>
         </div>
     );
