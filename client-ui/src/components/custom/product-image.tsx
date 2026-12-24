@@ -35,12 +35,15 @@ export const ProductImage = ({ src, alt, size, className, icon = 'pizza' }: Prod
         );
     }
 
+    const isExternal = /^https?:\/\//i.test(src);
+
     return (
         <Image
             src={src}
             alt={alt}
             width={size}
             height={size}
+            unoptimized={isExternal}
             style={{ width: size, height: size }}
             className={cn('object-contain', className)}
         />

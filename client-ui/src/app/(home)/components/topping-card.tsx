@@ -46,6 +46,7 @@ export const ToppingCard = ({
                     width={56}
                     height={56}
                     alt={topping.name}
+                    unoptimized={/^https?:\/\//i.test(topping.imageUrl)}
                     className='h-9 w-9 object-contain sm:h-11 sm:w-11'
                 />
             ) : (

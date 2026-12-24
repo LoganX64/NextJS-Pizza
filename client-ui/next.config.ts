@@ -19,10 +19,7 @@ function apiRemotePattern(): NonNullable<NonNullable<NextConfig["images"]>["remo
 
 const nextConfig: NextConfig = {
   images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "**" },
-      ...apiRemotePattern(),
-    ],
+    remotePatterns: apiRemotePattern(),
   },
 };
 

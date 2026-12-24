@@ -71,6 +71,7 @@ const OrderRow = ({
                         src={order.primaryImageUrl}
                         alt=""
                         fill
+                        unoptimized={/^https?:\/\//i.test(order.primaryImageUrl)}
                         sizes="120px"
                         className="scale-110 object-cover"
                     />

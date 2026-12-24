@@ -186,6 +186,7 @@ export const MenuSection = () => {
                                                     src={image}
                                                     alt=""
                                                     fill
+                                                    unoptimized={/^https?:\/\//i.test(image)}
                                                     sizes="(min-width: 640px) 49px, 41px"
                                                     className="object-contain"
                                                 />
