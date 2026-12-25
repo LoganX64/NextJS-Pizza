@@ -70,8 +70,6 @@ An Italian heritage meets modern pizzeria web application built with **Next.js 1
 ```text
 NextJS-Pizza/
 ├── README.md                       # This file
-├── plan.md                         # Architecture, schema, endpoint catalog, phases & decisions
-├── tracker.md                      # Phase progress and verification log
 ├── .github/
 │   ├── workflows/backend-ci.yml    # vet, race tests, build, Docker build, OpenAPI lint/drift, govulncheck
 │   ├── workflows/frontend-ci.yml   # typecheck, next lint, next build
@@ -89,10 +87,6 @@ NextJS-Pizza/
 │   ├── tests/                      # Integration suites incl. authorization matrix
 │   └── docs/
 │       ├── openapi.yaml            # OpenAPI 3.1 contract (source of truth)
-│       ├── decisions.md            # Decision log D1–D95
-│       ├── API_CHANGELOG.md        # Contract versioning + changelog
-│       ├── deployment.md           # Deploy, ops, backup/restore, rollback, smoke runbook
-│       ├── frontend-wiring.md      # Storefront → API mapping checklist + wiring status
 │       ├── redocly.yaml            # Lint config
 │       └── assets/                 # Self-contained Swagger UI / ReDoc assets (embedded, no CDN)
 └── client-ui/                      # Next.js application root (Vercel Root Directory)
@@ -127,7 +121,6 @@ curl http://localhost:8080/readyz
 ```
 
 - Interactive docs (development/staging only): <http://localhost:8080/docs> and <http://localhost:8080/redoc>.
-- Production runbook (managed Postgres/Redis, secrets, HTTPS/cookies, CORS, webhooks, backup/restore, rollback, Docker): [`backend/docs/deployment.md`](backend/docs/deployment.md).
 - Post-deploy smoke test: `cd backend && go run ./cmd/smoke` (checks health/readiness, catalog, quote, admin reads, and a full mock-paid order for the seeded smoke customer; see `SMOKE_BASE_URL`, `SMOKE_EMAIL`, `SMOKE_PASSWORD` in `backend/.env.example`).
 - Tests: `go test ./...`; integration tests require `TEST_DATABASE_URL` (database name ending in `_test`) and `TEST_REDIS_URL` (Redis DB index > 0). CI also runs race tests, OpenAPI lint/drift, `govulncheck` and a Docker build.
 
@@ -147,7 +140,7 @@ pnpm lint
 pnpm build
 ```
 
-The storefront calls the backend via `client-ui/src/lib/api/`; see [`backend/docs/frontend-wiring.md`](backend/docs/frontend-wiring.md) for endpoint mappings.
+The storefront calls the backend via `client-ui/src/lib/api/`.
 
 ---
 
@@ -155,7 +148,7 @@ The storefront calls the backend via `client-ui/src/lib/api/`; see [`backend/doc
 
 | File | Purpose |
 | --- | --- |
-| [`backend/.env.example`](backend/.env.example) | Every backend variable: `APP_ENV`, `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `MOCK_WEBHOOK_SECRET`, `ADMIN_*`, `SMOKE_*`, email/SMTP/Resend, CORS/trusted proxies, cookie flags, rate limits, timeouts/pool/slow-query, metrics (`METRICS_ENABLED`, `METRICS_TOKEN`), `NEXT_PUBLIC...` is frontend-only. Production invariants are validated at startup (see [`deployment.md`](backend/docs/deployment.md) §2). |
+| [`backend/.env.example`](backend/.env.example) | Every backend variable: `APP_ENV`, `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `MOCK_WEBHOOK_SECRET`, `ADMIN_*`, `SMOKE_*`, email/SMTP/Resend, CORS/trusted proxies, cookie flags, rate limits, timeouts/pool/slow-query, metrics (`METRICS_ENABLED`, `METRICS_TOKEN`), `NEXT_PUBLIC...` is frontend-only. |
 | [`client-ui/.env.example`](client-ui/.env.example) | `NEXT_PUBLIC_API_URL` — base URL of the API (default `http://localhost:8080`). |
 
 ---
@@ -171,29 +164,7 @@ The storefront calls the backend via `client-ui/src/lib/api/`; see [`backend/doc
 - **Interactive docs (non-production):** `GET /docs` (Swagger UI, embedded assets, no CDN), `GET /redoc`, `GET /docs/openapi.yaml`, `GET /docs/assets/:file`. Production returns `404`.
 - **Ops routes outside OpenAPI:** `GET /healthz`, `GET /readyz`, `GET /metrics` (only with `METRICS_ENABLED=true`; optional bearer `METRICS_TOKEN`), plus non-prod docs routes.
 - **Conventions:** business routes under `/api/v1`; JSON `{data, meta}` envelopes; error envelope `{error:{code,message,details?,requestId?}}`; money in integer paise; ISO-8601 UTC timestamps; bearer access token + HttpOnly refresh cookie; pagination `page`/`limit` with `meta`.
-- **Docs:** [Backend README](backend/README.md) · [Deployment runbook](backend/docs/deployment.md) · [Frontend wiring guide](backend/docs/frontend-wiring.md) · [Decision log](backend/docs/decisions.md) · [API changelog](backend/docs/API_CHANGELOG.md) · [Plan](plan.md)
-
----
-
-## 📊 Module Status
-
-| Module | Status |
-| --- | --- |
-| Contracts & decisions | ✅ Complete — OpenAPI 88/68/132, decisions D1–D95 |
-| Core platform | ✅ Complete — config, middleware, DB/Redis, migrations, probes |
-| Data layer | ✅ Complete — 6 migrations, sqlc, idempotent seed (26 products) |
-| Identity | ✅ Complete — OTP email verification, sessions, password reset/change, RBAC |
-| Customer account | ✅ Complete — profile/preferences, preset avatars, address book (Delhi-only) |
-| Menu | ✅ Complete — public site config + catalog reads with ETag/304 |
-| Cart & pricing | ✅ Complete — authoritative pricing engine, quote, authenticated cart |
-| Orders | ✅ Complete — checkout/numbering/idempotency, history, tracking, cancel, reorder |
-| Payments | ✅ Complete — mock gateway, intent/verify, signed webhooks, refunds |
-| Communication | ✅ Complete — contact inbox/replies, Resend/SMTP/log notifier, async emails |
-| Back office operations | ✅ Complete — dashboard, orders/status/refunds, customers, audit APIs |
-| Back office content | ✅ Complete — admin catalog/products/toppings/options/settings/hours APIs; no uploads |
-| Delivery | ✅ Code/docs complete — embedded docs, metrics, authz matrix, smoke CLI, CI hardening, deployment + frontend handoff; staging deploy/smoke run and remote CI/race verification pending |
-
----
+- **Docs:** [Backend README](backend/README.md)
 
 ## 🧩 Deferred Items (post-MVP)
 
@@ -212,7 +183,7 @@ The storefront calls the backend via `client-ui/src/lib/api/`; see [`backend/doc
 
 - Set the Vercel **Root Directory** to `client-ui`.
 - Vercel detects `pnpm-lock.yaml` and builds with `pnpm` automatically.
-- Set `NEXT_PUBLIC_API_URL` to the deployed API origin, and configure the API's `CORS_ALLOWED_ORIGINS` with the exact Vercel origin(s) and cross-site cookie settings (`COOKIE_SECURE=true`, `COOKIE_SAME_SITE=none`) — see [`backend/docs/deployment.md`](backend/docs/deployment.md).
+- Set `NEXT_PUBLIC_API_URL` to the deployed API origin, and configure the API's `CORS_ALLOWED_ORIGINS` with the exact Vercel origin(s) and cross-site cookie settings (`COOKIE_SECURE=true`, `COOKIE_SAME_SITE=none`).
 - Enable **Web Analytics** in the Vercel project dashboard under the **Analytics** tab to collect metrics from `<Analytics />`.
 
 ---
@@ -221,7 +192,7 @@ The storefront calls the backend via `client-ui/src/lib/api/`; see [`backend/doc
 
 - Unauthenticated cart state is stored in `localStorage` (`pizzaiolo.guestCart.v1`), re-quoted via `/api/v1/pricing/quote`, and merged into the server cart upon login.
 - Static media assets are served from `client-ui/public`.
-- Backend tests, contract validation commands and per-module details are documented in [`backend/README.md`](backend/README.md); phase history and verification notes are in [`tracker.md`](tracker.md).
+- Backend tests, contract validation commands and per-module details are documented in [`backend/README.md`](backend/README.md).
 
 ---
 
