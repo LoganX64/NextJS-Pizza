@@ -11,6 +11,9 @@ linters:
   settings:
     misspell:
       locale: US
+      ignore-rules:
+        - cancelled
+        - cancelling
 
 formatters:
   enable:
