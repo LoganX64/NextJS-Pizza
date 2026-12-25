@@ -1,14 +1,24 @@
-name: Backend CI
+name: Backend CI/CD
 
 on:
   push:
     branches: [main]
   pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   backend:
-    name: Vet, test & build
+    name: Go - Lint, Test & Build
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+
     defaults:
       run:
         working-directory: backend
@@ -25,8 +35,9 @@ jobs:
         options: >-
           --health-cmd="pg_isready -U pizzaiolo -d pizzaiolo_test"
           --health-interval=5s
-          --health-timeout=5s
+          --health-timeout=3s
           --health-retries=10
+
       redis:
         image: redis:7
         ports:
@@ -34,7 +45,7 @@ jobs:
         options: >-
           --health-cmd="redis-cli ping"
           --health-interval=5s
-          --health-timeout=5s
+          --health-timeout=3s
           --health-retries=10
 
     env:
@@ -42,65 +53,113 @@ jobs:
       TEST_REDIS_URL: redis://localhost:6379/15
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
 
-      - name: go vet
-        run: go vet ./...
+      - name: Verify dependencies
+        run: |
+          go mod verify
+          go mod tidy -diff
 
-      - name: go test -race
-        # Packages share the dedicated Redis test DB, so run package tests serially to avoid cross-package flushes.
-        run: go test -race -p 1 ./...
+      - name: Check formatting
+        run: |
+          files=$(gofmt -l .)
+          if [ -n "$files" ]; then
+            echo "Go formatting issues:"
+            echo "$files"
+            exit 1
+          fi
 
-      - name: go build
-        run: go build -o bin/api ./cmd/api
+      - name: Run golangci-lint
+        uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.12
+          working-directory: backend
+          args: --timeout=5m
 
-      - name: Docker image build
+      - name: Run tests with race detector
+        run: go test -race -p 1 -count=1 ./...
+
+      - name: Build Go application
+        run: go build -o /tmp/api ./cmd/api
+
+      - name: Build Docker image
         working-directory: .
         run: docker build -t pizzaiolo-api ./backend
 
   contract:
-    name: OpenAPI lint & drift
+    name: OpenAPI - Lint & Drift
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
         with:
-          node-version: 22
+          persist-credentials: false
 
-      - name: OpenAPI lint
-        run: npx --yes @redocly/cli@latest lint backend/docs/openapi.yaml --config backend/docs/redocly.yaml
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
 
-      - uses: actions/setup-go@v5
+      - name: Lint OpenAPI specification
+        run: npx --yes @redocly/cli@2 lint backend/docs/openapi.yaml --config backend/docs/redocly.yaml
+
+      - uses: actions/setup-go@v6
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
 
-      - name: OpenAPI drift check
+      - name: Check OpenAPI drift
         working-directory: backend
         run: go test ./internal/httpserver -run 'TestEmbeddedOpenAPI|TestOpenAPI' -count=1
 
   security:
-    name: govulncheck
+    name: Security - govulncheck
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+
     defaults:
       run:
         working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
 
-      - uses: actions/setup-go@v5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@v6
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
 
-      - name: Install govulncheck
-        run: go install golang.org/x/vuln/cmd/govulncheck@latest
+      - name: Scan for Go vulnerabilities
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
 
-      - name: govulncheck
-        run: govulncheck ./...
+  deploy:
+    name: Deploy - Render
+    needs: [backend, contract, security]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: production
+
+    steps:
+      - name: Trigger Render deployment
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets['RENDER_DEPLOY_HOOK_URL'] }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "Missing RENDER_DEPLOY_HOOK_URL secret"
+            exit 1
+          fi
+
+          curl --fail --silent --show-error \
+            --request POST \
+            "${RENDER_DEPLOY_HOOK_URL}&ref=${GITHUB_SHA}"
