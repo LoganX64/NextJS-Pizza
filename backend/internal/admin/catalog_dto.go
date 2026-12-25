@@ -211,18 +211,6 @@ type OpeningHourInput struct {
 
 // --- Mapping helpers --------------------------------------------------------
 
-func categoryDTO(row sqlc.Category) catalog.Category {
-	return catalog.Category{
-		ID:        row.ID.String(),
-		Slug:      row.Slug,
-		Name:      row.Name,
-		ImageURL:  textPointer(row.ImageUrl),
-		SortOrder: int(row.SortOrder),
-		Kind:      row.Kind,
-		IsActive:  row.IsActive,
-	}
-}
-
 func adminCategoryRowDTO(id, slug, name string, imageURL pgtype.Text, sortOrder int32, isActive bool, kind string, productCount int64) AdminCategory {
 	return AdminCategory{
 		Category: catalog.Category{

@@ -188,12 +188,6 @@ func m10SetOrderStatusRaw(t *testing.T, app *m3App, orderID string, status strin
 	m7Exec(t, app, `UPDATE orders SET status = $2 WHERE id = $1`, id, status)
 }
 
-func m10SetOrderPaymentStatusRaw(t *testing.T, app *m3App, orderID string, status string) {
-	t.Helper()
-	id := m8ParseUUID(t, "set payment status order id", orderID)
-	m7Exec(t, app, `UPDATE orders SET payment_status = $2 WHERE id = $1`, id, status)
-}
-
 func m10InsertContactMessage(t *testing.T, app *m3App, status string) uuid.UUID {
 	t.Helper()
 	id := newUUID(t)
@@ -239,13 +233,4 @@ func m10ISTDay(t *testing.T, now time.Time, offsetDays int) time.Time {
 	}
 	local := now.In(loc)
 	return time.Date(local.Year(), local.Month(), local.Day(), 12, 0, 0, 0, loc).AddDate(0, 0, offsetDays)
-}
-
-func m10ContainsString(list []string, want string) bool {
-	for _, item := range list {
-		if item == want {
-			return true
-		}
-	}
-	return false
 }

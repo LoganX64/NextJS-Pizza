@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"strconv"
 	"strings"
 	"testing"
@@ -156,28 +155,6 @@ func m11DecodeMessageOK(t *testing.T, label string, w *httptest.ResponseRecorder
 }
 
 // --- Response decoding ------------------------------------------------------
-
-func m11DecodeData[T any](t *testing.T, label string, w *httptest.ResponseRecorder, wantStatus int) T {
-	t.Helper()
-	if w.Code != wantStatus {
-		t.Fatalf("%s: status = %d, want %d (body=%q)", label, w.Code, wantStatus, w.Body.String())
-	}
-	m7AssertNoStore(t, label, w)
-	var env struct {
-		Data json.RawMessage `json:"data"`
-	}
-	if err := json.Unmarshal(w.Body.Bytes(), &env); err != nil {
-		t.Fatalf("%s: decode envelope: %v (body=%q)", label, err, w.Body.String())
-	}
-	if len(env.Data) == 0 {
-		t.Fatalf("%s: missing data field (body=%q)", label, w.Body.String())
-	}
-	var out T
-	if err := json.Unmarshal(env.Data, &out); err != nil {
-		t.Fatalf("%s: decode data: %v (body=%q)", label, err, w.Body.String())
-	}
-	return out
-}
 
 func m11DecodeCategory(t *testing.T, label string, w *httptest.ResponseRecorder, wantStatus int) (m11Category, map[string]json.RawMessage) {
 	t.Helper()
@@ -409,10 +386,6 @@ func m11ProductIDString(t *testing.T, app *m3App, slug string) string {
 func m11ToppingIDString(t *testing.T, app *m3App, slug string) string {
 	t.Helper()
 	return m5ToppingID(t, app, slug).String()
-}
-
-func m11QueryStringPath(path string, query url.Values) string {
-	return m5Path(path, query)
 }
 
 func m6IntString(n int) string {
