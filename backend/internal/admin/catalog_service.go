@@ -681,8 +681,8 @@ func normalizeProduct(c productCandidate) (normalizedProduct, []response.Detail)
 
 	categoryType := strings.TrimSpace(c.CategoryType)
 	categoryTypeKnown := false
-	switch {
-	case categoryType == "":
+	switch categoryType {
+	case "":
 		details = append(details, response.Detail{Field: "categoryType", Issue: "is required"})
 	default:
 		if _, ok := productTypes[categoryType]; !ok {

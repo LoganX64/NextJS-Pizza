@@ -353,14 +353,14 @@ func TestM12AuthorizationMatrixAndRouteDrift(t *testing.T) {
 	}
 	expectedRoutes := map[m12MatrixCaseKey]bool{}
 	for _, op := range allOps {
-		key := m12MatrixCaseKey{Method: op.Method, Template: op.Template}
+		key := m12MatrixCaseKey(op)
 		if unimplemented[key] {
 			continue
 		}
 		expectedRoutes[key] = true
 	}
 	for _, op := range m12Placeholders {
-		expectedRoutes[m12MatrixCaseKey{Method: op.Method, Template: op.Template}] = true
+		expectedRoutes[m12MatrixCaseKey(op)] = true
 	}
 
 	actualRoutes := map[m12MatrixCaseKey]bool{}
@@ -399,13 +399,13 @@ func TestM12AuthorizationMatrixAndRouteDrift(t *testing.T) {
 	// silently skip coverage.
 	cases := m12MatrixCases()
 	for _, op := range protectedOps {
-		key := m12MatrixCaseKey{Method: op.Method, Template: op.Template}
+		key := m12MatrixCaseKey(op)
 		if _, ok := cases[key]; !ok {
 			t.Errorf("protected operation missing from authorization matrix: %s %s", op.Method, op.Template)
 		}
 	}
 	for _, op := range m12Placeholders {
-		key := m12MatrixCaseKey{Method: op.Method, Template: op.Template}
+		key := m12MatrixCaseKey(op)
 		if _, ok := cases[key]; ok {
 			t.Errorf("placeholder %s %s should be handled separately from OpenAPI operations", op.Method, op.Template)
 		}
@@ -414,7 +414,7 @@ func TestM12AuthorizationMatrixAndRouteDrift(t *testing.T) {
 	adminOps := 0
 	customerOps := 0
 	for _, op := range protectedOps {
-		key := m12MatrixCaseKey{Method: op.Method, Template: op.Template}
+		key := m12MatrixCaseKey(op)
 		specCase, ok := cases[key]
 		if !ok {
 			continue
