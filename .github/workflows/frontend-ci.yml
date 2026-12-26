@@ -23,6 +23,11 @@ jobs:
       run:
         working-directory: client-ui
 
+    env:
+      # Baked into the client bundle at build time. Only needed so `next build`
+      # can prerender in CI; set a repository variable to override the placeholder.
+      NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'http://localhost:8080' }}
+
     steps:
       - uses: actions/checkout@v6
         with:
